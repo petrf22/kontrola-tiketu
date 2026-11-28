@@ -1,0 +1,33 @@
+name: Hlídač backendu
+
+# Dorazily výsledky každého losování včas, celé a bez děr? Když ne, běh selže a GitHub
+# pošle e-mail tomu, kdo tenhle soubor naposledy změnil (backend/docs/backend.md,
+# „Hlídání provozu“). Ručně: gh workflow run hlidac.yml
+#
+# Pozor: GitHub plánované workflow vypne po 60 dnech bez aktivity v repozitáři a pošle
+# o tom e-mail. Znovu se zapne v záložce Actions.
+on:
+  schedule:
+    # Minuta 17: mimo celou hodinu, kdy na runnery čeká nejvíc plánovaných běhů,
+    # a mimo minutu 5, kdy běží cron backendu.
+    - cron: '17 */3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hlidac
+  cancel-in-progress: false
+
+jobs:
+  hlidac:
+    name: Výsledky na serveru
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - run: node nastroje/hlidac/hlidac.mjs

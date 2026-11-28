@@ -12,7 +12,7 @@ Zdroj dat a jeho pasti: `docs/data-source.md`.
 
 ```bash
 composer install
-composer test        # PHPUnit, 104 testů
+composer test        # PHPUnit, 105 testů
 composer phpstan     # statická analýza, level max
 
 php bin/vyherka stav

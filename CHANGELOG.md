@@ -16,6 +16,15 @@ dostanou jen položky označené `aplikace` — uživatele mobilu nezajímá, co
 ani v sestavování. Vydání, ve kterém
 pro uživatele nic není, se v aplikaci neukáže vůbec.
 
+## [Nezveřejněno]
+
+### Opraveno
+- Chybějící výsledky losování se už neztratí: aplikace si je po aktualizaci znovu načte ze serveru, nezapomene je po importu výsledků jen jedné hry ani při pádu uprostřed ukládání (aplikace)
+- Tiket na losování bez výsledků se při hledání duplicit neposune na pozdější losování, takže nebrání uložení jiného tiketu (aplikace)
+- Balík s chybějícími tahy má formát verze 3: starší aplikace ho odmítne s výzvou k aktualizaci, místo aby díry tiše přehlédla; balíky bez děr zůstávají ve verzi 2 (backend)
+- Chybějící tahy se hledají od data, odkdy platí dnešní rozvrh hry, bez posuvného okna — nalezená díra nezmizí uplynutím času a historický export nehlásí díry podle dnešního rozvrhu (backend)
+- Hlídač ověřuje každé splatné losování posledních 10 týdnů i s tabulkou výher, respektuje zrušená losování a přijme jen platná jména balíků bez přesměrování (build)
+
 ## [1.2.1] – 2026-11-28
 
 ### Přidáno

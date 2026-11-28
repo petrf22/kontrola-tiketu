@@ -10,10 +10,14 @@
 // mít výsledky, je nemá. Dny losování má proto hlídač vlastní, ne převzaté z backendu.
 //
 // Stahuje totéž co aplikace (GET bez parametrů, manifest a balíky), nic o uživatelích nenese.
+// Z backendu čte jediný soubor: ověřená zrušená losování (`backend/config/bez-losovani.json`).
 //
 //   node nastroje/hlidac/hlidac.mjs [--ted 2026-11-28T10:00:00+01:00]
 import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+
+const BEZ_LOSOVANI = new URL('../../backend/config/bez-losovani.json', import.meta.url);
 
 export const ZAKLADNI_URL = process.env.HLIDAC_URL ?? 'https://kontrolatiketu.petrf22.cz/v1/';
 const USER_AGENT = 'kontrola-tiketu-hlidac';
@@ -32,8 +36,11 @@ export const DNY_LOSOVANI = {
  */
 export const LHUTA_HODIN = 23;
 
-/** Díry se hledají v balících, které sahají aspoň sem (dní zpátky) — pokryje okno backendu. */
-const BALIKY_DNU_ZPET = 70;
+/** Kolik dní zpátky se ověřuje, že každé splatné losování v balících je a má tabulku výher. */
+const KONTROLA_DNU_ZPET = 70;
+
+/** Jméno balíku, jak ho smí poslat manifest — stejné pravidlo jako v aplikaci. */
+const JMENO_BALIKU = /^[a-z0-9-]+\.json$/;
 
 const DNY = ['ne', 'po', 'ut', 'st', 'ct', 'pa', 'so'];
 
@@ -64,16 +71,47 @@ export function prazskyCas(ted) {
   return { datum: `${casti.year}-${casti.month}-${casti.day}`, hodina: Number(casti.hour) };
 }
 
-/** Poslední losování hry, kterému už uplynula lhůta. */
-export function posledniSplatne(hra, ted) {
+/**
+ * Ověřená zrušená losování jako množina `hra|datum`. Backend je nebere jako díry; hlídač je
+ * nesmí vyžadovat, jinak by po zápisu do souboru hlásil poplach dál.
+ */
+export function nactiBezLosovani(cesta = BEZ_LOSOVANI) {
+  const obsah = JSON.parse(readFileSync(cesta, 'utf8'));
+  if (!Array.isArray(obsah.bezLosovani)) throw new Error(`${cesta}: chybí pole „bezLosovani“.`);
+  return new Set(obsah.bezLosovani.map((z) => `${z.hra}|${z.datum}`));
+}
+
+/** Losování hry za posledních `dni` dní, kterým už uplynula lhůta, od nejnovějšího. */
+export function splatnaLosovani(hra, ted, bezLosovani = new Set(), dni = KONTROLA_DNU_ZPET) {
   const { datum: dnes, hodina } = prazskyCas(ted);
-  for (let zpet = 0; zpet < 14; zpet++) {
+  const vysledek = [];
+  for (let zpet = 0; zpet < dni; zpet++) {
     const datum = posunDatum(dnes, -zpet);
     const druhyDen = posunDatum(datum, 1);
     const uplynula = dnes > druhyDen || (dnes === druhyDen && hodina >= LHUTA_HODIN);
-    if (uplynula && DNY_LOSOVANI[hra].includes(denVTydnu(datum))) return datum;
+    if (uplynula && DNY_LOSOVANI[hra].includes(denVTydnu(datum)) && !bezLosovani.has(`${hra}|${datum}`)) {
+      vysledek.push(datum);
+    }
   }
-  throw new Error(`Hra ${hra} nemá v posledních 14 dnech žádné losování.`);
+  return vysledek;
+}
+
+/** Poslední losování hry, kterému už uplynula lhůta. */
+export function posledniSplatne(hra, ted, bezLosovani = new Set()) {
+  const datum = splatnaLosovani(hra, ted, bezLosovani, 14)[0];
+  if (datum === undefined) throw new Error(`Hra ${hra} nemá v posledních 14 dnech žádné losování.`);
+  return datum;
+}
+
+/**
+ * Má tah tabulku výher? Vlastní kopie pravidla z backendu (`Uplnost.php`) — hlídač ho
+ * ověřuje nezávisle, ze zveřejněných dat.
+ */
+export function jeUplny(tah) {
+  if (tah.hra === 'sportka') {
+    return tah.tahy?.[0]?.poradi?.length > 0 && tah.tahy?.[1]?.poradi?.length > 0 && tah.sance?.poradi?.length > 0;
+  }
+  return Array.isArray(tah.poradi) && tah.poradi.length > 0;
 }
 
 function jeObjekt(h) {
@@ -94,10 +132,15 @@ export function prectiManifest(text) {
   return { manifest };
 }
 
-/** Balíky, ve kterých se hledají díry: ty, které sahají do posledních ~10 týdnů. */
+/** Balíky, které sahají do kontrolovaného období (posledních ~10 týdnů). */
 export function balikyKKontrole(manifest, ted) {
-  const od = posunDatum(prazskyCas(ted).datum, -BALIKY_DNU_ZPET);
+  const od = posunDatum(prazskyCas(ted).datum, -KONTROLA_DNU_ZPET);
   return manifest.baliky.filter((b) => typeof b.do === 'string' && b.do >= od);
+}
+
+/** Jméno balíku, které aplikace přijme. Jiné by mohlo vést na cizí adresu. */
+export function platneJmeno(soubor) {
+  return typeof soubor === 'string' && JMENO_BALIKU.test(soubor);
 }
 
 /**
@@ -106,13 +149,14 @@ export function balikyKKontrole(manifest, ted) {
  * @param {object} manifest přečtený manifest
  * @param {Map<string, string>} baliky soubor → text balíku (jen ty z `balikyKKontrole`)
  * @param {Date} ted
+ * @param {Set<string>} bezLosovani ověřená zrušená losování `hra|datum`
  * @returns {string[]} věty o problémech; prázdné pole = v pořádku
  */
-export function zkontroluj(manifest, baliky, ted) {
+export function zkontroluj(manifest, baliky, ted, bezLosovani = new Set()) {
   const problemy = [];
 
   for (const hra of Object.keys(DNY_LOSOVANI)) {
-    const ocekavane = posledniSplatne(hra, ted);
+    const ocekavane = posledniSplatne(hra, ted, bezLosovani);
     const stav = manifest.kontrola[hra];
     if (!jeObjekt(stav) || typeof stav.posledniTah !== 'string') {
       problemy.push(`${hra}: manifest o hře nic neříká.`);
@@ -123,15 +167,28 @@ export function zkontroluj(manifest, baliky, ted) {
     }
   }
 
-  for (const polozka of balikyKKontrole(manifest, ted)) {
+  const kKontrole = balikyKKontrole(manifest, ted);
+  if (kKontrole.length === 0) {
+    problemy.push('Manifest neuvádí žádný balík s tahy z posledních týdnů.');
+  }
+  const tahy = new Map();
+  let balikyVPoradku = true;
+  for (const polozka of kKontrole) {
+    if (!platneJmeno(polozka.soubor)) {
+      problemy.push(`Manifest uvádí neplatné jméno balíku ${JSON.stringify(polozka.soubor)} — aplikace ho odmítne.`);
+      balikyVPoradku = false;
+      continue;
+    }
     const text = baliky.get(polozka.soubor);
     if (text === undefined) {
       problemy.push(`${polozka.soubor}: balík se nepodařilo stáhnout.`);
+      balikyVPoradku = false;
       continue;
     }
     const hash = `sha256:${createHash('sha256').update(text, 'utf8').digest('hex')}`;
     if (hash !== polozka.hash) {
       problemy.push(`${polozka.soubor}: hash nesedí s manifestem — aplikace balík odmítne.`);
+      balikyVPoradku = false;
       continue;
     }
     let balik;
@@ -139,12 +196,27 @@ export function zkontroluj(manifest, baliky, ted) {
       balik = JSON.parse(text);
     } catch {
       problemy.push(`${polozka.soubor}: balík není platný JSON.`);
+      balikyVPoradku = false;
       continue;
     }
+    for (const tah of Array.isArray(balik.tahy) ? balik.tahy : []) tahy.set(`${tah.hra}|${tah.datum}`, tah);
     const diry = Array.isArray(balik.chybejiciTahy) ? balik.chybejiciTahy : [];
     if (diry.length > 0) {
       const vycet = diry.map((d) => `${d.hra} ${d.datum}`).join(', ');
       problemy.push(`${polozka.soubor}: chybí tahy uprostřed (${vycet}) — listinu stáhnout znovu, nebo zapsat do bez-losovani.json.`);
+    }
+  }
+
+  // Každé splatné losování musí být ve zveřejněných balících i s tabulkou výher. Manifest
+  // říká jen to nejnovější, starší tah bez tabulky by jinak prošel. Když některý balík
+  // chybí nebo nesedí, už je to ohlášené a po jednotlivých datech by to jen šumělo.
+  if (balikyVPoradku && kKontrole.length > 0) {
+    for (const hra of Object.keys(DNY_LOSOVANI)) {
+      for (const datum of splatnaLosovani(hra, ted, bezLosovani).reverse()) {
+        const tah = tahy.get(`${hra}|${datum}`);
+        if (tah === undefined) problemy.push(`${hra}: losování ${datum} ve zveřejněných balících chybí.`);
+        else if (!jeUplny(tah)) problemy.push(`${hra}: losování ${datum} nemá ve zveřejněných balících tabulku výher.`);
+      }
     }
   }
 
@@ -158,7 +230,9 @@ async function stahni(soubor) {
   for (let pokus = 0; pokus < 2; pokus++) {
     if (pokus > 0) await new Promise((r) => setTimeout(r, 30_000));
     try {
+      // Přesměrování by mohlo vést mimo server výsledků.
       const odpoved = await fetch(url, {
+        redirect: 'error',
         headers: { 'User-Agent': USER_AGENT },
         signal: AbortSignal.timeout(30_000),
       });
@@ -198,6 +272,7 @@ async function hlavni() {
 
   const baliky = new Map();
   for (const polozka of balikyKKontrole(manifest, ted)) {
+    if (!platneJmeno(polozka.soubor)) continue; // zkontroluj() ho ohlásí
     try {
       baliky.set(polozka.soubor, await stahni(polozka.soubor));
     } catch (chyba) {
@@ -205,7 +280,7 @@ async function hlavni() {
     }
   }
 
-  const problemy = zkontroluj(manifest, baliky, ted);
+  const problemy = zkontroluj(manifest, baliky, ted, nactiBezLosovani());
   if (problemy.length > 0) return ohlas(problemy);
 
   const hry = Object.keys(DNY_LOSOVANI)

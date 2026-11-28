@@ -1,7 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { vyhodnotTiket, type Tah, type Tiket } from '@kontrola-tiketu/jadro';
-import { platneChybejici, prectiChybejici, sloucChybejici } from '../src/app/data/chybejiciTahy.js';
+import {
+  platneChybejici,
+  prectiChybejici,
+  sjednotChybejici,
+  sloucChybejiciZeServeru,
+  sloucChybejiciZImportu,
+} from '../src/app/data/chybejiciTahy.js';
 import { nactiVysledky } from '../src/app/data/import.js';
 
 /**
@@ -67,25 +73,39 @@ describe('prectiChybejici', () => {
   });
 });
 
-describe('sloucChybejici', () => {
-  const tah = (datum: string) => ({ hra: 'eurojackpot', datum }) as Tah;
+describe('slučování děr', () => {
+  const tah = (hra: Tah['hra'], datum: string) => ({ hra, datum }) as Tah;
 
-  it('balík bez děr zavře uloženou díru ve svém rozsahu', () => {
-    expect(sloucChybejici([DIRA], { tahy: [tah('2026-09-01'), tah('2026-09-08')], chybejiciTahy: [] })).toEqual([]);
-  });
-
-  it('díru mimo rozsah balíku (jiný rok) nechá', () => {
-    const lonska = { hra: 'sportka', datum: '2025-12-28' } as const;
-    expect(sloucChybejici([lonska], { tahy: [tah('2026-01-02')], chybejiciTahy: [DIRA] })).toEqual([lonska, DIRA]);
-  });
-
-  it('díra na konci roku, kterou hlásí balík bez tahu toho dne, se uloží', () => {
+  it('roční balík ze serveru nahradí díry svého roku, i když datum už neobsahuje', () => {
+    // Poslední losování roku bylo díra, backend ho pak zapsal jako zrušené: opravený balík
+    // to datum nemá ani mezi tahy, ani mezi dírami — a díra v telefonu přesto zmizí.
     const prosincova = { hra: 'eurojackpot', datum: '2026-12-29' } as const;
-    expect(sloucChybejici([], { tahy: [tah('2026-12-25')], chybejiciTahy: [prosincova] })).toEqual([prosincova]);
+    expect(sloucChybejiciZeServeru([prosincova], { tahy: [tah('eurojackpot', '2026-12-25')], chybejiciTahy: [] })).toEqual([]);
+  });
+
+  it('roční balík ze serveru nechá díry jiných let a přidá své', () => {
+    const lonska = { hra: 'sportka', datum: '2025-12-28' } as const;
+    expect(sloucChybejiciZeServeru([lonska], { tahy: [tah('eurojackpot', '2026-01-02')], chybejiciTahy: [DIRA] })).toEqual([lonska, DIRA]);
+  });
+
+  it('import jedné hry nesmaže díru jiné hry, kterou obklopuje', () => {
+    // `preparsuj --hra sportka` o Eurojackpotu nic neříká.
+    const sportka = { tahy: [tah('sportka', '2026-09-02'), tah('sportka', '2026-09-06')], chybejiciTahy: [] };
+    expect(sloucChybejiciZImportu([DIRA], sportka)).toEqual([DIRA]);
+  });
+
+  it('import díru zavře, jen když dodá její tah, a hlášené přidá', () => {
+    const nova = { hra: 'sportka', datum: '2026-09-04' } as const;
+    expect(sloucChybejiciZImportu([DIRA], { tahy: [tah('eurojackpot', '2026-09-04')], chybejiciTahy: [nova] })).toEqual([nova]);
+  });
+
+  it('sjednocení před zápisem tahů nic neubere', () => {
+    const nova = { hra: 'sportka', datum: '2026-09-04' } as const;
+    expect(sjednotChybejici([DIRA], [nova, DIRA])).toEqual([DIRA, nova]);
   });
 
   it('prázdný balík nic nezmění', () => {
-    expect(sloucChybejici([DIRA], { tahy: [], chybejiciTahy: [] })).toEqual([DIRA]);
+    expect(sloucChybejiciZeServeru([DIRA], { tahy: [], chybejiciTahy: [] })).toEqual([DIRA]);
   });
 });
 

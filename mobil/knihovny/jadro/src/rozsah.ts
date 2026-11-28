@@ -94,11 +94,11 @@ export function datumPoslednihoSlosovani(
  * Všechna slosování, na která tiket platí — i ta, která ještě nemají výsledky. `null` u
  * virtuálního tiketu bez konce.
  */
-function planovanaSlosovani(tiket: Tiket, tahy: readonly Tah[]): Datum[] | null {
+function planovanaSlosovani(tiket: Tiket, tahy: readonly Tah[], chybejici: readonly ChybejiciTah[]): Datum[] | null {
   const { kontrola, slosovani } = tiket;
   if (kontrola?.do === null) return null;
   const data: Datum[] = [];
-  for (const datum of slosovaniPodleRozvrhu(tiket.hra, kontrola?.od ?? slosovani.prvni, slosovani.dny, tahy)) {
+  for (const datum of slosovaniPodleRozvrhu(tiket.hra, kontrola?.od ?? slosovani.prvni, slosovani.dny, tahy, chybejici)) {
     if (kontrola === undefined ? data.length >= Math.max(1, slosovani.pocet) : datum > kontrola.do) break;
     data.push(datum);
   }
@@ -135,35 +135,38 @@ export function stejneSloupce(a: Tiket, b: Tiket): boolean {
 /**
  * Slosování, na která platí oba tikety. U dvou tiketů bez konce stačí ukázat, že se potkají:
  * vrátí společná slosování od pozdějšího začátku do posledního známého tahu, nejméně dva týdny.
+ *
+ * Chybějící tah (díra od backendu) je slosování, které proběhlo — stejně jako při vyhodnocení,
+ * jinak by se tiket na díru posunul na pozdější losování a koliduje s tiketem, který na něm je.
  */
-export function spolecnaSlosovani(a: Tiket, b: Tiket, tahy: readonly Tah[]): Datum[] {
+export function spolecnaSlosovani(a: Tiket, b: Tiket, tahy: readonly Tah[], chybejici: readonly ChybejiciTah[] = []): Datum[] {
   if (a.hra !== b.hra) return [];
-  const planA = planovanaSlosovani(a, tahy);
-  const planB = planovanaSlosovani(b, tahy);
+  const planA = planovanaSlosovani(a, tahy, chybejici);
+  const planB = planovanaSlosovani(b, tahy, chybejici);
   if (planA !== null && planB !== null) {
     const setB = new Set(planB);
     return planA.filter((d) => setB.has(d));
   }
   if (planA !== null || planB !== null) {
     const [omezeny, bezKonce] = planA !== null ? [planA, b] : [planB!, a];
-    return omezeny.filter((d) => platiBezKonce(bezKonce, d, tahy));
+    return omezeny.filter((d) => platiBezKonce(bezKonce, d, tahy, chybejici));
   }
   const od = [a.kontrola!.od, b.kontrola!.od].sort()[1]!;
   const posledniZnamy = tahy.reduce((max, t) => (t.hra === a.hra && t.datum > max ? t.datum : max), '');
   const doData = [zMs(naMs(od) + 13 * DEN_MS), posledniZnamy].sort()[1]!;
   const vysledek: Datum[] = [];
-  for (const datum of slosovaniPodleRozvrhu(a.hra, od, a.slosovani.dny, tahy)) {
+  for (const datum of slosovaniPodleRozvrhu(a.hra, od, a.slosovani.dny, tahy, chybejici)) {
     if (datum > doData) break;
-    if (platiBezKonce(b, datum, tahy)) vysledek.push(datum);
+    if (platiBezKonce(b, datum, tahy, chybejici)) vysledek.push(datum);
   }
   return vysledek;
 }
 
 /** Platí virtuální tiket bez konce na dané slosování? */
-function platiBezKonce(tiket: Tiket, datum: Datum, tahy: readonly Tah[]): boolean {
+function platiBezKonce(tiket: Tiket, datum: Datum, tahy: readonly Tah[], chybejici: readonly ChybejiciTah[]): boolean {
   const od = tiket.kontrola!.od;
   if (datum < od) return false;
-  return slosovaniPodleRozvrhu(tiket.hra, datum, tiket.slosovani.dny, tahy).next().value === datum;
+  return slosovaniPodleRozvrhu(tiket.hra, datum, tiket.slosovani.dny, tahy, chybejici).next().value === datum;
 }
 
 export interface Prekryv {
@@ -178,11 +181,16 @@ export interface Prekryv {
  * slosování. Výhry i ceny by se pak započítaly dvakrát. Tiket se stejným id se nepočítá —
  * to je tentýž tiket, uložení ho přepíše.
  */
-export function duplicity(tiket: Tiket, ostatni: readonly Tiket[], tahy: readonly Tah[]): Prekryv[] {
+export function duplicity(
+  tiket: Tiket,
+  ostatni: readonly Tiket[],
+  tahy: readonly Tah[],
+  chybejici: readonly ChybejiciTah[] = [],
+): Prekryv[] {
   const vysledek: Prekryv[] = [];
   for (const jiny of ostatni) {
     if (jiny.id === tiket.id || !stejneSloupce(tiket, jiny)) continue;
-    const data = spolecnaSlosovani(tiket, jiny, tahy);
+    const data = spolecnaSlosovani(tiket, jiny, tahy, chybejici);
     if (data.length > 0) vysledek.push({ tiketId: jiny.id, data });
   }
   return vysledek;
@@ -193,10 +201,14 @@ export function duplicity(tiket: Tiket, ostatni: readonly Tiket[], tahy: readonl
  * kontrolou v databázi zůstaly — aplikace je ukáže, aby uživatel jeden z dvojice smazal.
  * Klíčem výsledku je id tiketu; tiket bez duplicity ve výsledku není.
  */
-export function prekryvy(tikety: readonly Tiket[], tahy: readonly Tah[]): Map<string, Prekryv[]> {
+export function prekryvy(
+  tikety: readonly Tiket[],
+  tahy: readonly Tah[],
+  chybejici: readonly ChybejiciTah[] = [],
+): Map<string, Prekryv[]> {
   const vysledek = new Map<string, Prekryv[]>();
   for (const [i, a] of tikety.entries()) {
-    for (const p of duplicity(a, tikety.slice(i + 1), tahy)) {
+    for (const p of duplicity(a, tikety.slice(i + 1), tahy, chybejici)) {
       vysledek.set(a.id, [...(vysledek.get(a.id) ?? []), p]);
       vysledek.set(p.tiketId, [...(vysledek.get(p.tiketId) ?? []), { tiketId: a.id, data: p.data }]);
     }

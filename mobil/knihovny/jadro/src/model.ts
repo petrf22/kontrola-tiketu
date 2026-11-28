@@ -8,11 +8,17 @@
  */
 
 /**
- * Verze formátu JSON, který publikuje backend a konzumuje aplikace.
+ * Nejnovější verze formátu JSON, který publikuje backend a konzumuje aplikace.
  *
  * 2 (13. 9. 2026): Euromiliony a `sazbyEurosance`.
+ * 3 (28. 11. 2026): balík s `chybejiciTahy`. Backend ji dává jen balíku, ve kterém díra je —
+ *   aplikace, která díry nezná, ho tak odmítne místo tichého „nevyhrál“. Balík bez děr
+ *   zůstává ve verzi 2.
  */
-export const VERZE_FORMATU = 2;
+export const VERZE_FORMATU = 3;
+
+/** Nejstarší verze formátu, kterou aplikace ještě přijme. */
+export const NEJSTARSI_VERZE_FORMATU = 2;
 
 export type Hra = 'eurojackpot' | 'sportka' | 'euromiliony';
 

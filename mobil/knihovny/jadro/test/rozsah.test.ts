@@ -120,6 +120,18 @@ describe('stejneSloupce', () => {
 });
 
 describe('duplicity', () => {
+  it('chybějící tah je slosování: tiket na díru se neposune na pozdější a nekoliduje s ním', () => {
+    // Eurojackpot 4. 9. chybí, 1. a 8. 9. jsou. Jednorázový tiket na 4. 9. a tiket se stejnými
+    // čísly na 8. 9. jsou dva různé tikety.
+    const bezTahu = [EJ_2026_09_01, EJ_2026_09_08];
+    const naDiru = tiket({ id: 'dira', slosovani: { prvni: '2026-09-04', pocet: 1, dny: null } });
+    const naOsmeho = tiket({ id: 'osmeho', slosovani: { prvni: '2026-09-08', pocet: 1, dny: null } });
+    expect(duplicity(naOsmeho, [naDiru], bezTahu)).toEqual([{ tiketId: 'dira', data: ['2026-09-08'] }]);
+    const dira = [{ hra: 'eurojackpot', datum: '2026-09-04' }] as const;
+    expect(duplicity(naOsmeho, [naDiru], bezTahu, dira)).toEqual([]);
+    expect(prekryvy([naDiru, naOsmeho], bezTahu, dira).size).toBe(0);
+  });
+
   // Tiket od uživatele (4. 10. 2026): Sportka, tři sloupce se Šancí na 6 slosování (ST, PÁ, NE).
   // První sken přečetl méně slosování a jiný kód Šance, druhý byl úplný.
   const sportka = (over: Partial<Tiket> = {}): Tiket =>

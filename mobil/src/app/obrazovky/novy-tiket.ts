@@ -796,7 +796,7 @@ export class NovyTiket {
     if (this.jenKontrola() || this.prvni() === '') return [];
     const tikety = this.stav.tikety();
     const tahy = this.stav.tahy();
-    return duplicity(this.navrh(), tikety, tahy).flatMap((d) => {
+    return duplicity(this.navrh(), tikety, tahy, this.stav.chybejici()).flatMap((d) => {
       const tiket = tikety.find((t) => t.id === d.tiketId);
       if (tiket === undefined) return [];
       return [{ tiket, data: d.data, termin: popisTerminu(tiket, tahy, this.stav.chybejici()), cenaKc: this.stav.vysledky().get(tiket.id)?.vsazenoKc ?? null }];

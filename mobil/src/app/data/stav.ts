@@ -21,7 +21,7 @@ import {
   type VysledekTiketu,
 } from '@kontrola-tiketu/jadro';
 import { chybaProUzivatele } from './chybaProUzivatele.js';
-import { platneChybejici, prectiChybejici, sloucChybejici } from './chybejiciTahy.js';
+import { platneChybejici, prectiChybejici, sjednotChybejici, sloucChybejiciZeServeru, sloucChybejiciZImportu } from './chybejiciTahy.js';
 import { maTrvaleUloziste, SIT, ULOZISTE } from './tokeny.js';
 import { nactiVysledky, shrnutiImportu, type VysledekImportu } from './import.js';
 import { stahniVysledky, type KontrolaServeru } from './stahovani.js';
@@ -69,6 +69,12 @@ export class Stav {
   /** Díry v tazích, jak je naposledy hlásil backend (`chybejiciTahy.ts`). */
   private readonly ulozeneChybejici = signal<readonly ChybejiciTah[]>([]);
   /**
+   * Odpovídají uložené díry staženým balíkům? Ne, když záznam chybí (aplikace do 1.2.1 díry
+   * neukládala, ale hash balíku ano) nebo je poškozený. Pak se při stažení vezmou všechny
+   * balíky znovu, jinak by nezměněný balík s dírou zůstal přeskočený.
+   */
+  private chybejiciZname = false;
+  /**
    * Losování, která proběhla, ale výsledky k nim chybí, ačkoliv pozdější tahy aplikace má.
    * Tikety je počítají jako nevyhodnocená slosování, patička je hlásí.
    */
@@ -100,7 +106,7 @@ export class Stav {
    * uložit nedají, ukazují se ty z dřívějška.
    */
   readonly prekryvy = computed<ReadonlyMap<string, readonly Prekryv[]>>(() =>
-    prekryvy(this.tikety(), this.tahy()),
+    prekryvy(this.tikety(), this.tahy(), this.chybejici()),
   );
 
   /** Právě se stahují výsledky ze serveru. */
@@ -145,9 +151,10 @@ export class Stav {
     this.sazby.set(sazby);
     this.sazbyEurosance.set(sazbyEurosance);
     this.ceny.set(ceny);
-    // Poškozený záznam se nesmí tvářit jako „žádné díry“; do příštího stažení platí poslední
-    // známý stav, takže se zahodí a stažení ho obnoví.
-    this.ulozeneChybejici.set(prectiChybejici(chybejici) ?? []);
+    // Chybějící nebo poškozený záznam není totéž co „žádné díry“ — příští stažení ho obnoví.
+    const prectene = chybejici === null ? null : prectiChybejici(chybejici);
+    this.ulozeneChybejici.set(prectene ?? []);
+    this.chybejiciZname = prectene !== null;
     await this.oznameni.nacti(this.vysledky());
     this.nacteno.set(true);
   }
@@ -185,8 +192,8 @@ export class Stav {
       const pred = this.vysledky();
       const tikety = this.tikety();
       const puvodni = tikety.find(t => t.id === tiket.id);
-      const drivejsi = new Set(puvodni === undefined ? [] : duplicity(puvodni, tikety, this.tahy()).map(d => d.tiketId));
-      const nove = duplicity(tiket, tikety, this.tahy()).filter(d => !nahradit.includes(d.tiketId) && !drivejsi.has(d.tiketId));
+      const drivejsi = new Set(puvodni === undefined ? [] : duplicity(puvodni, tikety, this.tahy(), this.chybejici()).map(d => d.tiketId));
+      const nove = duplicity(tiket, tikety, this.tahy(), this.chybejici()).filter(d => !nahradit.includes(d.tiketId) && !drivejsi.has(d.tiketId));
       if (nove.length > 0) throw new DuplicitniTiket(nove);
 
       const nahrazeny = tikety.find(t => t.id !== tiket.id && nahradit.includes(t.id));
@@ -243,12 +250,14 @@ export class Stav {
 
     await this.vyhradne(async () => {
       const pred = this.vysledky();
+      // Díry dřív než tahy, viz `sjednotChybejici`; zavřou se až po uložení tahů.
+      await this.zapisChybejici(sjednotChybejici(this.ulozeneChybejici(), vysledek.chybejiciTahy));
       // Do úložiště jen nové tahy — úložiště je doplní, nemusí přepisovat celý seznam.
       await this.uloziste.ulozTahy(vysledek.tahy);
       this.tahy.set(sloucTahy(this.tahy(), vysledek.tahy));
+      await this.zapisChybejici(sloucChybejiciZImportu(this.ulozeneChybejici(), vysledek));
 
       await this.ulozSazby(vysledek);
-      await this.ulozChybejici(vysledek);
       await this.oznameni.aktualizuj(pred, this.vysledky());
     });
 
@@ -269,7 +278,8 @@ export class Stav {
 
     this.stahuje.set(true);
     try {
-      const stazeno = await stahniVysledky(this.sit, await this.uloziste.nactiHashe());
+      const hashe = this.chybejiciZname ? await this.uloziste.nactiHashe() : new Map<string, string>();
+      const stazeno = await stahniVysledky(this.sit, hashe);
       if (stazeno.stav === 'chyba') return this.zapis({ uspech: false, zprava: stazeno.duvod });
 
       // Síť proběhla mimo frontu; uložení tiketu tak na stahování nečeká.
@@ -279,12 +289,20 @@ export class Stav {
 
         const pred = this.vysledky();
         for (const balik of zpracovano.baliky) {
+          // Díry dřív než tahy (`sjednotChybejici`): pád mezi zápisy nesmí nechat pozdější tah
+          // bez díry před ním. Nahradí se až po uložení tahů.
+          await this.zapisChybejici(sjednotChybejici(this.ulozeneChybejici(), balik.chybejiciTahy));
           await this.uloziste.ulozTahy(balik.tahy);
           await this.ulozSazby(balik);
-          await this.ulozChybejici(balik);
+          await this.zapisChybejici(sloucChybejiciZeServeru(this.ulozeneChybejici(), balik));
           // Hash až po datech: kdyby aplikace mezitím spadla, balík se příště stáhne znovu.
           await this.uloziste.ulozHash(balik.soubor, balik.hash);
           this.tahy.set(sloucTahy(this.tahy(), balik.tahy));
+        }
+        if (!this.chybejiciZname) {
+          // Všechny balíky prošly znovu, uložené díry teď odpovídají serveru.
+          await this.zapisChybejici(this.ulozeneChybejici(), true);
+          this.chybejiciZname = true;
         }
 
         await this.oznameni.aktualizuj(pred, this.vysledky());
@@ -322,12 +340,9 @@ export class Stav {
     }
   }
 
-  /** Díry z balíku nahradí uložené v jeho rozsahu (`sloucChybejici`). */
-  private async ulozChybejici(balik: {
-    readonly tahy: readonly Tah[];
-    readonly chybejiciTahy: readonly ChybejiciTah[];
-  }): Promise<void> {
-    const dalsi = sloucChybejici(this.ulozeneChybejici(), balik);
+  /** Uloží díry; beze změny nezapisuje, pokud není `vzdy`. */
+  private async zapisChybejici(dalsi: readonly ChybejiciTah[], vzdy = false): Promise<void> {
+    if (!vzdy && JSON.stringify(dalsi) === JSON.stringify(this.ulozeneChybejici())) return;
     await this.uloziste.ulozNastaveni(KLIC_CHYBEJICICH, dalsi);
     this.ulozeneChybejici.set(dalsi);
   }

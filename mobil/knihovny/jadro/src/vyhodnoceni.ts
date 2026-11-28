@@ -9,7 +9,10 @@
 import { cenaTiketuPodleCeniku, vsazenoPodleCeniku } from './cenik.js';
 import type {
   CenikHry,
+  ChybejiciTah,
   Datum,
+  Den,
+  Hra,
   SloupecEuromiliony,
   SloupecEurojackpot,
   SloupecSportka,
@@ -27,6 +30,7 @@ import { vyhodnotSance } from './sance.js';
 import { vyhodnotExtra6, type VyhradaExtra6 } from './extra6.js';
 import { vyhodnotSloupecEuromiliony, type VysledekSloupceEuromiliony } from './euromiliony.js';
 import { vyhodnotEurosance, type VyhradaEurosance } from './eurosance.js';
+import { denVTydnu } from './rozsah.js';
 
 /** Počet sloupců, který herní plán považuje za plnou sázenku Sportky (bod 11). */
 export const PLNA_SAZENKA_SPORTKA = 8;
@@ -107,24 +111,35 @@ export interface VysledekTiketu {
  * Vybere tahy, na které tiket platí: podle hry, data, vybraných dnů a počtu slosování.
  *
  * Virtuální tiket (s `kontrola`) se neřídí počtem, ale rozsahem dat od–do včetně.
+ *
+ * Chybějící tah (`chybejici`) zabírá místo slosování, ale výsledek nemá: papírový tiket na něj
+ * nepřeskočí na pozdější tah a obojí tiket ho počítá do `chybi`, takže součet není jistý.
  */
 export function vyberSlosovani(
   tiket: Tiket,
   tahy: readonly Tah[],
+  chybejici: readonly ChybejiciTah[] = [],
 ): { readonly pouzite: readonly Tah[]; readonly chybi: number } {
   const dny = tiket.slosovani.dny;
   const kontrola = tiket.kontrola;
   const od = kontrola?.od ?? tiket.slosovani.prvni;
+  const platiNa = (hra: Hra, datum: Datum, den: Den) =>
+    hra === tiket.hra
+    && datum >= od
+    && (kontrola?.do == null || datum <= kontrola.do)
+    && (dny === null || dny.includes(den));
   const vhodne = tahy
-    .filter((t) => t.hra === tiket.hra)
-    .filter((t) => t.datum >= od)
-    .filter((t) => kontrola?.do == null || t.datum <= kontrola.do)
-    .filter((t) => dny === null || dny.includes(t.den))
+    .filter((t) => platiNa(t.hra, t.datum, t.den))
     .sort((a, b) => a.datum.localeCompare(b.datum));
+  const diry = chybejici.filter((c) => platiNa(c.hra, c.datum, denVTydnu(c.datum)));
 
-  if (kontrola !== undefined) return { pouzite: vhodne, chybi: 0 };
+  if (kontrola !== undefined) return { pouzite: vhodne, chybi: diry.length };
 
-  const pouzite = vhodne.slice(0, tiket.slosovani.pocet);
+  const poradi: { readonly datum: Datum; readonly tah: Tah | null }[] = [
+    ...vhodne.map((tah) => ({ datum: tah.datum, tah })),
+    ...diry.map((d) => ({ datum: d.datum, tah: null })),
+  ].sort((a, b) => a.datum.localeCompare(b.datum));
+  const pouzite = poradi.slice(0, tiket.slosovani.pocet).flatMap((p) => (p.tah === null ? [] : [p.tah]));
   return { pouzite, chybi: Math.max(0, tiket.slosovani.pocet - pouzite.length) };
 }
 
@@ -324,6 +339,7 @@ function pokracuje(tiket: Tiket, tahy: readonly Tah[]): boolean {
  * @param sazby Sazby Extra 6 (Eurojackpot).
  * @param sazbyEurosance Sazby Eurošance (Euromiliony).
  * @param ceny Ceník sázek. Určuje vsazenou částku tam, kde ji uživatel nezadal.
+ * @param chybejici Díry v tazích od backendu — viz {@link ChybejiciTah}.
  */
 export function vyhodnotTiket(
   tiket: Tiket,
@@ -331,8 +347,9 @@ export function vyhodnotTiket(
   sazby: readonly SazbyExtra6[] = [],
   sazbyEurosance: readonly SazbyEurosance[] = [],
   ceny: readonly CenikHry[] = [],
+  chybejici: readonly ChybejiciTah[] = [],
 ): VysledekTiketu {
-  const { pouzite, chybi } = vyberSlosovani(tiket, tahy);
+  const { pouzite, chybi } = vyberSlosovani(tiket, tahy, chybejici);
 
   const slosovani = pouzite.map((tah) => {
     switch (tah.hra) {

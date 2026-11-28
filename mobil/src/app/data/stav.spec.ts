@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { VERZE_FORMATU, type Tiket } from '@kontrola-tiketu/jadro';
-import { EJ_2026_09_04, EJ_2026_09_08 } from '../../../knihovny/jadro/test/fixtures/eurojackpot';
+import { EJ_2026_09_01, EJ_2026_09_04, EJ_2026_09_08 } from '../../../knihovny/jadro/test/fixtures/eurojackpot';
 import { Stav } from './stav';
 import { ULOZISTE } from './tokeny';
 import { UlozisteVPameti } from './uloziste';
@@ -64,5 +64,43 @@ describe('Stav a upozornění na nové výsledky', () => {
     expect(stav.tikety().find(t => t.id === tiket.id)?.kontrola).toEqual(virtualni.kontrola);
     await stav.oznameni.aktualizuj(stav.vysledky(), stav.vysledky());
     expect(stav.oznameni.neprectene()).toEqual([]);
+  });
+});
+
+describe('Stav a díry v tazích', () => {
+  const dira = { hra: 'eurojackpot', datum: '2026-09-04' } as const;
+  const balik = (tahy: readonly unknown[], chybejiciTahy?: readonly unknown[]) => JSON.stringify({
+    verzeFormatu: VERZE_FORMATU, vygenerovano: '2026-09-09T06:00:00.000Z', zdroj: 'https://www.allwyn.cz/system/vyherka',
+    obdobi: { od: '2026-36', do: '2026-37' }, sazbyExtra6: [], tahy, ...(chybejiciTahy ? { chybejiciTahy } : {}),
+  });
+  const odPrvniho: Tiket = { ...tiket, slosovani: { prvni: '2026-09-01', pocet: 2, dny: null } };
+  let uloziste: UlozisteVPameti;
+  const novyStav = async () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ providers: [{ provide: ULOZISTE, useValue: uloziste }] });
+    const s = TestBed.inject(Stav);
+    await s.nacti();
+    return s;
+  };
+
+  beforeEach(() => { uloziste = new UlozisteVPameti(); });
+
+  it('díra z balíku přežije restart a tiket na ni nevyhodnotí jako konečný', async () => {
+    const stav = await novyStav();
+    await stav.importuj(balik([EJ_2026_09_01, EJ_2026_09_08], [dira]));
+    await stav.ulozTiket(odPrvniho);
+    expect(stav.vysledky().get(odPrvniho.id)).toMatchObject({ chybejicichSlosovani: 1, soucetJisty: false });
+
+    const poRestartu = await novyStav();
+    expect(poRestartu.chybejici()).toEqual([dira]);
+    expect(poRestartu.vysledky().get(odPrvniho.id)).toMatchObject({ chybejicichSlosovani: 1, soucetJisty: false });
+  });
+
+  it('balík, který díru zaplní, ji zavře i v úložišti', async () => {
+    const stav = await novyStav();
+    await stav.importuj(balik([EJ_2026_09_01, EJ_2026_09_08], [dira]));
+    await stav.importuj(balik([EJ_2026_09_01, EJ_2026_09_04, EJ_2026_09_08]));
+    expect(stav.chybejici()).toEqual([]);
+    expect(await uloziste.nactiNastaveni('chybejiciTahy')).toEqual([]);
   });
 });

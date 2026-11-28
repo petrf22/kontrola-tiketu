@@ -739,7 +739,7 @@ export class NovyTiket {
     cenaKc: this.cena() === null ? null : prectiCastku(this.cena()!),
   }));
 
-  private readonly konecPodleTiketu = computed(() => konecPodlePapiru(this.papir(), this.stav.tahy()));
+  private readonly konecPodleTiketu = computed(() => konecPodlePapiru(this.papir(), this.stav.tahy(), this.stav.chybejici()));
   protected readonly odKontroly = computed(() => this.kontrolaOd() ?? this.prvni());
   protected readonly doKontroly = computed(() =>
     this.bezKonce() ? null : (this.kontrolaDo() ?? this.konecPodleTiketu() ?? ''),
@@ -764,11 +764,11 @@ export class NovyTiket {
   private readonly kontrola = computed(() =>
     this.prvni() === ''
       ? null
-      : sestavKontrolu(this.papir(), this.odKontroly(), this.doKontroly(), this.cenaZaSlosovaniKc(), this.stav.tahy()),
+      : sestavKontrolu(this.papir(), this.odKontroly(), this.doKontroly(), this.cenaZaSlosovaniKc(), this.stav.tahy(), this.stav.chybejici()),
   );
   protected readonly virtualni = computed(() => this.kontrola() !== null);
 
-  private readonly vyber = computed(() => vyberSlosovani(this.navrh(), this.stav.tahy()));
+  private readonly vyber = computed(() => vyberSlosovani(this.navrh(), this.stav.tahy(), this.stav.chybejici()));
   /** Kolik slosování z rozsahu už mají stažené výsledky. */
   protected readonly pokryto = computed(() => this.vyber().pouzite.length);
 
@@ -799,11 +799,11 @@ export class NovyTiket {
     return duplicity(this.navrh(), tikety, tahy).flatMap((d) => {
       const tiket = tikety.find((t) => t.id === d.tiketId);
       if (tiket === undefined) return [];
-      return [{ tiket, data: d.data, termin: popisTerminu(tiket, tahy), cenaKc: this.stav.vysledky().get(tiket.id)?.vsazenoKc ?? null }];
+      return [{ tiket, data: d.data, termin: popisTerminu(tiket, tahy, this.stav.chybejici()), cenaKc: this.stav.vysledky().get(tiket.id)?.vsazenoKc ?? null }];
     });
   });
   protected readonly spolecnychSlosovani = computed(() => new Set(this.duplicitni().flatMap((d) => d.data)).size);
-  protected readonly terminNavrhu = computed(() => popisTerminu(this.navrh(), this.stav.tahy()));
+  protected readonly terminNavrhu = computed(() => popisTerminu(this.navrh(), this.stav.tahy(), this.stav.chybejici()));
   protected readonly cenaNavrhu = computed(() => this.papir().cenaKc ?? this.rozpisCeny()?.celkemKc ?? null);
 
   private readonly sloupce = computed<readonly Sloupec[]>(() => {

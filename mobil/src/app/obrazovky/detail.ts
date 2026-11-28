@@ -921,7 +921,7 @@ export class Detail {
   protected popisJinehoTiketu(id: string): string {
     const jiny = this.stav.tikety().find((x) => x.id === id);
     if (!jiny) return 'jiný tiket';
-    return jiny.nazev || `${nazevHry(jiny.hra)} ${popisTerminu(jiny, this.stav.tahy())}`;
+    return jiny.nazev || `${nazevHry(jiny.hra)} ${popisTerminu(jiny, this.stav.tahy(), this.stav.chybejici())}`;
   }
 
   protected zacniUpravuCeny(): void {
@@ -955,7 +955,7 @@ export class Detail {
     const tiket = this.tiket();
     if (tiket === undefined) return undefined;
     const doData = this.upravaDo() === '' ? null : this.upravaDo();
-    const kontrola = sestavKontrolu(tiket, this.upravaOd(), doData, prectiCastku(this.upravaCena()), this.stav.tahy());
+    const kontrola = sestavKontrolu(tiket, this.upravaOd(), doData, prectiCastku(this.upravaCena()), this.stav.tahy(), this.stav.chybejici());
     return sRozsahem(tiket, kontrola);
   });
 
@@ -995,7 +995,7 @@ export class Detail {
     if (tiket === undefined) return;
     const k = tiket.kontrola;
     this.upravaOd.set(k?.od ?? tiket.slosovani.prvni);
-    this.upravaDo.set(k === undefined ? (konecPodlePapiru(tiket, this.stav.tahy()) ?? '') : (k.do ?? ''));
+    this.upravaDo.set(k === undefined ? (konecPodlePapiru(tiket, this.stav.tahy(), this.stav.chybejici()) ?? '') : (k.do ?? ''));
     // Nový rozsah se počítá podle ceníku, když ho ceník pro první slosování zná; jinak podle papíru.
     const cenikZna = platnyCenik(this.stav.ceny(), tiket.hra, tiket.slosovani.prvni) !== null;
     const cena = k !== undefined ? k.cenaZaSlosovaniKc : cenikZna ? null : cenaZaSlosovaniZPapiru(tiket);

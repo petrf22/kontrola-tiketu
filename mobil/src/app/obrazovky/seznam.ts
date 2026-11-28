@@ -206,7 +206,7 @@ export class Seznam {
       const vysledek = this.stav.vysledky().get(tiket.id) ?? this.stav.vyhodnot(tiket);
       return {
         tiket,
-        termin: popisTerminu(tiket, this.stav.tahy()),
+        termin: popisTerminu(tiket, this.stav.tahy(), this.stav.chybejici()),
         castkaKc: vysledek.celkemKc,
         clenu: clenuTiketu(tiket),
         bilanceNaJednohoKc: vysledek.bilanceKc === null ? null : vysledek.bilanceKc / clenuTiketu(tiket),

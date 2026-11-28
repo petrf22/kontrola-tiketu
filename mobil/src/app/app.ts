@@ -33,7 +33,7 @@ export class App {
   protected readonly formatujDatumCas = formatujDatumCas;
 
   /** Do kdy má aplikace výsledky u každé hry a která losování chybí. Přepočítá se s každým stažením. */
-  protected readonly vysledkyHer = computed(() => stavVysledku(this.stav.tahy(), new Date()));
+  protected readonly vysledkyHer = computed(() => stavVysledku(this.stav.tahy(), new Date(), this.stav.chybejici()));
   protected readonly doKdy = computed(() => this.vysledkyHer().map(popisPoslednihoTahu).join(' · '));
   protected readonly chybi = computed(() => this.vysledkyHer().map(vetaOChybejicich).filter(v => v !== ''));
 

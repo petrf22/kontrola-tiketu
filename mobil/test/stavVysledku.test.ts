@@ -33,6 +33,15 @@ describe('stavVysledku', () => {
     expect(stav.map((s) => s.chybi)).toEqual([['2026-10-13'], []]);
   });
 
+  it('díru od backendu hlásí i před posledním tahem a bez ohledu na stáří', () => {
+    const stav = stavVysledku(tahy('eurojackpot 2026-10-09'), UTERY_VECER, [
+      { hra: 'eurojackpot', datum: '2026-09-04' },
+      { hra: 'sportka', datum: '2026-10-07' },
+    ]);
+    expect(stav).toEqual([{ hra: 'eurojackpot', posledni: '2026-10-09', chybi: ['2026-09-04', '2026-10-13'] }]);
+    expect(vetaOChybejicich(stav[0]!)).toBe('Eurojackpot 4. 9. 2026 a 13. 10. 2026 zatím nejsou.');
+  });
+
   it('při dlouhém výpadku vypíše jen poslední týden', () => {
     const stav = stavVysledku(tahy('sportka 2026-09-27'), STREDA_RANO);
     expect(stav[0]!.chybi).toEqual(['2026-10-07', '2026-10-09', '2026-10-11']);

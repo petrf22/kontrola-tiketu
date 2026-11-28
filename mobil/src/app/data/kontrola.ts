@@ -7,6 +7,7 @@
 
 import {
   datumPoslednihoSlosovani,
+  type ChybejiciTah,
   type Datum,
   type Hra,
   type RozsahKontroly,
@@ -23,9 +24,9 @@ export interface Papir {
 }
 
 /** Kde by kontrola podle papíru skončila. Bez data prvního slosování to nejde určit. */
-export function konecPodlePapiru(papir: Papir, tahy: readonly Tah[]): Datum | null {
+export function konecPodlePapiru(papir: Papir, tahy: readonly Tah[], chybejici: readonly ChybejiciTah[] = []): Datum | null {
   if (papir.slosovani.prvni === '') return null;
-  return datumPoslednihoSlosovani(papir.hra, papir.slosovani, tahy);
+  return datumPoslednihoSlosovani(papir.hra, papir.slosovani, tahy, chybejici);
 }
 
 /**
@@ -48,8 +49,9 @@ export function sestavKontrolu(
   doData: Datum | null,
   cenaZaSlosovaniKc: number | null,
   tahy: readonly Tah[],
+  chybejici: readonly ChybejiciTah[] = [],
 ): RozsahKontroly | null {
-  if (od === papir.slosovani.prvni && doData !== null && doData === konecPodlePapiru(papir, tahy)) {
+  if (od === papir.slosovani.prvni && doData !== null && doData === konecPodlePapiru(papir, tahy, chybejici)) {
     return null;
   }
   return { od, do: doData, cenaZaSlosovaniKc };

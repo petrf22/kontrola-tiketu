@@ -7,7 +7,7 @@
  * výsledky k němu chybí.
  */
 
-import { DNY_LOSOVANI, type Den, type Hra, type Tah } from '@kontrola-tiketu/jadro';
+import { DNY_LOSOVANI, type ChybejiciTah, type Den, type Hra, type Tah } from '@kontrola-tiketu/jadro';
 import { dnesniDatum, formatujDatum, HRY, nazevHry } from './format.js';
 
 /**
@@ -26,14 +26,23 @@ export interface StavVysledkuHry {
   readonly hra: Hra;
   /** Poslední tah hry, který aplikace má. */
   readonly posledni: string;
-  /** Losování podle rozvrhu po `posledni`, která už proběhla, od nejstaršího. */
+  /**
+   * Losování, která už proběhla a výsledky k nim chybí, od nejstaršího: podle rozvrhu po
+   * `posledni` a díry před ním, které hlásí backend (`chybejiciTahy`).
+   */
   readonly chybi: readonly string[];
 }
 
-/** Stav výsledků her, od kterých má aplikace aspoň jeden tah, v pořadí nabídky her. */
+/**
+ * Stav výsledků her, od kterých má aplikace aspoň jeden tah, v pořadí nabídky her.
+ *
+ * Díry (`chybejici`) se hlásí bez ohledu na stáří: tiket na takové slosování zůstane
+ * nevyhodnocený, dokud backend listinu nezpracuje, a uživatel má vědět proč.
+ */
 export function stavVysledku(
   tahy: readonly Pick<Tah, 'hra' | 'datum'>[],
   ted: Date,
+  chybejici: readonly ChybejiciTah[] = [],
 ): readonly StavVysledkuHry[] {
   const posledni = new Map<Hra, string>();
   for (const tah of tahy) {
@@ -52,8 +61,9 @@ export function stavVysledku(
   return HRY.flatMap((hra) => {
     const datum = posledni.get(hra);
     if (datum === undefined) return [];
-    const chybi = dny.filter((d) => d.datum > datum && DNY_LOSOVANI[hra].includes(d.den)).map((d) => d.datum);
-    return [{ hra, posledni: datum, chybi }];
+    const diry = chybejici.filter((c) => c.hra === hra && c.datum < datum).map((c) => c.datum);
+    const poPoslednim = dny.filter((d) => d.datum > datum && DNY_LOSOVANI[hra].includes(d.den)).map((d) => d.datum);
+    return [{ hra, posledni: datum, chybi: [...new Set([...diry, ...poPoslednim])].sort() }];
   });
 }
 

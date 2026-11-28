@@ -12,6 +12,7 @@ import {
   sloucTahy,
   vyhodnotTiket,
   type CenikHry,
+  type ChybejiciTah,
   type Prekryv,
   type SazbyEurosance,
   type SazbyExtra6,
@@ -20,6 +21,7 @@ import {
   type VysledekTiketu,
 } from '@kontrola-tiketu/jadro';
 import { chybaProUzivatele } from './chybaProUzivatele.js';
+import { platneChybejici, prectiChybejici, sloucChybejici } from './chybejiciTahy.js';
 import { maTrvaleUloziste, SIT, ULOZISTE } from './tokeny.js';
 import { nactiVysledky, shrnutiImportu, type VysledekImportu } from './import.js';
 import { stahniVysledky, type KontrolaServeru } from './stahovani.js';
@@ -30,6 +32,8 @@ import { Oznameni } from './oznameni.js';
 
 const KLIC_FILTRU_SEZNAMU = 'filtrSeznamu';
 const KLIC_SKUPIN = 'skupiny';
+/** Díry v tazích od backendu. V nastavení, ne v tabulce — je jich pár a schéma se nemění. */
+const KLIC_CHYBEJICICH = 'chybejiciTahy';
 
 /**
  * Tiket by se uložil vedle jiného se stejnými sloupci na totéž slosování. Výhry i vsazené
@@ -62,6 +66,13 @@ export class Stav {
   readonly sazby = signal<readonly SazbyExtra6[]>([]);
   readonly sazbyEurosance = signal<readonly SazbyEurosance[]>([]);
   readonly ceny = signal<readonly CenikHry[]>([]);
+  /** Díry v tazích, jak je naposledy hlásil backend (`chybejiciTahy.ts`). */
+  private readonly ulozeneChybejici = signal<readonly ChybejiciTah[]>([]);
+  /**
+   * Losování, která proběhla, ale výsledky k nim chybí, ačkoliv pozdější tahy aplikace má.
+   * Tikety je počítají jako nevyhodnocená slosování, patička je hlásí.
+   */
+  readonly chybejici = computed(() => platneChybejici(this.ulozeneChybejici(), this.tahy()));
   readonly nacteno = signal(false);
 
   /** Filtr seznamu tiketů, jak ho uživatel naposledy nastavil. */
@@ -117,7 +128,7 @@ export class Stav {
       return;
     }
 
-    const [tikety, tahy, sazby, sazbyEurosance, ceny, filtr, skupiny] = await Promise.all([
+    const [tikety, tahy, sazby, sazbyEurosance, ceny, filtr, skupiny, chybejici] = await Promise.all([
       this.uloziste.nactiTikety(),
       this.uloziste.nactiTahy(),
       this.uloziste.nactiSazby(),
@@ -125,6 +136,7 @@ export class Stav {
       this.uloziste.nactiCeny(),
       this.uloziste.nactiNastaveni(KLIC_FILTRU_SEZNAMU),
       this.uloziste.nactiNastaveni(KLIC_SKUPIN),
+      this.uloziste.nactiNastaveni(KLIC_CHYBEJICICH),
     ]);
     this.skupiny.set(nactenaSkupiny(skupiny));
     this.filtrSeznamu.set(nactenyFiltrSeznamu(filtr));
@@ -133,6 +145,9 @@ export class Stav {
     this.sazby.set(sazby);
     this.sazbyEurosance.set(sazbyEurosance);
     this.ceny.set(ceny);
+    // Poškozený záznam se nesmí tvářit jako „žádné díry“; do příštího stažení platí poslední
+    // známý stav, takže se zahodí a stažení ho obnoví.
+    this.ulozeneChybejici.set(prectiChybejici(chybejici) ?? []);
     await this.oznameni.nacti(this.vysledky());
     this.nacteno.set(true);
   }
@@ -233,6 +248,7 @@ export class Stav {
       this.tahy.set(sloucTahy(this.tahy(), vysledek.tahy));
 
       await this.ulozSazby(vysledek);
+      await this.ulozChybejici(vysledek);
       await this.oznameni.aktualizuj(pred, this.vysledky());
     });
 
@@ -265,6 +281,7 @@ export class Stav {
         for (const balik of zpracovano.baliky) {
           await this.uloziste.ulozTahy(balik.tahy);
           await this.ulozSazby(balik);
+          await this.ulozChybejici(balik);
           // Hash až po datech: kdyby aplikace mezitím spadla, balík se příště stáhne znovu.
           await this.uloziste.ulozHash(balik.soubor, balik.hash);
           this.tahy.set(sloucTahy(this.tahy(), balik.tahy));
@@ -305,6 +322,16 @@ export class Stav {
     }
   }
 
+  /** Díry z balíku nahradí uložené v jeho rozsahu (`sloucChybejici`). */
+  private async ulozChybejici(balik: {
+    readonly tahy: readonly Tah[];
+    readonly chybejiciTahy: readonly ChybejiciTah[];
+  }): Promise<void> {
+    const dalsi = sloucChybejici(this.ulozeneChybejici(), balik);
+    await this.uloziste.ulozNastaveni(KLIC_CHYBEJICICH, dalsi);
+    this.ulozeneChybejici.set(dalsi);
+  }
+
   /**
    * Změny tiketů a výsledků jedna po druhé. Jinak by uložení tiketu uprostřed stahování
    * srovnalo upozornění proti tahům, které stahování ještě neohlásilo, a výhru umlčelo.
@@ -321,6 +348,6 @@ export class Stav {
   }
 
   vyhodnot(tiket: Tiket): VysledekTiketu {
-    return vyhodnotTiket(tiket, this.tahy(), this.sazby(), this.sazbyEurosance(), this.ceny());
+    return vyhodnotTiket(tiket, this.tahy(), this.sazby(), this.sazbyEurosance(), this.ceny(), this.chybejici());
   }
 }

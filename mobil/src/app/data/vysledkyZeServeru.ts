@@ -6,7 +6,7 @@
  * kontrolou jako soubor vybraný ručně.
  */
 
-import { type CenikHry, type SazbyEurosance, type SazbyExtra6, type Tah } from '@kontrola-tiketu/jadro';
+import { type CenikHry, type ChybejiciTah, type SazbyEurosance, type SazbyExtra6, type Tah } from '@kontrola-tiketu/jadro';
 import { nactiVysledky } from './import.js';
 import type { StazenyBalik } from './stahovani.js';
 
@@ -17,6 +17,7 @@ export interface PrectenyBalik {
   readonly sazbyExtra6: readonly SazbyExtra6[];
   readonly sazbyEurosance: readonly SazbyEurosance[];
   readonly ceny: readonly CenikHry[];
+  readonly chybejiciTahy: readonly ChybejiciTah[];
 }
 
 export type VysledekZpracovani =
@@ -53,6 +54,7 @@ export function zpracujStazene(
       sazbyExtra6: precteno.sazbyExtra6,
       sazbyEurosance: precteno.sazbyEurosance,
       ceny: precteno.ceny,
+      chybejiciTahy: precteno.chybejiciTahy,
     });
   }
 

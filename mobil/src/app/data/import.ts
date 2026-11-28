@@ -10,11 +10,13 @@
 import {
   VERZE_FORMATU,
   type CenikHry,
+  type ChybejiciTah,
   type Hra,
   type SazbyEurosance,
   type SazbyExtra6,
   type Tah,
 } from '@kontrola-tiketu/jadro';
+import { prectiChybejici } from './chybejiciTahy.js';
 import { formatujDatum } from './format.js';
 
 export interface UspesnyImport {
@@ -24,6 +26,8 @@ export interface UspesnyImport {
   readonly sazbyEurosance: readonly SazbyEurosance[];
   /** Ceník sázek. Starší balík ho nemá, pak je prázdný. */
   readonly ceny: readonly CenikHry[];
+  /** Díry v tazích, jak je hlásí backend. Balík bez nich žádné nemá. */
+  readonly chybejiciTahy: readonly ChybejiciTah[];
   readonly vygenerovano: string | null;
   readonly obdobi: { readonly od: string; readonly do: string } | null;
 }
@@ -164,12 +168,18 @@ export function nactiVysledky(text: string): VysledekImportu {
     if (problem !== null) return chyba(problem);
   }
 
+  const chybejiciTahy = prectiChybejici(obsah['chybejiciTahy']);
+  if (chybejiciTahy === null) {
+    return chyba('Soubor má vadný seznam chybějících tahů. Stáhni aktuální balík ze serveru.');
+  }
+
   return {
     stav: 'ok',
     tahy: tahy.filter(jeZnamaHra) as Tah[],
     sazbyExtra6: Array.isArray(sazby) ? (sazby as SazbyExtra6[]) : [],
     sazbyEurosance: Array.isArray(sazbyEurosance) ? (sazbyEurosance as SazbyEurosance[]) : [],
     ceny: ceny.filter(jeZnamaHra) as CenikHry[],
+    chybejiciTahy,
     vygenerovano: typeof obsah['vygenerovano'] === 'string' ? obsah['vygenerovano'] : null,
     obdobi:
       jeObjekt(obdobi) && typeof obdobi['od'] === 'string' && typeof obdobi['do'] === 'string'

@@ -16,7 +16,7 @@ dostanou jen položky označené `aplikace` — uživatele mobilu nezajímá, co
 ani v sestavování. Vydání, ve kterém
 pro uživatele nic není, se v aplikaci neukáže vůbec.
 
-## [Nezveřejněno]
+## [1.2.1] – 2026-11-28
 
 ### Přidáno
 - Backend v ročním balíku hlásí chybějící tahy (`chybejiciTahy`): losování podle rozvrhu, které v datech chybí, ačkoliv pozdější tah téže hry už je; skutečně zrušená losování se zapisují do `config/bez-losovani.json` (backend)

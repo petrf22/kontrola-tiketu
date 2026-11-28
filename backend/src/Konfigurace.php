@@ -24,7 +24,7 @@ final class Konfigurace
      * @param string $ceny Soubor s ceníkem sázek.
      * @param string $bezLosovani Soubor s losováními, která se nekonala (`ChybejiciTahy`).
      * @param int $odRoku Od kterého roku se výsledky publikují.
-     * @param array<string, array{dny: list<string>, prvniDotaz: string, oknoHodin: int}> $rozvrh Dny losování, čas prvního dotazu a délka hodinového okna podle hry.
+     * @param array<string, array{dny: list<string>, platiOd: string, prvniDotaz: string, oknoHodin: int}> $rozvrh Dny losování, odkdy platí, čas prvního dotazu a délka hodinového okna podle hry.
      * @param string $denniDohaneni Kdy se jednou denně projdou otevřené týdny.
      * @param int $maxDotazuNaBeh Pojistka proti bušení do zdroje.
      */
@@ -62,10 +62,15 @@ final class Konfigurace
         $vycisteny = [];
         foreach ($rozvrh as $hra => $nastaveni) {
             if (!is_string($hra) || !is_array($nastaveni) || !is_array($nastaveni['dny'] ?? null)) {
-                throw new \RuntimeException('Rozvrh hry musí mít „dny“, „prvniDotaz“ a „oknoHodin“.');
+                throw new \RuntimeException('Rozvrh hry musí mít „dny“, „platiOd“, „prvniDotaz“ a „oknoHodin“.');
+            }
+            $platiOd = self::retezec($nastaveni['platiOd'] ?? null);
+            if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $platiOd) !== 1) {
+                throw new \RuntimeException("Rozvrh hry {$hra}: „platiOd“ musí být datum RRRR-MM-DD.");
             }
             $vycisteny[$hra] = [
                 'dny' => array_values(array_map(self::retezec(...), $nastaveni['dny'])),
+                'platiOd' => $platiOd,
                 'prvniDotaz' => self::retezec($nastaveni['prvniDotaz'] ?? null),
                 'oknoHodin' => self::cislo($nastaveni['oknoHodin'] ?? null),
             ];

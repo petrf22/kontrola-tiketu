@@ -86,15 +86,35 @@ final class ChybejiciTahyTest extends TestCase
         self::assertSame([], ChybejiciTahy::najdi($navic, $this->konfigurace->rozvrh, []));
     }
 
-    public function testOknoSahaOsmTydnuPredPosledniTah(): void
+    public function testStaraDiraNezmiziUplynutimCasu(): void
     {
+        // Díra z června zůstává, i když od ní poslední tah 8. 9. dělí přes dva měsíce —
+        // zmizet smí, až se tah doplní nebo se losování zapíše jako zrušené.
         $prvni = array_values(array_filter($this->tahy, static fn (array $t): bool => $t['hra'] === 'eurojackpot'))[0];
         $stary = [...$prvni, 'datum' => '2026-06-02'];
         $diry = ChybejiciTahy::najdi([$stary, ...$this->tahy], $this->konfigurace->rozvrh, []);
         $eurojackpot = array_column(array_filter($diry, static fn (array $d): bool => $d['hra'] === 'eurojackpot'), 'datum');
-        // Poslední tah 8. 9., okno od 14. 7.: červen ani začátek července se nehlásí.
-        self::assertSame('2026-07-14', $eurojackpot[0]);
+        self::assertSame('2026-06-05', $eurojackpot[0]);
         self::assertSame('2026-08-28', $eurojackpot[count($eurojackpot) - 1]);
+        self::assertCount(25, $eurojackpot);
+    }
+
+    public function testPredPlatnostiRozvrhuDiryNehleda(): void
+    {
+        // Březen 2015: Sportka se losovala jen ve středu a v neděli. Pátek 6. 3. díra není.
+        $vysledek = Preparsovani::zArchivu(
+            new Archiv(Fixtury::LISTINY),
+            ['sportka'],
+            Obdobi::parsujTyden('2015-10'),
+            Obdobi::parsujTyden('2015-10'),
+        );
+        self::assertCount(2, $vysledek['tahy']);
+        self::assertSame([], ChybejiciTahy::najdi($vysledek['tahy'], $this->konfigurace->rozvrh, []));
+
+        // Eurojackpot losuje v úterý až od 29. 3. 2022 — dřív úterý bez tahu díra není.
+        $ej = array_values(array_filter($this->tahy, static fn (array $t): bool => $t['hra'] === 'eurojackpot'))[0];
+        $patky = [[...$ej, 'datum' => '2022-03-18'], [...$ej, 'datum' => '2022-03-25']];
+        self::assertSame([], ChybejiciTahy::najdi($patky, $this->konfigurace->rozvrh, []));
     }
 
     public function testBezLosovaniVKonfiguraciJdePrecist(): void
@@ -120,6 +140,8 @@ final class ChybejiciTahyTest extends TestCase
         $balik = Json::cti((string) file_get_contents("{$koren}/v1/2026.json"));
         self::assertIsArray($balik);
         self::assertSame([['hra' => 'sportka', 'datum' => '2026-09-04']], $balik['chybejiciTahy'] ?? null);
+        // Balík s dírou nesmí přijmout aplikace, která díry nezná.
+        self::assertSame(Model::VERZE_FORMATU_S_DIRAMI, $balik['verzeFormatu']);
 
         // Doplněný tah díru zavře a klíč z balíku zmizí.
         $db->ulozTahy($this->tahy, $ted);
@@ -127,5 +149,6 @@ final class ChybejiciTahyTest extends TestCase
         $balik = Json::cti((string) file_get_contents("{$koren}/v1/2026.json"));
         self::assertIsArray($balik);
         self::assertArrayNotHasKey('chybejiciTahy', $balik);
+        self::assertSame(Model::VERZE_FORMATU, $balik['verzeFormatu']);
     }
 }

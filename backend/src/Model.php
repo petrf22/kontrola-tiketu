@@ -75,6 +75,16 @@ final class Model
      */
     public const VERZE_FORMATU = 2;
 
+    /**
+     * Verze balíku, který nese `chybejiciTahy` (28. 11. 2026).
+     *
+     * Díry nejsou údaj, který jde bezpečně ignorovat: aplikace, která je nezná, by tiket
+     * vyhodnotila proti pozdějšímu tahu a ukázala konečné „nevyhrál“. Proto ji balík s dírou
+     * musí odmítnout s výzvou k aktualizaci. Balík bez děr zůstává ve verzi 2, aby starší
+     * aplikace fungovaly dál, dokud se nic nepokazí.
+     */
+    public const VERZE_FORMATU_S_DIRAMI = 3;
+
     /** @var list<string> */
     public const HRY = ['eurojackpot', 'sportka', 'euromiliony'];
 

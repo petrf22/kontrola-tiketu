@@ -136,6 +136,18 @@ export interface TahSportka extends TahZaklad {
 
 export type Tah = TahEurojackpot | TahSportka | TahEuromiliony;
 
+/**
+ * Losování, které podle rozvrhu proběhlo, ale v datech chybí, ačkoliv pozdější tah téže hry
+ * už je — díra po listině, kterou backend nezpracoval. Hlásí je backend v `chybejiciTahy`.
+ *
+ * Bez nich by se díra tvářila jako den bez losování: papírový tiket by se vyhodnotil proti
+ * pozdějšímu tahu a mohl by skončit konečným „nevyhrál“.
+ */
+export interface ChybejiciTah {
+  readonly hra: Hra;
+  readonly datum: Datum;
+}
+
 // ---------------------------------------------------------------------------
 // Tikety
 // ---------------------------------------------------------------------------

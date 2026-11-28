@@ -406,3 +406,46 @@ describe('virtuální tiket', () => {
     expect(v.vsazenoKc).toBe(400);
   });
 });
+
+describe('chybějící tah uprostřed (díra od backendu)', () => {
+  // Tentýž sloupec jako u virtuálního tiketu: 4+1 v tahu 8. 9. 2026 dává 5 780 Kč (listina),
+  // 1. 9. nevyhrál nic. Listina 4. 9. se „nezpracovala“ — tah chybí, pozdější tah 8. 9. je.
+  const sloupce: readonly Sloupec[] = [{ hra: 'eurojackpot', cisla: [47, 14, 27, 34, 1], eurocisla: [4, 1] }];
+  const bezTahu = [EJ_2026_09_01, EJ_2026_09_08];
+  const dira = [{ hra: 'eurojackpot', datum: '2026-09-04' }] as const;
+  const papir = tiketEJ({ sloupce, slosovani: { prvni: '2026-09-01', pocet: 2, dny: null } });
+
+  it('bez hlášení díry by papírový tiket přeskočil na pozdější tah — proto se díra hlásí', () => {
+    const v = vyhodnotTiket(papir, bezTahu, SAZBY);
+    expect(v.slosovani.map((s) => s.datum)).toEqual(['2026-09-01', '2026-09-08']);
+    expect(v.soucetJisty).toBe(true);
+  });
+
+  it('papírový tiket na díru nepřeskočí: slosování chybí a součet není jistý', () => {
+    const v = vyhodnotTiket(papir, bezTahu, SAZBY, [], [], dira);
+    expect(v.slosovani.map((s) => s.datum)).toEqual(['2026-09-01']);
+    expect(v.celkemKc).toBe(0);
+    expect(v.chybejicichSlosovani).toBe(1);
+    expect(v.soucetJisty).toBe(false);
+  });
+
+  it('díra mimo dny tiketu nebo před jeho začátkem tiket neovlivní', () => {
+    const jenUtery = tiketEJ({ sloupce, slosovani: { prvni: '2026-09-01', pocet: 2, dny: ['ut'] } });
+    expect(vyberSlosovani(jenUtery, bezTahu, dira)).toEqual({ pouzite: bezTahu, chybi: 0 });
+    const odOsmeho = tiketEJ({ sloupce, slosovani: { prvni: '2026-09-08', pocet: 1, dny: null } });
+    expect(vyberSlosovani(odOsmeho, bezTahu, dira)).toEqual({ pouzite: [EJ_2026_09_08], chybi: 0 });
+  });
+
+  it('díra jiné hry tiket neovlivní', () => {
+    expect(vyberSlosovani(papir, bezTahu, [{ hra: 'sportka', datum: '2026-09-04' }]).chybi).toBe(0);
+  });
+
+  it('virtuální tiket díru v rozsahu počítá jako chybějící slosování', () => {
+    const t = tiketEJ({ sloupce, kontrola: { od: '2026-09-01', do: '2026-09-08', cenaZaSlosovaniKc: null } });
+    const v = vyhodnotTiket(t, bezTahu, SAZBY, [], [], dira);
+    expect(v.slosovani.map((s) => s.datum)).toEqual(['2026-09-01', '2026-09-08']);
+    expect(v.celkemKc).toBe(5780);
+    expect(v.chybejicichSlosovani).toBe(1);
+    expect(v.soucetJisty).toBe(false);
+  });
+});

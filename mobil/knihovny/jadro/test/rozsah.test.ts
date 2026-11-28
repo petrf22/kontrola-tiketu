@@ -45,6 +45,13 @@ describe('jeVirtualni', () => {
 });
 
 describe('datumPoslednihoSlosovani', () => {
+  it('chybějící tah (díra od backendu) počítá jako proběhlé slosování', () => {
+    const bezTahu = TAHY_EJ.filter((t) => t.datum !== '2026-09-04');
+    const rozsah = { prvni: '2026-09-01', pocet: 2, dny: null };
+    expect(datumPoslednihoSlosovani('eurojackpot', rozsah, bezTahu)).toBe('2026-09-08');
+    expect(datumPoslednihoSlosovani('eurojackpot', rozsah, bezTahu, [{ hra: 'eurojackpot', datum: '2026-09-04' }])).toBe('2026-09-04');
+  });
+
   it('jedno slosování je den prvního', () => {
     expect(datumPoslednihoSlosovani('eurojackpot', { prvni: '2026-09-08', pocet: 1, dny: null }, TAHY_EJ)).toBe(
       '2026-09-08',

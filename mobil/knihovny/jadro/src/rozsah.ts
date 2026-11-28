@@ -7,7 +7,7 @@
  * sloupci na totéž slosování by se započítaly dvakrát, proto se takový tiket uložit nedá.
  */
 
-import type { Datum, Den, Hra, RozsahSlosovani, Sloupec, Tah, Tiket } from './model.js';
+import type { ChybejiciTah, Datum, Den, Hra, RozsahSlosovani, Sloupec, Tah, Tiket } from './model.js';
 import { DNY_LOSOVANI } from './validace.js';
 
 /** Den v týdnu podle `Date.getUTCDay()`, tedy od neděle. */
@@ -38,14 +38,17 @@ export function denVTydnu(datum: Datum): Den {
  * Kde aplikace tahy hry má, řídí se jimi, takže sedí i losování mimo rozvrh. Před prvním
  * a za posledním známým tahem doplní data z kalendáře podle dnů losování hry (nebo dnů
  * vybraných na tiketu). Budoucí losování mimo rozvrh tak odhadne špatně.
+ *
+ * Chybějící tah (díra od backendu) je losování, které proběhlo — jen k němu nejsou výsledky.
  */
 function* slosovaniPodleRozvrhu(
   hra: Hra,
   od: Datum,
   dny: readonly Den[] | null,
   tahy: readonly Tah[],
+  chybejici: readonly ChybejiciTah[] = [],
 ): Generator<Datum> {
-  const tahyHry = tahy.filter((t) => t.hra === hra).map((t) => t.datum).sort();
+  const tahyHry = [...tahy, ...chybejici].filter((t) => t.hra === hra).map((t) => t.datum).sort();
   const prvniZnamy = tahyHry[0];
   const posledniZnamy = tahyHry.at(-1);
   const znamy = (datum: Datum) =>
@@ -74,11 +77,12 @@ export function datumPoslednihoSlosovani(
   hra: Hra,
   slosovani: RozsahSlosovani,
   tahy: readonly Tah[],
+  chybejici: readonly ChybejiciTah[] = [],
 ): Datum {
   const { prvni, pocet, dny } = slosovani;
   let zbyva = Math.max(1, pocet);
   let posledni = prvni;
-  for (const datum of slosovaniPodleRozvrhu(hra, prvni, dny, tahy)) {
+  for (const datum of slosovaniPodleRozvrhu(hra, prvni, dny, tahy, chybejici)) {
     posledni = datum;
     zbyva -= 1;
     if (zbyva === 0) break;

@@ -135,12 +135,16 @@ Kořen `https://kontrolatiketu.petrf22.cz/v1/`. Jen `GET`, bez parametrů, bez c
 - **`chybejiciTahy`** (28. 11. 2026) je v balíku, jen když nějaký tah chybí:
   `[{"hra": "eurojackpot", "datum": "2026-10-13"}]`. Je to losování podle rozvrhu
   (`rozvrh.*.dny`), ke kterému v databázi není tah, ačkoliv pozdější tah téže hry už je.
-  Hledá se v okně 8 týdnů před posledním tahem hry (`ChybejiciTahy::OKNO_DNU`) a nikdy před
-  prvním tahem v datech. Díra patří do balíku roku, kdy se mělo losovat. Bez ní by aplikace
-  papírový tiket vyhodnotila proti pozdějšímu tahu a mohla ukázat konečné „nevyhrál“. Aplikace
-  od verze, která klíč zná, takové slosování počítá jako chybějící; starší ho ignoruje.
-  Chybějící tah *za* posledním známým sem nepatří, ten aplikace pozná sama. Verze formátu se
-  nezvedá, ukázkový balík díry nemá a zůstává bajtově stejný.
+  Hledá se od `rozvrh.*.platiOd` (odkdy dnešní rozvrh hry platí; dřív se lišil) a nikdy před
+  prvním tahem v datech, až po poslední tah. Posuvné okno schválně není: nalezená díra zmizí,
+  až se tah doplní nebo se losování zapíše jako zrušené, ne uplynutím času. Díra patří do
+  balíku roku, kdy se mělo losovat. Bez ní by aplikace papírový tiket vyhodnotila proti
+  pozdějšímu tahu a mohla ukázat konečné „nevyhrál“. Chybějící tah *za* posledním známým
+  sem nepatří, ten aplikace pozná sama.
+- **Balík s dírou má `verzeFormatu` 3**, balík bez děr zůstává ve verzi 2 (bajtově stejný
+  jako dřív, i ukázkový balík). Díry nejde bezpečně ignorovat, proto je aplikace do 1.2.1
+  musí odmítnout: hlásí „Aktualizuj aplikaci“ a do opravy nestáhne nic nového. Aplikace
+  od 1.2.2 přijme obě verze. Manifest dál uvádí `verzeFormatu` 2, aplikace ho nekontroluje.
 - Losování, které se podle rozvrhu nekonalo (svátek, mimořádná změna), se po ověření na listině
   zapíše do `config/bez-losovani.json` a dírou přestane být.
 
@@ -209,10 +213,19 @@ Dny losování má hlídač proto vlastní, ne převzaté z konfigurace backendu
   (`--ted 2026-12-05T23:30:00+01:00` vyzkouší jiný čas).
 - **GitHub plánované workflow vypne po 60 dnech bez aktivity v repozitáři** a pošle o tom
   e-mail. Zapne se znovu v záložce Actions.
-- Co dělat při poplachu: `php bin/vyherka stav` (poslední tahy, běhy, chybějící tahy),
-  `var/tik.log`, pak `php bin/vyherka plan`. Chybějící listinu stáhnout
-  (`stahni --hra … --od RRRR-TT --do RRRR-TT`) a `publikuj`. Zrušené losování zapsat do
-  `config/bez-losovani.json`.
+- Co dělat při poplachu (server nemá SSH, všechno se dělá lokálně a nahrává podle
+  „Aktualizace běžícího nasazení“):
+  1. Stáhnout `var/tik.log`, `var/stav.sqlite` a nové listiny z `var/archiv`. Lokálně
+     `php bin/vyherka stav` (poslední tahy, běhy, chybějící tahy) a `php bin/vyherka plan`.
+  2. **Listina v archivu je, tah v databázi ne** (parser ji nepřečetl): opravit parser proti
+     té listině, pak `php bin/vyherka obnov` — ten naplní databázi z archivu a publikuje.
+     Samotné `publikuj` nestačí, čte jen databázi.
+  3. **Listina v archivu není:** `stahni --hra … --od RRRR-TT --do RRRR-TT` ji uloží jen do
+     archivu, takže potom zase `obnov`. Týden, který v archivu už je, `stahni` přeskočí. Když
+     je tam jen prázdná listina, přesunout ji stranou (nikdy nemazat, archiv je nenahraditelný),
+     ověřit, že opravdu byla prázdná, a stáhnout znovu.
+  4. **Losování se nekonalo:** po ověření na listině Allwyn ho zapsat do
+     `config/bez-losovani.json` (čte ho backend i hlídač) a `publikuj`.
 
 ---
 

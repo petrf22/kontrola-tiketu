@@ -38,6 +38,12 @@ return (static function (): array {
          * hodinu, dokud výsledek nemá. Databáze si u tahu zapisuje, kdy byl poprvé úplný — podle
          * toho se časy po pár týdnech upraví na změřené (`bin/vyherka stav` je vypíše).
          *
+         * `platiOd` je den, odkdy dny losování platí — ověřeno na tazích 2021–2026 (28. 11. 2026):
+         * Eurojackpot losuje v úterý až od 29. 3. 2022, Sportka a Euromiliony sedí od začátku dat.
+         * Jen od toho dne se hledají díry v tazích (`ChybejiciTahy`); dřív se rozvrhy lišily
+         * (Sportka v roce 2015 jen středa a neděle) a den bez tahu díra být nemusí. Kdo rozvrh
+         * hry změní, posune i `platiOd`.
+         *
          * Okno je omezené schválně: kdyby se v plánovaný den nelosovalo, „ptej se, dokud to není“
          * by bez omezení znamenalo dotaz každou hodinu po celý týden. Co okno nestihne, dožene
          * jedno denní stažení.
@@ -45,10 +51,10 @@ return (static function (): array {
         'rozvrh' => [
             // Losuje se v Helsinkách mezi 20 a 21 hodinou, až po nahlášení sázek ze všech zemí.
             // Dřív 22:00 — v úterý pak Euromiliony z 21:00 předběhly Eurojackpot o hodinu.
-            'eurojackpot' => ['dny' => ['ut', 'pa'], 'prvniDotaz' => '21:00', 'oknoHodin' => 4],
-            'sportka' => ['dny' => ['st', 'pa', 'ne'], 'prvniDotaz' => '21:00', 'oknoHodin' => 4],
+            'eurojackpot' => ['dny' => ['ut', 'pa'], 'platiOd' => '2022-03-25', 'prvniDotaz' => '21:00', 'oknoHodin' => 4],
+            'sportka' => ['dny' => ['st', 'pa', 'ne'], 'platiOd' => '2021-01-01', 'prvniDotaz' => '21:00', 'oknoHodin' => 4],
             // Losuje se od 19 do 23 hodin (herní plán, Euromiliony bod 7); čas je zatím odhad.
-            'euromiliony' => ['dny' => ['ut', 'so'], 'prvniDotaz' => '21:00', 'oknoHodin' => 4],
+            'euromiliony' => ['dny' => ['ut', 'so'], 'platiOd' => '2021-01-01', 'prvniDotaz' => '21:00', 'oknoHodin' => 4],
         ],
         // Jednou denně se zkusí, co okno nestihlo, a v pondělí se uzavře minulý týden.
         'denniDohaneni' => '10:00',

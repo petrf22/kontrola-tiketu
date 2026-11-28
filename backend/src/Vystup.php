@@ -40,7 +40,8 @@ final class Vystup
      * @param list<CenikHry> $ceny
      * @param array{od: Tyden, do: Tyden}|null $obdobi
      * @param list<ChybejiciTah> $chybejiciTahy Díry v tazích (`ChybejiciTahy`). Klíč se zapíše,
-     *     jen když nějaká je — balík bez děr zůstává bajtově stejný jako dřív.
+     *     jen když nějaká je, a balík pak dostane `Model::VERZE_FORMATU_S_DIRAMI`. Balík bez děr
+     *     zůstává bajtově stejný jako dřív.
      * @return VystupniSoubor
      */
     public static function sestav(
@@ -53,7 +54,7 @@ final class Vystup
         array $chybejiciTahy = [],
     ): array {
         $vystup = [
-            'verzeFormatu' => Model::VERZE_FORMATU,
+            'verzeFormatu' => $chybejiciTahy === [] ? Model::VERZE_FORMATU : Model::VERZE_FORMATU_S_DIRAMI,
             'vygenerovano' => self::isoCas($vygenerovano),
             'zdroj' => AllwynVyherka::ZAKLADNI_URL,
             'obdobi' => $obdobi === null

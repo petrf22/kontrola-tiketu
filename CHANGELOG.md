@@ -16,6 +16,15 @@ dostanou jen položky označené `aplikace` — uživatele mobilu nezajímá, co
 ani v sestavování. Vydání, ve kterém
 pro uživatele nic není, se v aplikaci neukáže vůbec.
 
+## [Nezveřejněno]
+
+### Přidáno
+- Backend v ročním balíku hlásí chybějící tahy (`chybejiciTahy`): losování podle rozvrhu, které v datech chybí, ačkoliv pozdější tah téže hry už je; skutečně zrušená losování se zapisují do `config/bez-losovani.json` (backend)
+- Hlídač backendu v GitHub Actions každé tři hodiny kontroluje, že výsledky každého losování dorazily včas i s tabulkou výher a bez děr; při problému přijde e-mail (build)
+
+### Opraveno
+- Když výsledky jednoho slosování chybí, ale pozdější už jsou, tiket se na ně nevyhodnotí jako konečný a nepřeskočí na pozdější losování; patička chybějící losování ohlásí (aplikace)
+
 ## [1.2.0] – 2026-11-19
 
 ### Přidáno

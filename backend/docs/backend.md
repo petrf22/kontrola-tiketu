@@ -132,6 +132,17 @@ Kořen `https://kontrolatiketu.petrf22.cz/v1/`. Jen `GET`, bez parametrů, bez c
   ověří SHA-256 těla. Manifest se zapisuje až po balících, takže nikdy neodkazuje na soubor,
   který ještě neleží na disku.
 - Jména balíků odpovídají `^[a-z0-9-]+\.json$`; klient jiná odmítne.
+- **`chybejiciTahy`** (28. 11. 2026) je v balíku, jen když nějaký tah chybí:
+  `[{"hra": "eurojackpot", "datum": "2026-10-13"}]`. Je to losování podle rozvrhu
+  (`rozvrh.*.dny`), ke kterému v databázi není tah, ačkoliv pozdější tah téže hry už je.
+  Hledá se v okně 8 týdnů před posledním tahem hry (`ChybejiciTahy::OKNO_DNU`) a nikdy před
+  prvním tahem v datech. Díra patří do balíku roku, kdy se mělo losovat. Bez ní by aplikace
+  papírový tiket vyhodnotila proti pozdějšímu tahu a mohla ukázat konečné „nevyhrál“. Aplikace
+  od verze, která klíč zná, takové slosování počítá jako chybějící; starší ho ignoruje.
+  Chybějící tah *za* posledním známým sem nepatří, ten aplikace pozná sama. Verze formátu se
+  nezvedá, ukázkový balík díry nemá a zůstává bajtově stejný.
+- Losování, které se podle rozvrhu nekonalo (svátek, mimořádná změna), se po ověření na listině
+  zapíše do `config/bez-losovani.json` a dírou přestane být.
 
 `public/.htaccess` pouští ven jen `v1/*.json`, `robots.txt` (`Disallow: /`) a existující
 `cron/<32 hex>.php` (viz Výjimka výše), zakazuje výpis
@@ -173,6 +184,35 @@ dotazy na každé losování a dva v pondělí. **V den bez losování nevznikne
 každou hodinu, dokud výsledek nemá. Databáze si ale u každého tahu zapisuje, **kdy byl poprvé
 úplný**, a `bin/vyherka stav` to vypíše. Po pár týdnech provozu podle toho upravit
 `config/konfigurace.lokalni.php`.
+
+---
+
+## Hlídání provozu
+
+Backend o svých chybách nikomu nepíše: odpověď cronu nikdo nečte a `var/tik.log` je na
+serveru. Proto ho zvenku hlídá **`.github/workflows/hlidac.yml`** (`nastroje/hlidac/hlidac.mjs`,
+28. 11. 2026). Každé tři hodiny stáhne totéž co aplikace, tedy manifest a balíky sahající do
+posledních 10 týdnů, a selže, když:
+
+1. manifest nebo balík nejde stáhnout či přečíst, nebo hash balíku nesedí s manifestem,
+2. některá hra nemá výsledky losování, kterému uplynula lhůta (**následující den ve 23:00
+   pražského času**), nebo je má bez tabulky výher (`kontrola.<hra>.uplny`),
+3. balík obsahuje `chybejiciTahy`.
+
+Hlídá se výstup, ne proces, takže stejně selže při zastaveném cronu, spadlém hostingu,
+listině, kterou parser čte jako prázdnou (`tik` pak skončí „ok“), i při chybě v `Rozvrh.php`.
+Dny losování má hlídač proto vlastní, ne převzaté z konfigurace backendu.
+
+- **E-mail** pošle GitHub o neúspěšném plánovaném běhu tomu, kdo workflow naposledy změnil
+  (Settings → Notifications → Actions). Důvod je v logu běhu jako anotace `::error::`.
+- Ručně: `gh workflow run hlidac.yml`, lokálně `node nastroje/hlidac/hlidac.mjs`
+  (`--ted 2026-12-05T23:30:00+01:00` vyzkouší jiný čas).
+- **GitHub plánované workflow vypne po 60 dnech bez aktivity v repozitáři** a pošle o tom
+  e-mail. Zapne se znovu v záložce Actions.
+- Co dělat při poplachu: `php bin/vyherka stav` (poslední tahy, běhy, chybějící tahy),
+  `var/tik.log`, pak `php bin/vyherka plan`. Chybějící listinu stáhnout
+  (`stahni --hra … --od RRRR-TT --do RRRR-TT`) a `publikuj`. Zrušené losování zapsat do
+  `config/bez-losovani.json`.
 
 ---
 

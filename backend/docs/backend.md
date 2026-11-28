@@ -198,10 +198,15 @@ serveru. Proto ho zvenku hlídá **`.github/workflows/hlidac.yml`** (`nastroje/h
 28. 11. 2026). Každé tři hodiny stáhne totéž co aplikace, tedy manifest a balíky sahající do
 posledních 10 týdnů, a selže, když:
 
-1. manifest nebo balík nejde stáhnout či přečíst, nebo hash balíku nesedí s manifestem,
-2. některá hra nemá výsledky losování, kterému uplynula lhůta (**následující den ve 23:00
-   pražského času**), nebo je má bez tabulky výher (`kontrola.<hra>.uplny`),
+1. manifest neuvádí žádný nedávný balík, uvádí jméno, které aplikace nepřijme, nebo balík nejde
+   stáhnout či přečíst, případně jeho hash nesedí s manifestem (přesměrování se nenásleduje),
+2. kterékoliv losování za posledních 10 týdnů, kterému uplynula lhůta (**následující den ve
+   23:00 pražského času**), ve zveřejněných balících chybí nebo nemá tabulku výher; zvlášť to
+   hlásí i podle `kontrola.<hra>` v manifestu,
 3. balík obsahuje `chybejiciTahy`.
+
+Losování zapsaná v `config/bez-losovani.json` hlídač nevyžaduje — je to jediný soubor, který
+z backendu čte.
 
 Hlídá se výstup, ne proces, takže stejně selže při zastaveném cronu, spadlém hostingu,
 listině, kterou parser čte jako prázdnou (`tik` pak skončí „ok“), i při chybě v `Rozvrh.php`.

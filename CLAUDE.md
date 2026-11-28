@@ -36,10 +36,10 @@ sám. Ve starší historii gitu a v `CHANGELOG.md` se s ním ještě setkáš.
 Ověřené příkazy:
 
 ```bash
-cd backend && composer test && composer phpstan      # PHPUnit 104 testů, PHPStan level max
-cd mobil && npm test && npm run typecheck            # vitest 645 testů, tsc strict
-cd mobil && npm run test:angular -- --watch=false    # obrazovky v prohlížeči, 113 testů
-node --test 'nastroje/**/*.test.mjs'                 # generátor verze a hlídač, 41 testů
+cd backend && composer test && composer phpstan      # PHPUnit 105 testů, PHPStan level max
+cd mobil && npm test && npm run typecheck            # vitest 649 testů, tsc strict
+cd mobil && npm run test:angular -- --watch=false    # obrazovky v prohlížeči, 116 testů
+node --test 'nastroje/**/*.test.mjs'                 # generátor verze a hlídač, 48 testů
 node nastroje/verze/sync.mjs                         # přegeneruje verzi; musí projít bez změny souborů
 node nastroje/hlidac/hlidac.mjs                      # jsou výsledky na serveru včas a bez děr?
 ```

@@ -15,7 +15,7 @@ než v ní začneš pracovat.
 ```
 backend/     PHP pro sdílený hosting — jediný zdroj výsledků pro aplikaci   → backend/CLAUDE.md
 mobil/       Angular + Capacitor, jádro a OCR v mobil/knihovny/             → mobil/CLAUDE.md
-nastroje/    podpůrné skripty: generátor verze, ikony, screenshoty (bez vlivu na chod)
+nastroje/    podpůrné skripty: generátor verze, hlídač backendu, ikony, screenshoty (bez vlivu na chod)
 VERSION, CHANGELOG.md, README.md, zadani-kontrola-tiketu.md, .claude/   společné
 ```
 
@@ -36,15 +36,18 @@ sám. Ve starší historii gitu a v `CHANGELOG.md` se s ním ještě setkáš.
 Ověřené příkazy:
 
 ```bash
-cd backend && composer test && composer phpstan      # PHPUnit 96 testů, PHPStan level max
-cd mobil && npm test && npm run typecheck            # vitest 628 testů, tsc strict
-cd mobil && npm run test:angular -- --watch=false    # obrazovky v prohlížeči, 111 testů
-node --test 'nastroje/**/*.test.mjs'                 # generátor verze, 28 testů
+cd backend && composer test && composer phpstan      # PHPUnit 104 testů, PHPStan level max
+cd mobil && npm test && npm run typecheck            # vitest 645 testů, tsc strict
+cd mobil && npm run test:angular -- --watch=false    # obrazovky v prohlížeči, 113 testů
+node --test 'nastroje/**/*.test.mjs'                 # generátor verze a hlídač, 41 testů
 node nastroje/verze/sync.mjs                         # přegeneruje verzi; musí projít bez změny souborů
+node nastroje/hlidac/hlidac.mjs                      # jsou výsledky na serveru včas a bez děr?
 ```
 
 Totéž pouští GitHub Actions (`.github/workflows/ci.yml`) u každého push na `main` a u PR,
-navíc ladicí Android build. Knihovny hlídá Dependabot (`.github/dependabot.yml`) — týdně npm,
+navíc ladicí Android build. Hlídač backendu (`.github/workflows/hlidac.yml`) běží každé tři
+hodiny a při výpadku zpracování listin pošle GitHub e-mail — `backend/docs/backend.md`,
+„Hlídání provozu“. Knihovny hlídá Dependabot (`.github/dependabot.yml`) — týdně npm,
 Composer, Gradle a akce; drobné aktualizace chodí v jednom PR, Capacitor a Angular ve skupinách.
 
 ## Stav

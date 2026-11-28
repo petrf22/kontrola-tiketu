@@ -8,6 +8,7 @@
  */
 
 import {
+  NEJSTARSI_VERZE_FORMATU,
   VERZE_FORMATU,
   type CenikHry,
   type ChybejiciTah,
@@ -138,10 +139,10 @@ export function nactiVysledky(text: string): VysledekImportu {
       'Soubor nemá uvedenou verzi formátu. Nejspíš to není balík s výsledky pro tuhle aplikaci.',
     );
   }
-  if (verze !== VERZE_FORMATU) {
+  if (typeof verze !== 'number' || !Number.isInteger(verze) || verze < NEJSTARSI_VERZE_FORMATU || verze > VERZE_FORMATU) {
     const smer = typeof verze === 'number' && verze > VERZE_FORMATU ? 'novější' : 'starší';
     return chyba(
-      `Soubor je ve formátu verze ${String(verze)}, aplikace umí verzi ${VERZE_FORMATU}. ` +
+      `Soubor je ve formátu verze ${String(verze)}, aplikace umí verze ${NEJSTARSI_VERZE_FORMATU} až ${VERZE_FORMATU}. ` +
         `Je ${smer}, než aplikace očekává — ${smer === 'novější' ? 'aktualizuj aplikaci' : 'stáhni aktuální balík ze serveru'}.`,
     );
   }

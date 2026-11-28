@@ -29,24 +29,49 @@ export function prectiChybejici(hodnota: unknown): ChybejiciTah[] | null {
   return vysledek;
 }
 
+const klic = (c: { readonly hra: Hra; readonly datum: string }) => `${c.datum}|${c.hra}`;
+
+function serazene(chybejici: Iterable<ChybejiciTah>): ChybejiciTah[] {
+  const podleKlice = new Map<string, ChybejiciTah>();
+  for (const c of chybejici) podleKlice.set(klic(c), c);
+  return [...podleKlice.values()].sort((a, b) => klic(a).localeCompare(klic(b)));
+}
+
 /**
- * Díry po načtení balíku. Balík nese všechny díry ve svém rozsahu (od prvního do posledního
- * data, které obsahuje), takže uložené díry v tom rozsahu nahradí — a díra, kterou backend
- * mezitím zaplnil, zmizí. Díry mimo rozsah balíku (jiný rok) zůstanou.
+ * Uložené díry rozšířené o nově hlášené, nic neubere. Zapisuje se před tahy z balíku: kdyby
+ * aplikace spadla mezi zápisy, díra navíc znamená jen „zatím nevím“, chybějící díra by
+ * znamenala konečný výsledek podle špatného tahu.
  */
-export function sloucChybejici(
+export function sjednotChybejici(ulozene: readonly ChybejiciTah[], nove: readonly ChybejiciTah[]): ChybejiciTah[] {
+  return serazene([...ulozene, ...nove]);
+}
+
+/**
+ * Díry po stažení ročního balíku ze serveru. Ten je za svůj kalendářní rok autoritativní —
+ * nese všechny díry roku, takže uložené díry toho roku nahradí. Díra, kterou backend zaplnil
+ * nebo zapsal jako zrušené losování, tak zmizí, i když balík to datum už vůbec neobsahuje.
+ * Díry jiných let zůstanou.
+ */
+export function sloucChybejiciZeServeru(
   ulozene: readonly ChybejiciTah[],
   balik: { readonly tahy: readonly Tah[]; readonly chybejiciTahy: readonly ChybejiciTah[] },
 ): ChybejiciTah[] {
-  const data = [...balik.tahy, ...balik.chybejiciTahy].map((t) => t.datum).sort();
-  const od = data[0];
-  const doData = data.at(-1);
-  if (od === undefined || doData === undefined) return [...ulozene];
-  const klic = (c: ChybejiciTah) => `${c.datum}|${c.hra}`;
-  const podleKlice = new Map<string, ChybejiciTah>();
-  for (const c of ulozene) if (c.datum < od || c.datum > doData) podleKlice.set(klic(c), c);
-  for (const c of balik.chybejiciTahy) podleKlice.set(klic(c), c);
-  return [...podleKlice.values()].sort((a, b) => klic(a).localeCompare(klic(b)));
+  const rok = (balik.tahy[0] ?? balik.chybejiciTahy[0])?.datum.slice(0, 4);
+  if (rok === undefined) return [...ulozene];
+  return serazene([...ulozene.filter((c) => !c.datum.startsWith(rok)), ...balik.chybejiciTahy]);
+}
+
+/**
+ * Díry po ručním importu. Soubor nemusí pokrývat všechny hry ani celé období (`preparsuj --hra
+ * sportka`), takže o dírách mimo to, co přinesl, nic neříká: hlášené přidá a zavře jen ty,
+ * ke kterým soubor dodal tah.
+ */
+export function sloucChybejiciZImportu(
+  ulozene: readonly ChybejiciTah[],
+  balik: { readonly tahy: readonly Tah[]; readonly chybejiciTahy: readonly ChybejiciTah[] },
+): ChybejiciTah[] {
+  const dodane = new Set(balik.tahy.map(klic));
+  return sjednotChybejici(ulozene, balik.chybejiciTahy).filter((c) => !dodane.has(klic(c)));
 }
 
 /** Díry, ke kterým aplikace tah pořád nemá. Doplněný tah (třeba ručním importem) díru zavře. */

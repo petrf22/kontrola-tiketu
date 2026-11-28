@@ -2,7 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { VERZE_FORMATU, type Tiket } from '@kontrola-tiketu/jadro';
 import { EJ_2026_09_01, EJ_2026_09_04, EJ_2026_09_08 } from '../../../knihovny/jadro/test/fixtures/eurojackpot';
 import { Stav } from './stav';
-import { ULOZISTE } from './tokeny';
+import { SIT, ULOZISTE } from './tokeny';
+import { ZAKLADNI_URL, type Sit } from './stahovani';
 import { UlozisteVPameti } from './uloziste';
 
 const tiket: Tiket = {
@@ -102,5 +103,72 @@ describe('Stav a díry v tazích', () => {
     await stav.importuj(balik([EJ_2026_09_01, EJ_2026_09_04, EJ_2026_09_08]));
     expect(stav.chybejici()).toEqual([]);
     expect(await uloziste.nactiNastaveni('chybejiciTahy')).toEqual([]);
+  });
+});
+
+describe('Stav a díry ze serveru', () => {
+  const dira = { hra: 'eurojackpot', datum: '2026-09-04' } as const;
+  const text = JSON.stringify({
+    verzeFormatu: 3, vygenerovano: '2026-09-09T06:00:00.000Z', zdroj: 'https://www.allwyn.cz/system/vyherka',
+    obdobi: { od: '2026-36', do: '2026-37' }, sazbyExtra6: [], tahy: [EJ_2026_09_01, EJ_2026_09_08], chybejiciTahy: [dira],
+  });
+  const bajty = new TextEncoder().encode(text);
+  let hash: string;
+  let stazeniBaliku: number;
+  let uloziste: UlozisteVPameti;
+  const sit: Sit = async (url) => {
+    if (url === `${ZAKLADNI_URL}manifest.json`) {
+      const manifest = { verzeManifestu: 1, kontrola: {}, baliky: [{ soubor: '2026.json', hash }] };
+      return { stav: 200, telo: new TextEncoder().encode(JSON.stringify(manifest)) };
+    }
+    if (url === `${ZAKLADNI_URL}2026.json`) { stazeniBaliku += 1; return { stav: 200, telo: bajty }; }
+    return { stav: 404, telo: new Uint8Array() };
+  };
+  const novyStav = async () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ providers: [{ provide: ULOZISTE, useValue: uloziste }, { provide: SIT, useValue: sit }] });
+    const s = TestBed.inject(Stav);
+    await s.nacti();
+    return s;
+  };
+
+  beforeEach(async () => {
+    const otisk = new Uint8Array(await crypto.subtle.digest('SHA-256', bajty));
+    hash = `sha256:${[...otisk].map(b => b.toString(16).padStart(2, '0')).join('')}`;
+    stazeniBaliku = 0;
+    uloziste = new UlozisteVPameti();
+  });
+
+  it('po přechodu ze starší aplikace stáhne i nezměněný balík znovu, aby znal jeho díry', async () => {
+    // Aplikace do 1.2.1 uložila tahy i hash balíku, ale díry ne.
+    await uloziste.ulozTahy([EJ_2026_09_01, EJ_2026_09_08]);
+    await uloziste.ulozHash('2026.json', hash);
+    const stav = await novyStav();
+    expect((await stav.stahniVysledky()).uspech).toBe(true);
+    expect(stazeniBaliku).toBe(1);
+    expect(stav.chybejici()).toEqual([dira]);
+
+    // Teď už díry zná, nezměněný balík podruhé přeskočí.
+    const znovu = await novyStav();
+    expect(znovu.chybejici()).toEqual([dira]);
+    await znovu.stahniVysledky();
+    expect(stazeniBaliku).toBe(1);
+  });
+
+  it('poškozený záznam děr se nebere jako „žádné díry“ a stažení ho obnoví', async () => {
+    await uloziste.ulozHash('2026.json', hash);
+    await uloziste.ulozNastaveni('chybejiciTahy', 'nesmysl');
+    const stav = await novyStav();
+    await stav.stahniVysledky();
+    expect(stazeniBaliku).toBe(1);
+    expect(await uloziste.nactiNastaveni('chybejiciTahy')).toEqual([dira]);
+  });
+
+  it('díra se uloží dřív než tahy — pád mezi zápisy nenechá pozdější tah bez ní', async () => {
+    await uloziste.ulozNastaveni('chybejiciTahy', []);
+    const stav = await novyStav();
+    vi.spyOn(uloziste, 'ulozTahy').mockRejectedValueOnce(new Error('disk'));
+    expect((await stav.stahniVysledky()).uspech).toBe(false);
+    expect(await uloziste.nactiNastaveni('chybejiciTahy')).toEqual([dira]);
   });
 });

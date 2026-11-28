@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { VERZE_FORMATU } from '@kontrola-tiketu/jadro';
+import { NEJSTARSI_VERZE_FORMATU, VERZE_FORMATU } from '@kontrola-tiketu/jadro';
 import { nactiVysledky, shrnutiImportu, type UspesnyImport } from '../src/app/data/import.js';
 import { EJ_2026_09_01, EJ_2026_09_08 } from '../knihovny/jadro/test/fixtures/eurojackpot.js';
 import { SP_2026_09_02 } from '../knihovny/jadro/test/fixtures/sportka.js';
@@ -86,7 +86,12 @@ describe('nactiVysledky — vadný soubor', () => {
   });
 
   it('u starší verze poradí stáhnout aktuální balík', () => {
-    expect(duvod(soubor({ verzeFormatu: VERZE_FORMATU - 1 }))).toMatch(/starší.*aktuální balík/s);
+    expect(duvod(soubor({ verzeFormatu: NEJSTARSI_VERZE_FORMATU - 1 }))).toMatch(/starší.*aktuální balík/s);
+  });
+
+  it('přijme verzi 2 (balík bez děr) i 3 (balík s dírou)', () => {
+    expect(nactiVysledky(soubor({ verzeFormatu: 2 })).stav).toBe('ok');
+    expect(nactiVysledky(soubor({ verzeFormatu: 3, chybejiciTahy: [{ hra: 'eurojackpot', datum: '2026-09-04' }] })).stav).toBe('ok');
   });
 
   it('u novější verze poradí aktualizovat aplikaci', () => {

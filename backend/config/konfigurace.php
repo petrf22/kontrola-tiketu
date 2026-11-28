@@ -25,6 +25,8 @@ return (static function (): array {
         'sazbyEurosance' => "{$koren}/config/sazby-eurosance.json",
         // Ceny sloupce a doplňkové hry v čase — aplikace z nich počítá cenu tiketu.
         'ceny' => "{$koren}/config/ceny.json",
+        // Losování, která se podle rozvrhu měla konat, ale nekonala — bez nich by to byla díra.
+        'bezLosovani' => "{$koren}/config/bez-losovani.json",
         // Aplikace dostává výsledky od roku 2021; starší tahy zůstávají jen v databázi a archivu.
         'odRoku' => 2021,
 

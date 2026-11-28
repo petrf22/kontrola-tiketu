@@ -1,0 +1,4 @@
+{
+  "popis": "Losování, která se podle rozvrhu (config/konfigurace.php) měla konat, ale nekonala. Bez zápisu tady je backend ohlásí jako díru v chybejiciTahy a aplikace tiket na to slosování nevyhodnotí jako konečný. Zapsat až po ověření na listině Allwyn, ke každému důvod.",
+  "bezLosovani": []
+}

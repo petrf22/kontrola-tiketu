@@ -6,6 +6,7 @@ namespace KontrolaTiketu\Cli;
 
 use KontrolaTiketu\Archiv;
 use KontrolaTiketu\ChybaObdobi;
+use KontrolaTiketu\ChybejiciTahy;
 use KontrolaTiketu\Databaze;
 use KontrolaTiketu\Json;
 use KontrolaTiketu\Konfigurace;
@@ -277,6 +278,15 @@ final class Cli
                 'do' => ['rok' => $posledni['rok'], 'tyden' => $posledni['tyden']],
             ];
 
+        $diry = ChybejiciTahy::najdi(
+            Vystup::serad($vysledek['tahy']),
+            $this->konfigurace->rozvrh,
+            ChybejiciTahy::nactiBezLosovani($this->konfigurace->bezLosovani),
+        );
+        foreach ($diry as $dira) {
+            ($this->hlaseni)("Chybí tah {$dira['hra']} {$dira['datum']} — balík ho ponese v chybejiciTahy.");
+        }
+
         $sestaveny = Vystup::sestav(
             $vysledek['tahy'],
             Vystup::nactiSazby($a->volba('sazby') ?? $this->konfigurace->sazby),
@@ -284,6 +294,7 @@ final class Cli
             Vystup::nactiCeny($a->volba('ceny') ?? $this->konfigurace->ceny),
             $obdobi,
             new \DateTimeImmutable(),
+            $diry,
         );
         Soubory::zapisAtomicky($out, Json::zapis($sestaveny));
 
@@ -330,6 +341,12 @@ final class Cli
         foreach ($db->posledniTahy() as $hra => $t) {
             ($this->vystup)("{$hra}: poslední tah {$t['datum']}" . ($t['uplny'] ? '' : ' (bez tabulky výher)'));
         }
+        $tahy = array_column($db->tahyOdRoku($this->konfigurace->odRoku), 'tah');
+        $diry = ChybejiciTahy::najdi($tahy, $this->konfigurace->rozvrh, ChybejiciTahy::nactiBezLosovani($this->konfigurace->bezLosovani));
+        ($this->vystup)($diry === []
+            ? 'Chybějící tahy: žádné.'
+            : 'Chybějící tahy (aplikace tikety na ně nevyhodnotí): '
+                . implode(', ', array_map(static fn (array $d): string => "{$d['hra']} {$d['datum']}", $diry)));
         ($this->vystup)('Poslední běhy:');
         foreach ($db->posledniBehy(10) as $b) {
             ($this->vystup)(sprintf('  %s  %d dotazů  %s%s', $b['zacatek'], $b['dotazu'], $b['vysledek'] ?? 'běží',

@@ -44,10 +44,19 @@ final class Publikace
 
         /** @var array<string, array{tahy: list<Tah>, zmeneno: string}> $roky */
         $roky = [];
+        $vsechny = [];
         foreach ($db->tahyOdRoku($k->odRoku) as ['tah' => $tah, 'zmeneno' => $zmeneno]) {
             $rok = substr($tah['datum'], 0, 4);
             $roky[$rok]['tahy'][] = $tah;
             $roky[$rok]['zmeneno'] = max($roky[$rok]['zmeneno'] ?? '', $zmeneno);
+            $vsechny[] = $tah;
+        }
+
+        // Díra patří do balíku roku, kdy se mělo losovat. Počítá se přes všechny roky, aby
+        // díru na konci prosince našel i lednový tah.
+        $diry = [];
+        foreach (ChybejiciTahy::najdi($vsechny, $k->rozvrh, ChybejiciTahy::nactiBezLosovani($k->bezLosovani)) as $dira) {
+            $diry[substr($dira['datum'], 0, 4)][] = $dira;
         }
 
         $baliky = [];
@@ -61,6 +70,7 @@ final class Publikace
                 $ceny,
                 ['od' => $prvni['sazkovyTyden'], 'do' => $posledni['sazkovyTyden']],
                 new \DateTimeImmutable($zmeneno),
+                $diry[$rok] ?? [],
             ));
             $soubor = "{$rok}.json";
             $hash = 'sha256:' . hash('sha256', $text);

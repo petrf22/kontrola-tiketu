@@ -11,6 +11,7 @@ use KontrolaTiketu\Zdroj\AllwynVyherka;
  *
  * @phpstan-import-type Tah from Model
  * @phpstan-import-type Tyden from Obdobi
+ * @phpstan-import-type ChybejiciTah from ChybejiciTahy
  * @phpstan-type SazbyExtra6 array<string, mixed>
  * @phpstan-type SazbyEurosance array<string, mixed>
  * @phpstan-type CenikHry array<string, mixed>
@@ -22,7 +23,8 @@ use KontrolaTiketu\Zdroj\AllwynVyherka;
  *     sazbyExtra6: list<SazbyExtra6>,
  *     sazbyEurosance: list<SazbyEurosance>,
  *     ceny: list<CenikHry>,
- *     tahy: list<Tah>
+ *     tahy: list<Tah>,
+ *     chybejiciTahy?: list<ChybejiciTah>
  * }
  */
 final class Vystup
@@ -37,6 +39,8 @@ final class Vystup
      * @param list<SazbyEurosance> $sazbyEurosance
      * @param list<CenikHry> $ceny
      * @param array{od: Tyden, do: Tyden}|null $obdobi
+     * @param list<ChybejiciTah> $chybejiciTahy Díry v tazích (`ChybejiciTahy`). Klíč se zapíše,
+     *     jen když nějaká je — balík bez děr zůstává bajtově stejný jako dřív.
      * @return VystupniSoubor
      */
     public static function sestav(
@@ -46,8 +50,9 @@ final class Vystup
         array $ceny,
         ?array $obdobi,
         \DateTimeImmutable $vygenerovano,
+        array $chybejiciTahy = [],
     ): array {
-        return [
+        $vystup = [
             'verzeFormatu' => Model::VERZE_FORMATU,
             'vygenerovano' => self::isoCas($vygenerovano),
             'zdroj' => AllwynVyherka::ZAKLADNI_URL,
@@ -59,6 +64,10 @@ final class Vystup
             'ceny' => $ceny,
             'tahy' => self::serad($tahy),
         ];
+        if ($chybejiciTahy !== []) {
+            $vystup['chybejiciTahy'] = $chybejiciTahy;
+        }
+        return $vystup;
     }
 
     /**

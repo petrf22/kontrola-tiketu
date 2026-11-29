@@ -98,6 +98,19 @@ describe('Duplicitní tikety a cena', () => {
     expect(vysledky.reduce((s, v) => s + (v.vsazenoKc ?? 0), 0)).toBe(120);
   });
 
+  it('detail u dělené výhry Extra 6 ukáže potvrzenou částku i na jednoho člena (review 1.2.1, bod 19)', async () => {
+    // Sazba Extra 6 od 29. 3. 2024 z test/fixtures/vysledky-2026-35-az-37.json.
+    stav.sazby.set([{ platnostOd: '2024-03-29', sazkaKc: 40, zdroj: 'fixtura', nasobky: {
+      sestecisli: 25000, peticisli: 2500, ctyrcisli: 250, trojcisli: 25, dvojcisli: 2.5, 'koncove-cislo': 1.5, 'sousedni-cislo': 1.5 } }]);
+    await stav.ulozTiket({ ...prvniSken, id: 'extra6', clenu: 2, kodDoplnkoveHry: EJ_2026_09_08.extra6,
+      slosovani: { prvni: '2026-09-08', pocet: 1, dny: null } });
+    const f = TestBed.createComponent(Detail);
+    f.componentRef.setInput('id', 'extra6');
+    await f.whenStable();
+    expect(text(f)).toContain('Potvrzeno 5 780 Kč, na jednoho 2 890 Kč.');
+    expect(text(f)).toContain('uvedená částka je nejvyšší možná');
+  });
+
   it('jiné slosování duplicitou není', async () => {
     await stav.ulozTiket(prvniSken);
     const f = await formular('2026-09-08', 1);

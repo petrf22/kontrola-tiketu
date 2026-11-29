@@ -43,6 +43,19 @@ describe('Zobrazení nových výsledků', () => {
     await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
     await f.whenStable();
   }
+  it('dělenou výhru Extra 6 ukáže jako horní odhad vedle potvrzené částky (review 1.2.1, bod 19)', async () => {
+    const f = await priprav();
+    // Sazba Extra 6 od 29. 3. 2024 z test/fixtures/vysledky-2026-35-az-37.json: šestičíslí 25 000 × 40 Kč.
+    const sazby = [{ platnostOd: '2024-03-29', sazkaKc: 40, zdroj: 'fixtura', nasobky: {
+      sestecisli: 25000, peticisli: 2500, ctyrcisli: 250, trojcisli: 25, dvojcisli: 2.5, 'koncove-cislo': 1.5, 'sousedni-cislo': 1.5 } }];
+    const sExtra6 = { ...tiket, kodDoplnkoveHry: EJ_2026_09_08.extra6 };
+    await TestBed.inject(Oznameni).aktualizuj(new Map(), new Map([[tiket.id, vyhodnotTiket(sExtra6, [EJ_2026_09_08], sazby, [])]]));
+    await vykresli(f);
+    const text = (f.nativeElement as HTMLElement).textContent!.replace(/\s+/g, ' ');
+    expect(text).toContain('potvrzeno 5 780 Kč, s dělenou výhrou Extra 6 nejvýš 1 005 780 Kč');
+    expect(text).not.toContain('Známé částky');
+  });
+
   it('otevře výhru, Zpět ji odloží a během stejného spuštění znovu neotevře', async () => {
     const f = await priprav();
     await vyhra(); await vykresli(f);

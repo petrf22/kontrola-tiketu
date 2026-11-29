@@ -61,8 +61,15 @@ export interface VysledekSlosovani {
   readonly datum: Datum;
   readonly sloupce: readonly VysledekSloupceTiketu[];
   readonly vyhry: readonly Vyhra[];
-  /** Součet výher, u kterých je částka známá. */
+  /**
+   * Součet výher, u kterých je nějaká částka uvedená — včetně horního odhadu dělené výhry
+   * Extra 6. Kolik je z toho jisté, říká `potvrzenoKc`.
+   */
   readonly celkemKc: number;
+  /** Součet výher s jistou částkou, bez výhrad (review 1.2.1, bod 19). */
+  readonly potvrzenoKc: number;
+  /** Je v `celkemKc` horní odhad — první pořadí Extra 6, které se při víc výhrách dělí? */
+  readonly hornyOdhad: boolean;
   /**
    * Kolik výher má neznámou částku, včetně vsazené doplňkové hry, která na výsledek teprve
    * čeká (`cekaNaDoplnkovouHru`). Dokud je nenulové, součet je neúplný.
@@ -79,6 +86,10 @@ export interface VysledekTiketu {
   readonly tiketId: string;
   readonly slosovani: readonly VysledekSlosovani[];
   readonly celkemKc: number;
+  /** Součet jistých částek přes všechna slosování, viz `VysledekSlosovani.potvrzenoKc`. */
+  readonly potvrzenoKc: number;
+  /** Obsahuje `celkemKc` horní odhad? Pak je skutečná výhra mezi `potvrzenoKc` a `celkemKc`. */
+  readonly hornyOdhad: boolean;
   /**
    * Kolik tiket stál za zkontrolovaná slosování. `null`, když cena není známá.
    *
@@ -306,6 +317,8 @@ function sestav(
     sloupce,
     vyhry,
     celkemKc: vyhry.reduce((s, v) => s + (v.castkaKc ?? 0), 0),
+    potvrzenoKc: vyhry.reduce((s, v) => s + (v.vyhrada === null ? (v.castkaKc ?? 0) : 0), 0),
+    hornyOdhad: vyhry.some((v) => v.vyhrada === 'delene-prvni-poradi' && v.castkaKc !== null),
     nejistychVyher:
       vyhry.filter((v) => v.castkaKc === null || v.vyhrada !== null).length + (cekaNaDoplnkovouHru ? 1 : 0),
     cekaNaDoplnkovouHru,
@@ -371,6 +384,8 @@ export function vyhodnotTiket(
     tiketId: tiket.id,
     slosovani,
     celkemKc,
+    potvrzenoKc: slosovani.reduce((s, v) => s + v.potvrzenoKc, 0),
+    hornyOdhad: slosovani.some((v) => v.hornyOdhad),
     vsazenoKc,
     bilanceKc: vsazenoKc === null ? null : celkemKc - vsazenoKc,
     chybejicichSlosovani: chybi,

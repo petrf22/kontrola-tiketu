@@ -59,7 +59,8 @@ import { ulozVolbuDialogu } from './nastaveni.js';
             <strong>{{ nazev(p.tiketId) }}</strong> · {{ datum(p.datum) }}
             @if (p.oprava) { <span class="tlumene"> · Aktualizace výsledku</span> }
             <p class="castka" [class.semafor-vyhra]="p.vyhra && !p.nejista">
-              @if (p.nejista) { Výherní shoda — částka zatím není konečná. Známé částky: {{ kc(p.castkaKc) }} }
+              @if (p.nejista && p.hornyOdhad) { Výherní shoda — potvrzeno {{ kc(p.potvrzenoKc ?? 0) }}, s dělenou výhrou Extra 6 nejvýš {{ kc(p.castkaKc) }}. }
+              @else if (p.nejista) { Výherní shoda — částka zatím není konečná. Potvrzeno: {{ kc(p.potvrzenoKc ?? p.castkaKc) }} }
               @else if (p.vyhra) { Výhra {{ kc(p.castkaKc) }} }
               @else { Bez výhry v tomto slosování. }
             </p>

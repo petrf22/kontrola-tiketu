@@ -6,7 +6,7 @@ import { ROVNE, SPORTKA_14_9, SPORTKA_BEZ_SANCE } from '../../../knihovny/ocr/te
 import { Stav } from '../data/stav';
 import { ULOZISTE } from '../data/tokeny';
 import { UlozisteVPameti } from '../data/uloziste';
-import { NactenaCisla, NaskenovanyTiket } from '../data/sken';
+import { RozpracovanyTiket } from '../data/sken';
 import { NovyTiket } from './novy-tiket';
 
 /** Řádky tiketu Sportky ze 14. 9. 2026 s jiným koncem řádku Šance. */
@@ -21,8 +21,8 @@ describe('Doplňková hra podle ANO / NE na tiketu', () => {
   });
 
   async function formular(radky: readonly string[][]) {
-    TestBed.inject(NactenaCisla).uloz(prectiTiket(tiketEJ(radky), 'sportka', ROVNE), ['hlavička']);
-    TestBed.inject(NaskenovanyTiket).uloz('sance', 'sportka');
+    TestBed.inject(RozpracovanyTiket).ulozCteni(prectiTiket(tiketEJ(radky), 'sportka', ROVNE), ['hlavička']);
+    TestBed.inject(RozpracovanyTiket).ulozKod('sance', 'sportka');
     const f = TestBed.createComponent(NovyTiket);
     await f.whenStable();
     const el = f.nativeElement as HTMLElement;

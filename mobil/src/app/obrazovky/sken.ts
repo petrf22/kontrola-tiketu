@@ -1,4 +1,4 @@
-import { Component, inject, signal, type OnDestroy } from '@angular/core';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import {
   BarcodeFormat,
@@ -7,8 +7,21 @@ import {
 } from '@capacitor-mlkit/barcode-scanning';
 import { ChybaCarovehoKodu, prectiCarovyKod, type PrectenyKod } from '@kontrola-tiketu/ocr';
 import { chybaProUzivatele } from '../data/chybaProUzivatele.js';
-import { NaskenovanyTiket } from '../data/sken.js';
+import { RozpracovanyTiket } from '../data/sken.js';
 import { maTrvaleUloziste } from '../data/tokeny.js';
+
+/**
+ * Volání čtečky. Plugin je proxy Capacitoru, takže testy podvrhují tenhle objekt — stejně jako
+ * `zavislostiCapacitor` u fotky.
+ */
+export const kamera = {
+  requestPermissions: () => BarcodeScanner.requestPermissions(),
+  addListener: (udalost: 'barcodesScanned', posluchac: (u: { barcodes: Barcode[] }) => void) =>
+    BarcodeScanner.addListener(udalost, posluchac),
+  startScan: () => BarcodeScanner.startScan({ formats: [BarcodeFormat.Pdf417] }),
+  stopScan: () => BarcodeScanner.stopScan(),
+  removeAllListeners: () => BarcodeScanner.removeAllListeners(),
+};
 
 /**
  * Sken čárového kódu tiketu.
@@ -53,18 +66,34 @@ import { maTrvaleUloziste } from '../data/tokeny.js';
   `,
   host: { '[class.skenuje]': 'skenuje()' },
 })
-export class Sken implements OnDestroy {
+export class Sken {
   private readonly router = inject(Router);
-  private readonly naskenovany = inject(NaskenovanyTiket);
+  private readonly koncept = inject(RozpracovanyTiket);
 
   protected readonly naZarizeni = maTrvaleUloziste();
   protected readonly skenuje = signal(false);
   protected readonly chyba = signal<string | null>(null);
+  /**
+   * Obrazovka už neexistuje. Kontroluje se po každém čekání na kameru: Zpět během žádosti
+   * o oprávnění nesmí po návratu spustit kameru na mrtvé obrazovce (review 1.2.1, bod 15).
+   */
+  private zruseno = false;
+
+  constructor() {
+    // Systémové „zpět“ odejde z obrazovky i uprostřed skenu — kamera nesmí běžet dál.
+    inject(DestroyRef).onDestroy(() => {
+      this.zruseno = true;
+      if (this.skenuje()) void this.zastav().catch(() => undefined);
+    });
+  }
 
   protected async spust(): Promise<void> {
     this.chyba.set(null);
+    const generace = this.koncept.generace();
+    let posluchac: { remove(): Promise<void> } | null = null;
     try {
-      const opravneni = await BarcodeScanner.requestPermissions();
+      const opravneni = await kamera.requestPermissions();
+      if (this.zruseno) return;
       if (opravneni.camera !== 'granted' && opravneni.camera !== 'limited') {
         this.chyba.set('Bez přístupu ke kameře sken nepůjde. Tiket můžeš zadat ručně.');
         return;
@@ -73,32 +102,41 @@ export class Sken implements OnDestroy {
       this.skenuje.set(true);
       document.body.classList.add('skenuje');
 
-      const posluchac = await BarcodeScanner.addListener('barcodesScanned', (udalost) => {
+      const zaregistrovany = await kamera.addListener('barcodesScanned', (udalost) => {
         const kod = udalost.barcodes[0];
-        if (kod !== undefined) void this.zpracuj(kod, posluchac.remove.bind(posluchac));
+        if (kod !== undefined) void this.zpracuj(kod, generace, zaregistrovany.remove.bind(zaregistrovany));
       });
+      posluchac = zaregistrovany;
+      if (this.zruseno) return void (await this.zastav());
 
-      await BarcodeScanner.startScan({ formats: [BarcodeFormat.Pdf417] });
+      await kamera.startScan();
+      if (this.zruseno) await this.zastav();
     } catch (potiz) {
+      // Posluchač se zaregistroval, ale kamera nenaběhla — nesmí zůstat viset.
+      await posluchac?.remove().catch(() => undefined);
       this.skenuje.set(false);
       document.body.classList.remove('skenuje');
-      this.chyba.set(chybaProUzivatele(potiz, 'Čtečku kódu se nepodařilo spustit. Zkus to znovu, nebo zadej tiket ručně.'));
+      if (!this.zruseno) {
+        this.chyba.set(chybaProUzivatele(potiz, 'Čtečku kódu se nepodařilo spustit. Zkus to znovu, nebo zadej tiket ručně.'));
+      }
     }
   }
 
-  /** Systémové „zpět“ odejde z obrazovky i uprostřed skenu — kamera nesmí běžet dál. */
-  ngOnDestroy(): void {
-    if (this.skenuje()) void this.zastav();
-  }
-
+  /** Zastaví kameru a uklidí vždy: i když zastavení selže, posluchače a průhledná stránka nezůstanou. */
   protected async zastav(): Promise<void> {
-    await BarcodeScanner.stopScan();
-    await BarcodeScanner.removeAllListeners();
-    this.skenuje.set(false);
-    document.body.classList.remove('skenuje');
+    try {
+      await kamera.stopScan();
+    } finally {
+      try {
+        await kamera.removeAllListeners();
+      } finally {
+        this.skenuje.set(false);
+        document.body.classList.remove('skenuje');
+      }
+    }
   }
 
-  private async zpracuj(kod: Barcode, odeberPosluchac: () => Promise<void>): Promise<void> {
+  private async zpracuj(kod: Barcode, generace: number, odeberPosluchac: () => Promise<void>): Promise<void> {
     // Čtečka vrací rawValue jako undefined, protože payload tiketu není platný text.
     // Bajty ale dodá, a ty jsou přesně to, co je potřeba — struktura pak sedí na offsety
     // ze zadání. Přicházejí jako znaménkové Java bajty, proto maskování na 0–255.
@@ -122,8 +160,10 @@ export class Sken implements OnDestroy {
 
     await odeberPosluchac();
     await this.zastav();
+    // Kód přečtený až po odchodu z obrazovky nesmí změnit nový formulář.
+    if (this.zruseno || !this.koncept.plati(generace)) return;
     // Hlavička kódu určuje i hru, takže ji formulář rovnou předvybere.
-    this.naskenovany.uloz(prectenyKod.serioveCislo, prectenyKod.hra);
+    this.koncept.ulozKod(prectenyKod.serioveCislo, prectenyKod.hra, generace);
     await this.router.navigate(['/tiket/novy']);
   }
 }

@@ -15,7 +15,7 @@ import { sRozsahem } from '../data/kontrola';
 import { sUpravenouCenou } from '../data/zobrazeniTiketu';
 import { prectiTiket } from '@kontrola-tiketu/ocr';
 import { tiketEJ } from '../../../knihovny/ocr/test/pomocnici';
-import { NactenaCisla, NaskenovanyTiket } from '../data/sken';
+import { RozpracovanyTiket } from '../data/sken';
 import { formatujDatum } from '../data/format';
 
 const tiket: Tiket = {
@@ -372,8 +372,8 @@ describe('Správa tiketů', () => {
     const cteni = prectiTiket(tiketEJ([
       ['SLOSOVÁNÍ: 1 (ÚT)', '08.09.2026'], ['1: 23 30 33 37 47', '02 03 NT'],
     ]), 'eurojackpot');
-    TestBed.inject(NactenaCisla).uloz(cteni, ['hlavička']);
-    TestBed.inject(NaskenovanyTiket).uloz('12345678901234567890', 'eurojackpot');
+    TestBed.inject(RozpracovanyTiket).ulozCteni(cteni, ['hlavička']);
+    TestBed.inject(RozpracovanyTiket).ulozKod('12345678901234567890', 'eurojackpot');
     const f = TestBed.createComponent(NovyTiket);
     await f.whenStable();
     expect(f.nativeElement.querySelector('h2').textContent).toContain('Potvrdit údaje');

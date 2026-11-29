@@ -13,10 +13,33 @@ export interface Vydani {
   readonly sekce: readonly SekceZmen[];
 }
 
-export const VERZE = '1.2.2';
+export const VERZE = '1.3.0';
 
 /** Nejnovější vydání první. */
 export const HISTORIE: readonly Vydani[] = [
+  {
+    verze: '1.3.0',
+    datum: '2026-11-29',
+    sekce: [
+      {
+        nazev: 'Opraveno',
+        polozky: [
+          'Dva ručně zadané tikety se stejnými hlavními a jinými euročísly se už nepřepíšou — každý ruční tiket má vlastní identifikátor',
+          'Tiket se vyhodnotí jen na slosování, na která platí: starý papír nedostane výsledek z jiného roku a období bez výsledků se počítá jako chybějící, ne jako jistá nula',
+          'Vsazená Šance bez výsledku ukáže „čeká na výsledek Šance“ místo konečné nuly a u starých losování bez sedmého pořadí už sousední číslice nevyhrává',
+          'Losování, která se nekonala, aplikace z balíku pozná a nečeká na ně',
+          'Výsledky se před uložením kontrolují celé a ukládají najednou; ručně naimportovaný starší soubor už nezablokuje aktualizaci ze serveru',
+          'Doskenování kódu po fotce i fotka po kódu zachová datum, opravená čísla i režim uložení a nový tiket nepřevezme sériové číslo předchozího',
+          'Kamera po odchodu ze skenu nezůstane běžet a pozdě dokončený sken nezmění nový formulář',
+          'Dočasné fotky tiketu se uklidí i po přerušení aplikace',
+          'Když fotka vynechá sloupec, formulář ho ukáže jako chybějící místo tichého přečíslování',
+          'Chyba čtení databáze při startu se ukáže česky a jde zkusit znovu',
+          'Datum tiketu se v cizí časové zóně neposune o den a co už se vylosovalo, se počítá podle pražského času',
+          'Dělená výhra v I. pořadí Extra 6 se ukazuje jako horní odhad vedle potvrzené částky',
+        ],
+      },
+    ],
+  },
   {
     verze: '1.2.2',
     datum: '2026-11-29',

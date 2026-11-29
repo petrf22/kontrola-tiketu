@@ -95,3 +95,9 @@ jobs:
       # sestavit. Release s R8 se ověřuje na telefonu při vydání (mobil/docs/vydani.md).
       - run: ./gradlew :app:assembleDebug
         working-directory: mobil/android
+      # Kontrola sestaveného APK (oprávnění, síťový allowlist, bez datatransport) nad
+      # sloučeným manifestem. V jobu „Mobil (Angular)“ APK není a test se tam přeskočí;
+      # tady chybějící APK nebo aapt2 v SDK z setup-android shodí job (review 1.2.1, bod 18).
+      - run: npx vitest run test/soukromi.test.ts
+        env:
+          VYZADUJ_APK: '1'

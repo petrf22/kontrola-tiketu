@@ -162,6 +162,19 @@ describe('žádná telemetrie', () => {
   it('Capacitor nemá nastavený server — to by aplikaci pustilo na síť', () => {
     expect(cti('capacitor.config.ts')).not.toMatch(/^\s*server\s*:/m);
   });
+
+  it('Capacitor nevypisuje volání pluginů do logu — nesou heslo databáze i obsah tiketů', () => {
+    const konfigurace = cti('capacitor.config.ts');
+    expect(konfigurace).toMatch(/^\s*loggingBehavior:\s*'none',/m);
+    // Žádné přebití jen pro Android nebo iOS.
+    expect(konfigurace.match(/loggingBehavior/g)).toHaveLength(1);
+  });
+
+  // Tahle kopie jde do APK; vzniká `npx cap sync` a v gitu není.
+  const doAPK = join(KOREN, 'android/app/src/main/assets/capacitor.config.json');
+  it.skipIf(!existsSync(doAPK))('konfigurace synchronizovaná do Androidu logování také vypíná', () => {
+    expect((JSON.parse(readFileSync(doAPK, 'utf8')) as { loggingBehavior?: string }).loggingBehavior).toBe('none');
+  });
 });
 
 describe('sken nesahá na síť', () => {

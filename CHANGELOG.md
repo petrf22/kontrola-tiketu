@@ -16,6 +16,26 @@ dostanou jen položky označené `aplikace` — uživatele mobilu nezajímá, co
 ani v sestavování. Vydání, ve kterém
 pro uživatele nic není, se v aplikaci neukáže vůbec.
 
+## [Nezveřejněno]
+
+### Opraveno
+- Dva ručně zadané tikety se stejnými hlavními a jinými euročísly se už nepřepíšou — každý ruční tiket má vlastní identifikátor (aplikace)
+- Tiket se vyhodnotí jen na slosování, na která platí: starý papír nedostane výsledek z jiného roku a období bez výsledků se počítá jako chybějící, ne jako jistá nula (aplikace)
+- Vsazená Šance bez výsledku ukáže „čeká na výsledek Šance“ místo konečné nuly a u starých losování bez sedmého pořadí už sousední číslice nevyhrává (aplikace)
+- Losování, která se nekonala, aplikace z balíku pozná a nečeká na ně (aplikace)
+- Výsledky se před uložením kontrolují celé a ukládají najednou; ručně naimportovaný starší soubor už nezablokuje aktualizaci ze serveru (aplikace)
+- Doskenování kódu po fotce i fotka po kódu zachová datum, opravená čísla i režim uložení a nový tiket nepřevezme sériové číslo předchozího (aplikace)
+- Kamera po odchodu ze skenu nezůstane běžet a pozdě dokončený sken nezmění nový formulář (aplikace)
+- Ladicí sestavení nevypisuje do systémového logu heslo databáze ani obsah tiketů (build)
+- Dočasné fotky tiketu se uklidí i po přerušení aplikace (aplikace)
+- Když fotka vynechá sloupec, formulář ho ukáže jako chybějící místo tichého přečíslování (aplikace)
+- Chyba čtení databáze při startu se ukáže česky a jde zkusit znovu (aplikace)
+- Datum tiketu se v cizí časové zóně neposune o den a co už se vylosovalo, se počítá podle pražského času (aplikace)
+- Dělená výhra v I. pořadí Extra 6 se ukazuje jako horní odhad vedle potvrzené částky (aplikace)
+- Nečitelná nebo neúplná odpověď výherní listiny nepřepíše archivovanou úplnou listinu a poškozený soubor v archivu nezastaví obnovu (backend)
+- Balík nese zrušená losování (`zrusenaLosovani`) (backend)
+- Hlídač kontroluje formát balíku, seznam tahů i balík aktuálního roku; CI ověřuje sestavené APK (build)
+
 ## [1.2.2] – 2026-11-29
 
 ### Opraveno

@@ -12,9 +12,12 @@
 </nav>
 
 @if (stav.chybaUloziste(); as chyba) {
-  <p class="poplach">
+  <p class="poplach" role="alert">
     {{ chyba }}<br />
     Dokud se to nespraví, aplikace nic neuloží. Nešifrované náhradní úložiště schválně nemá.
+    @if (stav.lzeNacistZnovu()) {
+      <br /><button type="button" class="znovu" (click)="nactiZnovu()">Načíst znovu</button>
+    }
   </p>
 } @else if (!stav.trvaleUloziste) {
   <p class="poplach">

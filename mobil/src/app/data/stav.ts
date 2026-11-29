@@ -129,6 +129,8 @@ export class Stav {
 
   /** Proč se úložiště nepodařilo otevřít. `null`, když je všechno v pořádku. */
   readonly chybaUloziste = signal<string | null>(null);
+  /** Databáze se otevřela, ale nešla přečíst — má smysl zkusit načtení znovu. */
+  readonly lzeNacistZnovu = signal(false);
 
   /** Uloží se data doopravdy, nebo jen do paměti do zavření aplikace? */
   readonly trvaleUloziste = maTrvaleUloziste();
@@ -191,6 +193,32 @@ export class Stav {
       return;
     }
 
+    try {
+      await this.prectiUlozene();
+    } catch (chyba) {
+      // Databáze je otevřená, ale data z ní nejdou přečíst. Nic se nepřepisuje: zápisy jsou
+      // zablokované, aby prázdný stav v paměti nepřepsal uložená data (review 1.2.1, bod 14).
+      this.chybaUloziste.set(
+        `Uložené tikety a výsledky se nepodařilo načíst. Data v šifrované databázi zůstala beze změny. ${chybaProUzivatele(chyba, 'Zkus načíst znovu.')}`,
+      );
+      this.lzeNacistZnovu.set(true);
+    }
+    this.nacteno.set(true);
+  }
+
+  /**
+   * Zkusí načíst znovu po chybě čtení — třeba když se uvolnila paměť nebo úložiště. Po
+   * úspěchu rovnou stáhne výsledky, jak by to udělal start aplikace.
+   */
+  async nactiZnovu(): Promise<void> {
+    this.chybaUloziste.set(null);
+    this.lzeNacistZnovu.set(false);
+    this.nacteno.set(false);
+    await this.nacti();
+    if (this.chybaUloziste() === null) await this.stahniVysledky();
+  }
+
+  private async prectiUlozene(): Promise<void> {
     const [tikety, tahy, sazby, sazbyEurosance, ceny, filtr, skupiny, chybejici] = await Promise.all([
       this.uloziste.nactiTikety(),
       this.uloziste.nactiTahy(),
@@ -213,11 +241,17 @@ export class Stav {
     this.ulozeneChybejici.set(prectene ?? []);
     this.chybejiciZname = prectene !== null;
     await this.oznameni.nacti(this.vysledky());
-    this.nacteno.set(true);
+  }
+
+  /** Bez otevřené a přečtené databáze se nesmí zapisovat — viz `chybaUloziste`. */
+  private overZapis(): void {
+    const chyba = this.chybaUloziste();
+    if (chyba !== null) throw new Error(chyba);
   }
 
   async ulozFiltrSeznamu(zmena: Partial<FiltrSeznamu>): Promise<void> {
     this.filtrSeznamu.update(f => ({ ...f, ...zmena }));
+    if (this.chybaUloziste() !== null) return;
     await this.uloziste.ulozNastaveni(KLIC_FILTRU_SEZNAMU, this.filtrSeznamu());
   }
 
@@ -228,6 +262,7 @@ export class Stav {
   async ulozSkupinu(nazev: string | null | undefined, clenu: number | null | undefined): Promise<void> {
     const klic = klicNazvu(nazev);
     if (klic === '') return;
+    this.overZapis();
     const dalsi = { ...this.skupiny() };
     if (platnyPocetClenu(clenu)) dalsi[klic] = clenu;
     else delete dalsi[klic];
@@ -246,6 +281,7 @@ export class Stav {
     { nahradit = [], zdeditClenu = false }: { readonly nahradit?: readonly string[]; readonly zdeditClenu?: boolean } = {},
   ): Promise<void> {
     return this.vyhradne(async () => {
+      this.overZapis();
       const pred = this.vysledky();
       const tikety = this.tikety();
       const puvodni = tikety.find(t => t.id === tiket.id);
@@ -289,6 +325,7 @@ export class Stav {
 
   smazTiket(id: string): Promise<void> {
     return this.vyhradne(async () => {
+      this.overZapis();
       const pred = this.vysledky();
       await this.uloziste.smazTiket(id);
       this.tikety.set(await this.uloziste.nactiTikety());
@@ -303,6 +340,9 @@ export class Stav {
     const vysledek: VysledekImportu = nactiVysledky(text);
     if (vysledek.stav === 'chyba') {
       return { uspech: false, zprava: vysledek.duvod };
+    }
+    if (this.chybaUloziste() !== null) {
+      return { uspech: false, zprava: 'Bez načtené databáze se výsledky nemají kam uložit.' };
     }
 
     try {

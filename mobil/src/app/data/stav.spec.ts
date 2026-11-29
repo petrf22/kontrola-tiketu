@@ -234,3 +234,39 @@ describe('Stav a sazby', () => {
     expect(await uloziste.nactiSazby()).toEqual([stara, nova]);
   });
 });
+
+describe('Stav a chyba čtení databáze (review 1.2.1, bod 14)', () => {
+  let uloziste: UlozisteVPameti;
+  beforeEach(() => {
+    uloziste = new UlozisteVPameti();
+    TestBed.configureTestingModule({ providers: [{ provide: ULOZISTE, useValue: uloziste }] });
+  });
+
+  it('chyba dotazu po otevření se ukáže česky, zápisy zablokuje a po odstranění příčiny jde načíst znovu', async () => {
+    await uloziste.ulozTiket({ ...tiket, archivovany: false });
+    const stav = TestBed.inject(Stav);
+    vi.spyOn(uloziste, 'nactiTikety').mockRejectedValueOnce(new Error('disk I/O error'));
+    await stav.nacti();
+    expect(stav.nacteno()).toBe(true);
+    expect(stav.chybaUloziste()).toMatch(/^Uložené tikety a výsledky se nepodařilo načíst\. Data v šifrované databázi zůstala beze změny\./);
+    expect(stav.lzeNacistZnovu()).toBe(true);
+    await expect(stav.ulozTiket({ ...tiket, id: 'jiny' })).rejects.toThrow(/nepodařilo načíst/);
+    expect((await stav.importuj(soubor)).uspech).toBe(false);
+    // Uložený tiket je pořád v databázi.
+    expect((await uloziste.nactiTikety()).map(t => t.id)).toEqual(['test']);
+
+    vi.spyOn(stav, 'stahniVysledky').mockResolvedValue({ uspech: true, zprava: '' });
+    await stav.nactiZnovu();
+    expect(stav.chybaUloziste()).toBeNull();
+    expect(stav.tikety().map(t => t.id)).toEqual(['test']);
+    expect(stav.stahniVysledky).toHaveBeenCalled();
+  });
+
+  it('vadný JSON v nastavení se nebere jako prázdné nastavení', async () => {
+    vi.spyOn(uloziste, 'nactiNastaveni').mockRejectedValueOnce(new SyntaxError('Unexpected token'));
+    const stav = TestBed.inject(Stav);
+    await stav.nacti();
+    expect(stav.chybaUloziste()).toMatch(/nepodařilo načíst/);
+    expect(stav.lzeNacistZnovu()).toBe(true);
+  });
+});

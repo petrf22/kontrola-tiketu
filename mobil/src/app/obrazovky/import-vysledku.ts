@@ -1,7 +1,7 @@
 import { Component, ElementRef, computed, inject, signal } from '@angular/core';
 import { formatujDatum, formatujDatumCas } from '../data/format.js';
 import { Stav } from '../data/stav.js';
-import { popisPoslednihoTahu, stavVysledku, vetaOChybejicich } from '../data/stavVysledku.js';
+import { popisPoslednihoTahu, vetaOChybejicich } from '../data/stavVysledku.js';
 import { RouterLink } from '@angular/router';
 import { Tahy } from './tahy.js';
 
@@ -135,7 +135,7 @@ export class ImportVysledku {
   protected readonly formatujDatumCas = formatujDatumCas;
 
   /** Totéž co patička, ať obrazovka neříká o úplnosti výsledků něco jiného. */
-  private readonly vysledkyHer = computed(() => stavVysledku(this.stav.tahy(), new Date()));
+  private readonly vysledkyHer = this.stav.vysledkyHer;
   protected readonly doKdy = computed(() => this.vysledkyHer().map(popisPoslednihoTahu).join(' · '));
   protected readonly chybi = computed(() => this.vysledkyHer().map(vetaOChybejicich).filter(v => v !== ''));
 

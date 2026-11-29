@@ -38,6 +38,8 @@ describe('Hlavní navigace', () => {
     try {
       const tahy = [{ hra: 'eurojackpot', datum: '2026-10-09' }, { hra: 'euromiliony', datum: '2026-10-13' }];
       TestBed.inject(Stav).tahy.set(tahy as unknown as Tah[]);
+      // Stav vznikl před posunem hodin; v aplikaci okamžik obnoví stažení nebo návrat do ní.
+      TestBed.inject(Stav).ted.set(new Date());
       const f = TestBed.createComponent(App);
       await f.whenStable();
       const paticka = f.nativeElement.querySelector('footer').textContent;

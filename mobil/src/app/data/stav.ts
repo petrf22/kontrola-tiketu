@@ -29,6 +29,7 @@ import { shrnutiStazeni, zpracujStazene } from './vysledkyZeServeru.js';
 import { klicNazvu, nactenaSkupiny, platnyPocetClenu, seskupPodleNazvu, upravNazev, type Skupiny } from './nazvyTiketu.js';
 import { nactenyFiltrSeznamu, VYCHOZI_FILTR_SEZNAMU, type FiltrSeznamu } from './zobrazeniTiketu.js';
 import { Oznameni } from './oznameni.js';
+import { stavVysledku, type StavVysledkuHry } from './stavVysledku.js';
 
 const KLIC_FILTRU_SEZNAMU = 'filtrSeznamu';
 const KLIC_SKUPIN = 'skupiny';
@@ -89,6 +90,20 @@ export class Stav {
 
   /** Uloží se data doopravdy, nebo jen do paměti do zavření aplikace? */
   readonly trvaleUloziste = maTrvaleUloziste();
+
+  /**
+   * Okamžik, ke kterému se počítá, která losování už mají mít výsledky. Obnoví se po každém
+   * stažení, i když se nic nezměnilo.
+   */
+  readonly ted = signal(new Date());
+
+  /**
+   * Do kdy má aplikace výsledky u každé hry a která losování chybí. Jediný zdroj pro patičku
+   * i správu výsledků, aby o úplnosti výsledků neříkaly každá něco jiného.
+   */
+  readonly vysledkyHer = computed<readonly StavVysledkuHry[]>(() =>
+    stavVysledku(this.tahy(), this.ted(), this.chybejici()),
+  );
 
   /** Do kdy má aplikace výsledky. Uživatel tak ví, jestli má smysl něco doimportovat. */
   readonly vysledkyDo = computed(() => this.tahy().at(-1)?.datum ?? null);
@@ -317,6 +332,7 @@ export class Stav {
       });
     } finally {
       this.stahuje.set(false);
+      this.ted.set(new Date());
     }
   }
 

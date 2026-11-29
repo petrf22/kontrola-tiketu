@@ -36,11 +36,11 @@
     "@angular/cli": "^22.3.0",
     "@angular/compiler-cli": "^22.3.0",
     "@capacitor/cli": "8.6.2",
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.11",
     "jsdom": "^31.0.1",
     "prettier": "^3.10.1",
     "typescript": "~6.0.2",
-    "vitest": "^5.1.0"
+    "vitest": "^5.1.2"
   },
   "allowScripts": {
     "esbuild@0.28.2": true

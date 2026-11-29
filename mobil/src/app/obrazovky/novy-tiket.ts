@@ -822,6 +822,13 @@ export class NovyTiket {
     });
   });
 
+  /**
+   * ID tiketu bez sériového čísla — jedno na celý formulář. Nesmí vycházet z obsahu tiketu:
+   * dřív ho tvořilo datum a hlavní čísla, takže druhý tiket se stejnými hlavními a jinými
+   * euročísly tiše přepsal první (review 1.2.1, bod 1). Starší tikety si původní ID nechávají.
+   */
+  private readonly lokalniId = `rucni-${crypto.randomUUID()}`;
+
   protected readonly navrh = computed<Tiket>(() => {
     const hra = this.hra();
     const sloupce = this.sloupce();
@@ -831,12 +838,8 @@ export class NovyTiket {
       ...(this.nazev() === null ? {} : { nazev: this.nazev() }),
       ...(this.clenu() === undefined || this.jenKontrola() ? {} : { clenu: this.clenu() }),
       // Sériové číslo z kódu je nejlepší identifikátor — díky němu druhý sken téhož tiketu
-      // nevytvoří duplicitu. Ručně zadaný tiket ho nemá, tak si vyrobí vlastní.
-      // Virtuální tiket má vlastní předponu, jinak by ho ručně zadaný papírový tiket se stejnými
-      // čísly a datem přepsal.
-      id:
-        this.serioveCislo ??
-        `${kontrola === null ? 'rucni' : 'virtualni'}-${this.prvni()}-${sloupce.map((s) => s.cisla.join('.')).join('_')}`,
+      // nevytvoří duplicitu. Ručně zadaný tiket ho nemá, tak dostane vlastní náhodné ID.
+      id: this.serioveCislo ?? this.lokalniId,
       hra,
       sloupce,
       slosovani: {

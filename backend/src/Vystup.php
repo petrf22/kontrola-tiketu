@@ -24,7 +24,8 @@ use KontrolaTiketu\Zdroj\AllwynVyherka;
  *     sazbyEurosance: list<SazbyEurosance>,
  *     ceny: list<CenikHry>,
  *     tahy: list<Tah>,
- *     chybejiciTahy?: list<ChybejiciTah>
+ *     chybejiciTahy?: list<ChybejiciTah>,
+ *     zrusenaLosovani?: list<ChybejiciTah>
  * }
  */
 final class Vystup
@@ -42,6 +43,10 @@ final class Vystup
      * @param list<ChybejiciTah> $chybejiciTahy Díry v tazích (`ChybejiciTahy`). Klíč se zapíše,
      *     jen když nějaká je, a balík pak dostane `Model::VERZE_FORMATU_S_DIRAMI`. Balík bez děr
      *     zůstává bajtově stejný jako dřív.
+     * @param list<ChybejiciTah> $zrusenaLosovani Losování podle rozvrhu, která se potvrzeně
+     *     nekonala (`config/bez-losovani.json`). Aplikace podle nich ví, že mezera v tazích je
+     *     zrušené losování, ne chybějící data. Klíč se zapíše, jen když nějaké je; verzi formátu
+     *     nemění — starší aplikace neznámý klíč přeskočí a nic se pro ni nezhorší.
      * @return VystupniSoubor
      */
     public static function sestav(
@@ -52,6 +57,7 @@ final class Vystup
         ?array $obdobi,
         \DateTimeImmutable $vygenerovano,
         array $chybejiciTahy = [],
+        array $zrusenaLosovani = [],
     ): array {
         $vystup = [
             'verzeFormatu' => $chybejiciTahy === [] ? Model::VERZE_FORMATU : Model::VERZE_FORMATU_S_DIRAMI,
@@ -67,6 +73,9 @@ final class Vystup
         ];
         if ($chybejiciTahy !== []) {
             $vystup['chybejiciTahy'] = $chybejiciTahy;
+        }
+        if ($zrusenaLosovani !== []) {
+            $vystup['zrusenaLosovani'] = $zrusenaLosovani;
         }
         return $vystup;
     }

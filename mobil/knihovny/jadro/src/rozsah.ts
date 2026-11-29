@@ -69,11 +69,13 @@ function* slosovaniPodleRozvrhu(
   chybejici: readonly ChybejiciTah[] = [],
   doData?: Datum,
 ): Generator<Datum> {
-  const tahyHry = [...new Set([...tahy, ...chybejici].filter((t) => t.hra === hra).map((t) => t.datum))].sort();
-  const useky = pokryteUseky(tahyHry);
+  const hry = <T extends { readonly hra: Hra; readonly datum: Datum }>(x: readonly T[]) =>
+    x.filter((t) => t.hra === hra).map((t) => t.datum);
+  // Zrušené losování data pokrývá, ale losováním není.
+  const useky = pokryteUseky([...new Set([...hry(tahy), ...hry(chybejici)])].sort());
   const znamy = (datum: Datum) => useky.some(([a, b]) => datum >= a && datum <= b);
 
-  const znameTahy = new Set(tahyHry);
+  const znameTahy = new Set([...hry(tahy), ...hry(chybejici.filter((c) => c.zruseno !== true))]);
   const vRozvrhu = dny ?? DNY_LOSOVANI[hra];
 
   let ms = naMs(od);

@@ -147,6 +147,13 @@ Kořen `https://kontrolatiketu.petrf22.cz/v1/`. Jen `GET`, bez parametrů, bez c
   od 1.2.2 přijme obě verze. Manifest dál uvádí `verzeFormatu` 2, aplikace ho nekontroluje.
 - Losování, které se podle rozvrhu nekonalo (svátek, mimořádná změna), se po ověření na listině
   zapíše do `config/bez-losovani.json` a dírou přestane být.
+- **`zrusenaLosovani`** (29. 11. 2026) nese tato zrušená losování v balíku jejich roku (a v
+  `preparsuj` v rozsahu exportu), ve stejném tvaru jako `chybejiciTahy`. Klíč je jen u
+  neprázdného seznamu a verzi formátu nemění — aplikace do 1.2.2 ho přeskočí. Novější aplikace
+  podle něj ví, že mezera v tazích je zrušené losování: tiket na ně neplatí a nečeká na ně,
+  uloženou díru na stejném místě zavře. Bez něj by delší mezera (víc než týden bez tahu) byla
+  pro aplikaci chybějícími daty a tiket by na výsledek čekal, viz `slosovaniPodleRozvrhu`
+  v `mobil/knihovny/jadro/src/rozsah.ts`.
 
 `public/.htaccess` pouští ven jen `v1/*.json`, `robots.txt` (`Disallow: /`) a existující
 `cron/<32 hex>.php` (viz Výjimka výše), zakazuje výpis

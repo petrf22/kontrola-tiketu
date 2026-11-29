@@ -87,6 +87,22 @@ final class CliTest extends TestCase
         self::assertCount(10, $obsah['tahy']);
     }
 
+    public function testHistorickyPreparsujNehlasiSmyslenyPatek(): void
+    {
+        // Březen 2015: Sportka se losovala ve středu a v neděli, pátek 6. 3. díra není (review 1.2.1, bod 9).
+        $cil = $this->docasny() . '/vysledky.json';
+        $kod = $this->cli()->hlavni([
+            'preparsuj', '--archiv', Fixtury::LISTINY, '--od', '2015-10', '--do', '2015-10', '--hra', 'sportka', '--out', $cil,
+        ]);
+        self::assertSame(0, $kod, implode("\n", $this->hlaseni));
+        $obsah = Json::cti((string) file_get_contents($cil));
+        self::assertIsArray($obsah);
+        self::assertIsArray($obsah['tahy']);
+        self::assertSame(['2015-03-04', '2015-03-08'], array_column($obsah['tahy'], 'datum'));
+        self::assertArrayNotHasKey('chybejiciTahy', $obsah);
+        self::assertStringNotContainsString('2015-03-06', implode("\n", $this->hlaseni));
+    }
+
     public function testSpatnyArgumentVratiKod2SNapovedou(): void
     {
         self::assertSame(2, $this->cli()->hlavni(['preparsuj']));

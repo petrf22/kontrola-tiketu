@@ -278,11 +278,16 @@ final class Cli
                 'do' => ['rok' => $posledni['rok'], 'tyden' => $posledni['tyden']],
             ];
 
-        $diry = ChybejiciTahy::najdi(
-            Vystup::serad($vysledek['tahy']),
-            $this->konfigurace->rozvrh,
-            ChybejiciTahy::nactiBezLosovani($this->konfigurace->bezLosovani),
-        );
+        $bezLosovani = ChybejiciTahy::nactiBezLosovani($this->konfigurace->bezLosovani);
+        $diry = ChybejiciTahy::najdi(Vystup::serad($vysledek['tahy']), $this->konfigurace->rozvrh, $bezLosovani);
+        // Zrušená losování jen z rozsahu exportu a jeho her — soubor o jiném období nic neříká.
+        $data = array_column($vysledek['tahy'], 'datum');
+        $hry = array_column($vysledek['tahy'], 'hra');
+        $zrusena = $data === [] ? [] : array_values(array_filter(
+            ChybejiciTahy::serad($bezLosovani),
+            static fn (array $z): bool => in_array($z['hra'], $hry, true)
+                && $z['datum'] >= min($data) && $z['datum'] <= max($data),
+        ));
         foreach ($diry as $dira) {
             ($this->hlaseni)("Chybí tah {$dira['hra']} {$dira['datum']} — balík ho ponese v chybejiciTahy.");
         }
@@ -295,6 +300,7 @@ final class Cli
             $obdobi,
             new \DateTimeImmutable(),
             $diry,
+            $zrusena,
         );
         Soubory::zapisAtomicky($out, Json::zapis($sestaveny));
 

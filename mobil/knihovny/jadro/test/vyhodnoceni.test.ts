@@ -154,6 +154,18 @@ describe('vyberSlosovani — jen slosování, na která papír platí (review 1.
     expect(vyberSlosovani(bezKonce, TAHY_EJ)).toEqual({ pouzite: TAHY_EJ, chybi: 0 });
   });
 
+  it('zrušená losování mezeru v datech vyplní, takže tiket platí na další skutečné', () => {
+    // Dva týdny bez Eurojackpotu (8.–18. 9.) a pak tah 22. 9. — bez zápisu o zrušení by to
+    // byla mezera bez dat a tiket ze 8. 9. by čekal; se zápisem platí na 22. 9.
+    const EJ_22: Tah = { ...EJ_2026_09_08, datum: '2026-09-22' };
+    const tahy = [EJ_2026_09_01, EJ_2026_09_04, EJ_22];
+    const t = tiketEJ({ slosovani: { prvni: '2026-09-08', pocet: 1, dny: null } });
+    expect(vyberSlosovani(t, tahy)).toEqual({ pouzite: [], chybi: 1 });
+    const zrusena = ['2026-09-08', '2026-09-11', '2026-09-15', '2026-09-18']
+      .map((datum) => ({ hra: 'eurojackpot', datum, zruseno: true }) as const);
+    expect(vyberSlosovani(t, tahy, zrusena)).toEqual({ pouzite: [EJ_22], chybi: 0 });
+  });
+
   it('mimořádný tah uvnitř dat se započítá i mimo rozvrh', () => {
     // Středa 2. 9. 2026 není den Eurojackpotu; tah v datech přesto je.
     const mimoradny: Tah = { ...EJ_2026_09_04, datum: '2026-09-02', den: 'st' };

@@ -151,4 +151,54 @@ final class ChybejiciTahyTest extends TestCase
         self::assertArrayNotHasKey('chybejiciTahy', $balik);
         self::assertSame(Model::VERZE_FORMATU, $balik['verzeFormatu']);
     }
+
+    /** @return array{0: Konfigurace, 1: Databaze, 2: string} */
+    private function publikace(string $bezLosovani = '[]'): array
+    {
+        $koren = $this->docasny();
+        $vychozi = require Konfigurace::KOREN . '/config/konfigurace.php';
+        self::assertIsArray($vychozi);
+        file_put_contents("{$koren}/bez-losovani.json", "{\"bezLosovani\": {$bezLosovani}}");
+        $k = Konfigurace::zPole([
+            ...$vychozi,
+            'databaze' => "{$koren}/stav.sqlite",
+            'verejne' => "{$koren}/v1",
+            'bezLosovani' => "{$koren}/bez-losovani.json",
+        ]);
+        return [$k, Databaze::otevri($k->databaze), $koren];
+    }
+
+    public function testDiraNaKonciProsinceJdeDoBalikuStarehoRoku(): void
+    {
+        // Eurojackpot: pátek 25. 12. 2026 je, úterý 29. 12. chybí, pátek 1. 1. 2027 už je.
+        [$k, $db, $koren] = $this->publikace();
+        $ej = array_values(array_filter($this->tahy, static fn (array $t): bool => $t['hra'] === 'eurojackpot'))[0];
+        $ted = new \DateTimeImmutable('2027-01-04 10:00');
+        $db->ulozTahy([
+            [...$ej, 'datum' => '2026-12-25', 'den' => 'pa', 'sazkovyTyden' => ['rok' => 2026, 'tyden' => 52]],
+            [...$ej, 'datum' => '2027-01-01', 'den' => 'pa', 'sazkovyTyden' => ['rok' => 2026, 'tyden' => 53]],
+        ], $ted);
+        Publikace::publikuj($db, $k, $ted);
+        $stary = Json::cti((string) file_get_contents("{$koren}/v1/2026.json"));
+        $novy = Json::cti((string) file_get_contents("{$koren}/v1/2027.json"));
+        self::assertIsArray($stary);
+        self::assertIsArray($novy);
+        self::assertSame([['hra' => 'eurojackpot', 'datum' => '2026-12-29']], $stary['chybejiciTahy'] ?? null);
+        self::assertArrayNotHasKey('chybejiciTahy', $novy);
+    }
+
+    public function testZruseneLosovaniJdeDoBalikuSvehoRoku(): void
+    {
+        [$k, $db, $koren] = $this->publikace('[{"hra": "sportka", "datum": "2026-09-04", "duvod": "test"}]');
+        $ted = new \DateTimeImmutable('2026-09-14 10:00');
+        $bezTahu = array_values(array_filter($this->tahy, static fn (array $t): bool => "{$t['hra']} {$t['datum']}" !== 'sportka 2026-09-04'));
+        $db->ulozTahy($bezTahu, $ted);
+        Publikace::publikuj($db, $k, $ted);
+        $balik = Json::cti((string) file_get_contents("{$koren}/v1/2026.json"));
+        self::assertIsArray($balik);
+        self::assertArrayNotHasKey('chybejiciTahy', $balik);
+        self::assertSame([['hra' => 'sportka', 'datum' => '2026-09-04']], $balik['zrusenaLosovani'] ?? null);
+        // Zrušené losování verzi formátu nezvedá: starší aplikace klíč jen přeskočí.
+        self::assertSame(Model::VERZE_FORMATU, $balik['verzeFormatu']);
+    }
 }

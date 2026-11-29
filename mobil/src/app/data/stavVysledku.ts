@@ -61,8 +61,11 @@ export function stavVysledku(
   return HRY.flatMap((hra) => {
     const datum = posledni.get(hra);
     if (datum === undefined) return [];
-    const diry = chybejici.filter((c) => c.hra === hra && c.datum < datum).map((c) => c.datum);
-    const poPoslednim = dny.filter((d) => d.datum > datum && DNY_LOSOVANI[hra].includes(d.den)).map((d) => d.datum);
+    const diry = chybejici.filter((c) => c.hra === hra && c.datum < datum && c.zruseno !== true).map((c) => c.datum);
+    const zrusena = new Set(chybejici.filter((c) => c.hra === hra && c.zruseno === true).map((c) => c.datum));
+    const poPoslednim = dny
+      .filter((d) => d.datum > datum && DNY_LOSOVANI[hra].includes(d.den) && !zrusena.has(d.datum))
+      .map((d) => d.datum);
     return [{ hra, posledni: datum, chybi: [...new Set([...diry, ...poPoslednim])].sort() }];
   });
 }

@@ -69,8 +69,19 @@ final class ChybejiciTahy
             }
         }
 
-        usort($diry, static fn (array $a, array $b): int => strcmp($a['datum'], $b['datum']) ?: strcmp($a['hra'], $b['hra']));
-        return $diry;
+        return self::serad($diry);
+    }
+
+    /**
+     * Seřadí podle data a hry — deterministicky, protože na bajtech balíku stojí hash.
+     *
+     * @param list<ChybejiciTah> $polozky
+     * @return list<ChybejiciTah>
+     */
+    public static function serad(array $polozky): array
+    {
+        usort($polozky, static fn (array $a, array $b): int => strcmp($a['datum'], $b['datum']) ?: strcmp($a['hra'], $b['hra']));
+        return $polozky;
     }
 
     /**

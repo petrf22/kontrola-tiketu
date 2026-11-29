@@ -17,7 +17,7 @@ import {
   type SazbyExtra6,
   type Tah,
 } from '@kontrola-tiketu/jadro';
-import { prectiChybejici } from './chybejiciTahy.js';
+import { prectiMezery } from './chybejiciTahy.js';
 import { formatujDatum } from './format.js';
 
 export interface UspesnyImport {
@@ -27,7 +27,7 @@ export interface UspesnyImport {
   readonly sazbyEurosance: readonly SazbyEurosance[];
   /** Ceník sázek. Starší balík ho nemá, pak je prázdný. */
   readonly ceny: readonly CenikHry[];
-  /** Díry v tazích, jak je hlásí backend. Balík bez nich žádné nemá. */
+  /** Díry v tazích a zrušená losování (`zruseno`), jak je hlásí backend. Balík bez nich žádné nemá. */
   readonly chybejiciTahy: readonly ChybejiciTah[];
   readonly vygenerovano: string | null;
   readonly obdobi: { readonly od: string; readonly do: string } | null;
@@ -169,9 +169,9 @@ export function nactiVysledky(text: string): VysledekImportu {
     if (problem !== null) return chyba(problem);
   }
 
-  const chybejiciTahy = prectiChybejici(obsah['chybejiciTahy']);
+  const chybejiciTahy = prectiMezery(obsah['chybejiciTahy'], obsah['zrusenaLosovani']);
   if (chybejiciTahy === null) {
-    return chyba('Soubor má vadný seznam chybějících tahů. Stáhni aktuální balík ze serveru.');
+    return chyba('Soubor má vadný seznam chybějících nebo zrušených losování. Stáhni aktuální balík ze serveru.');
   }
 
   return {

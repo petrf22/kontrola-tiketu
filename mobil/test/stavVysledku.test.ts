@@ -42,6 +42,14 @@ describe('stavVysledku', () => {
     expect(vetaOChybejicich(stav[0]!)).toBe('Eurojackpot 4. 9. 2026 a 13. 10. 2026 zatím nejsou.');
   });
 
+  it('zrušené losování nehlásí ani jako díru, ani za posledním tahem', () => {
+    const stav = stavVysledku(tahy('eurojackpot 2026-10-09'), UTERY_VECER, [
+      { hra: 'eurojackpot', datum: '2026-09-04', zruseno: true },
+      { hra: 'eurojackpot', datum: '2026-10-13', zruseno: true },
+    ]);
+    expect(stav).toEqual([{ hra: 'eurojackpot', posledni: '2026-10-09', chybi: [] }]);
+  });
+
   it('při dlouhém výpadku vypíše jen poslední týden', () => {
     const stav = stavVysledku(tahy('sportka 2026-09-27'), STREDA_RANO);
     expect(stav[0]!.chybi).toEqual(['2026-10-07', '2026-10-09', '2026-10-11']);

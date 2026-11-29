@@ -54,9 +54,16 @@ final class Publikace
 
         // Díra patří do balíku roku, kdy se mělo losovat. Počítá se přes všechny roky, aby
         // díru na konci prosince našel i lednový tah.
+        $bezLosovani = ChybejiciTahy::nactiBezLosovani($k->bezLosovani);
         $diry = [];
-        foreach (ChybejiciTahy::najdi($vsechny, $k->rozvrh, ChybejiciTahy::nactiBezLosovani($k->bezLosovani)) as $dira) {
+        foreach (ChybejiciTahy::najdi($vsechny, $k->rozvrh, $bezLosovani) as $dira) {
             $diry[substr($dira['datum'], 0, 4)][] = $dira;
+        }
+        // Zrušená losování jdou do balíku svého roku, aby aplikace mezeru v tazích nebrala
+        // jako chybějící data (review 1.2.1, bod 4).
+        $zrusena = [];
+        foreach (ChybejiciTahy::serad($bezLosovani) as $z) {
+            $zrusena[substr($z['datum'], 0, 4)][] = $z;
         }
 
         $baliky = [];
@@ -71,6 +78,7 @@ final class Publikace
                 ['od' => $prvni['sazkovyTyden'], 'do' => $posledni['sazkovyTyden']],
                 new \DateTimeImmutable($zmeneno),
                 $diry[$rok] ?? [],
+                $zrusena[$rok] ?? [],
             ));
             $soubor = "{$rok}.json";
             $hash = 'sha256:' . hash('sha256', $text);

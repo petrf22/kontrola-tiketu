@@ -152,6 +152,12 @@ export type Tah = TahEurojackpot | TahSportka | TahEuromiliony;
 export interface ChybejiciTah {
   readonly hra: Hra;
   readonly datum: Datum;
+  /**
+   * Losování podle rozvrhu, které se potvrzeně nekonalo (`zrusenaLosovani` v balíku). Není to
+   * díra — tiket na něj neplatí —, ale říká, že data tam jsou úplná: mezeru v tazích kolem něj
+   * kalendář nebere jako chybějící data.
+   */
+  readonly zruseno?: true;
 }
 
 // ---------------------------------------------------------------------------

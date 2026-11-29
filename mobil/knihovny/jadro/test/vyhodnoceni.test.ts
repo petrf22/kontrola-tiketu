@@ -202,6 +202,25 @@ describe('Sportka bez výsledku Šance (review 1.2.1, bod 3)', () => {
   });
 });
 
+describe('horní odhad dělené výhry Extra 6 (review 1.2.1, bod 19)', () => {
+  it('jistá hlavní výhra a dělené první pořadí Extra 6 dají potvrzený mezisoučet a odhad', () => {
+    // 8. 9. 2026: 4+1 za 5 780 Kč (listina) a Extra 6 912799 — šestičíslí 25 000 × 40 Kč (sazby z fixtury).
+    const t = tiketEJ({ sloupce: [{ hra: 'eurojackpot', cisla: [47, 14, 27, 34, 1], eurocisla: [4, 1] }], kodDoplnkoveHry: '912799' });
+    const v = vyhodnotTiket(t, TAHY_EJ, SAZBY);
+    expect(v.celkemKc).toBe(1005780);
+    expect(v.potvrzenoKc).toBe(5780);
+    expect(v.hornyOdhad).toBe(true);
+    expect(v.soucetJisty).toBe(false);
+    expect(v.slosovani[0]).toMatchObject({ potvrzenoKc: 5780, hornyOdhad: true, nejistychVyher: 1 });
+  });
+
+  it('bez dělené výhry je potvrzeno všechno', () => {
+    const v = vyhodnotTiket(tiketEJ({ sloupce: [{ hra: 'eurojackpot', cisla: [47, 14, 27, 34, 1], eurocisla: [4, 1] }] }), TAHY_EJ, SAZBY);
+    expect(v.potvrzenoKc).toBe(v.celkemKc);
+    expect(v.hornyOdhad).toBe(false);
+  });
+});
+
 describe('vyhodnotTiket — Eurojackpot', () => {
   it('plná shoda dá I. pořadí a částku z listiny', () => {
     const v = vyhodnotTiket(tiketEJ(), TAHY_EJ, SAZBY);

@@ -10,6 +10,12 @@ export interface OznameniVysledku {
   readonly castkaKc: number;
   readonly nejista: boolean;
   readonly oprava: boolean;
+  /**
+   * Jistá část `castkaKc`. Chybí u upozornění z doby před 1.2.3 — tam se bere `castkaKc`.
+   * Liší se, když `castkaKc` obsahuje horní odhad dělené výhry Extra 6 (`hornyOdhad`).
+   */
+  readonly potvrzenoKc?: number;
+  readonly hornyOdhad?: boolean;
 }
 /** Malá část evidence, kterou mění i potvrzení a nastavení. */
 interface Evidence {
@@ -47,7 +53,9 @@ function evidence(data: unknown): { readonly evidence: Evidence; readonly otisky
   if (!d.neprectene.every(z => z && Number.isSafeInteger(z.id) && z.id > 0 && z.id < d.dalsiId!
     && typeof z.tiketId === 'string' && typeof z.datum === 'string' && typeof z.vyhra === 'boolean'
     && typeof z.castkaKc === 'number' && Number.isFinite(z.castkaKc) && z.castkaKc >= 0
-    && typeof z.nejista === 'boolean' && typeof z.oprava === 'boolean')) return null;
+    && typeof z.nejista === 'boolean' && typeof z.oprava === 'boolean'
+    && (z.potvrzenoKc === undefined || (typeof z.potvrzenoKc === 'number' && Number.isFinite(z.potvrzenoKc) && z.potvrzenoKc >= 0))
+    && (z.hornyOdhad === undefined || typeof z.hornyOdhad === 'boolean'))) return null;
   const zVerze1 = d.verze === 1 ? otisky(d.zaznamy) : null;
   if (d.verze === 1 && zVerze1 === null) return null;
   return { evidence: { verze: 2, dialog: d.dialog, dalsiId: d.dalsiId!, neprectene: d.neprectene }, otisky: zVerze1 };
@@ -150,6 +158,7 @@ export class Oznameni {
       neprectene.set(k, {
         id: dalsiId++, tiketId, datum: s.datum, vyhra: s.vyhry.length > 0,
         castkaKc: s.celkemKc, nejista: s.nejistychVyher > 0, oprava: stare.has(k),
+        potvrzenoKc: s.potvrzenoKc, hornyOdhad: s.hornyOdhad,
       });
     }
     const platne = [...neprectene].filter(([k]) => aktualni.has(k)).map(([, z]) => z);

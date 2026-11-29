@@ -187,6 +187,13 @@ type Uprava = 'zadna' | 'ukonceni' | 'rozsah' | 'cena' | 'nazev';
             </div>
           }
         </dl>
+        @if (!cekani() && v.hornyOdhad) {
+          <!-- Horní odhad nesmí vypadat jako známá částka (review 1.2.1, bod 19). -->
+          <p class="info horni-odhad">
+            Potvrzeno {{ formatujKc(v.potvrzenoKc) }}{{ clenu() > 1 ? ', na jednoho ' + formatujKc(v.potvrzenoKc / clenu()) : '' }}.
+            Výhra v I. pořadí Extra 6 se dělí, když ho trefí víc než dva — uvedená částka je nejvyšší možná.
+          </p>
+        }
         @if (clenu() > 1) {
           <!-- Podíl jednoho člena skupiny: vklad, výhra a bilance dělené počtem členů. -->
           <dl class="souhrn-tiketu na-jednoho" data-test="na-jednoho" [attr.aria-label]="'Na jednoho z ' + clenu() + ' členů'">

@@ -8,7 +8,10 @@
  */
 
 import {
+  denVTydnu,
+  jePlatneDatum,
   NEJSTARSI_VERZE_FORMATU,
+  ROZSAHY,
   VERZE_FORMATU,
   type CenikHry,
   type ChybejiciTah,
@@ -80,7 +83,69 @@ function zkontrolujCenu(cena: unknown, poradi: number): string | null {
   return null;
 }
 
-/** Kontroluje jen to, na čem stojí vyhodnocení. Podrobnosti řeší jádro. */
+/** Celé nezáporné číslo, nebo `null`, když hodnota není konečné číslo. */
+const jeCislo = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
+
+/**
+ * Vylosovaná čísla: pole celých čísel v rozsahu hry, bez opakování a v počtu podle herního
+ * plánu. Vrací popis problému, nebo `null`.
+ */
+function zkontrolujCisla(hodnota: unknown, rozsah: { readonly pocet: number; readonly min: number; readonly max: number }): string | null {
+  if (!Array.isArray(hodnota)) return 'chybí';
+  if (hodnota.length !== rozsah.pocet) return `má ${hodnota.length} čísel místo ${rozsah.pocet}`;
+  for (const c of hodnota) {
+    if (!Number.isInteger(c) || (c as number) < rozsah.min || (c as number) > rozsah.max) {
+      return `obsahuje ${JSON.stringify(c)} mimo rozsah ${rozsah.min}–${rozsah.max}`;
+    }
+  }
+  if (new Set(hodnota).size !== hodnota.length) return 'obsahuje některé číslo dvakrát';
+  return null;
+}
+
+/**
+ * Tabulka výher. Prázdná je legitimní — u některých starších tahů Allwyn výsledky nezveřejnil
+ * a jádro pak řekne „pořadí jsi trefil, ale částku neznám“. Chybějící pole nebo vadný řádek
+ * znamená cizí nebo poškozený soubor.
+ */
+function zkontrolujTabulku(hodnota: unknown, sVzorem = false): string | null {
+  if (!Array.isArray(hodnota)) return 'chybí: tah nemá tabulku výher, bez ní se nedá spočítat výhra';
+  const klice = new Set<string>();
+  for (const [i, radek] of hodnota.entries()) {
+    const kde = `řádek ${i + 1}`;
+    if (!jeObjekt(radek)) return `${kde} není objekt`;
+    if (typeof radek['klic'] !== 'string' || radek['klic'] === '') return `${kde} nemá klíč pořadí`;
+    if (klice.has(radek['klic'])) return `pořadí ${radek['klic']} je v tabulce dvakrát`;
+    klice.add(radek['klic']);
+    if (typeof radek['popis'] !== 'string') return `${kde} nemá popis`;
+    if (!jeCislo(radek['vyseVyhryKc']) || radek['vyseVyhryKc'] < 0) return `${kde} nemá platnou výši výhry`;
+    if (!jeCislo(radek['pocetVyher']) || radek['pocetVyher'] < 0) return `${kde} nemá platný počet výher`;
+    if (sVzorem && radek['vzor'] !== null && typeof radek['vzor'] !== 'string') return `${kde} má neplatný vzor`;
+  }
+  return null;
+}
+
+const CISLICE = (delka: number) => new RegExp(`^\\d{${delka}}$`);
+
+/** Jeden z dvojice tahů Sportky. */
+function zkontrolujTahSportky(tah: unknown, poradiTahu: 1 | 2): string | null {
+  if (!jeObjekt(tah)) return 'není objekt';
+  if (tah['poradiTahu'] !== poradiTahu) return 'má špatné pořadí tahu';
+  const cisla = zkontrolujCisla(tah['cisla'], ROZSAHY.sportka.cisla);
+  if (cisla !== null) return `pole „cisla“ ${cisla}`;
+  const dodatkove = tah['dodatkove'];
+  if (!Number.isInteger(dodatkove) || (dodatkove as number) < 1 || (dodatkove as number) > 49) {
+    return 'nemá platné dodatkové číslo';
+  }
+  if ((tah['cisla'] as number[]).includes(dodatkove as number)) return 'má dodatkové číslo mezi taženými';
+  const tabulka = zkontrolujTabulku(tah['poradi']);
+  return tabulka === null ? null : `tabulka výher „poradi“ ${tabulka}`;
+}
+
+/**
+ * Úplná kontrola tahu před zápisem (review 1.2.1, bod 8): skutečné datum a den, počty a
+ * rozsahy čísel, duplicity, tabulky výher. Tah, který projde, jádro umí vyhodnotit — vadný by
+ * se jinak uložil a spadl až při vyhodnocení konkrétního tiketu.
+ */
 function zkontrolujTah(tah: unknown, poradi: number): string | null {
   const kde = `Tah č. ${poradi + 1}`;
   if (!jeObjekt(tah)) return `${kde} není objekt.`;
@@ -89,33 +154,66 @@ function zkontrolujTah(tah: unknown, poradi: number): string | null {
   }
   // Neznámou hru nemá smysl kontrolovat — přeskočí se, viz jeZnamaHra.
   if (!jeZnamaHra(tah)) return null;
-  if (typeof tah['datum'] !== 'string' || !DATUM.test(tah['datum'])) {
-    return `${kde} nemá datum ve tvaru RRRR-MM-DD.`;
+  const datum = tah['datum'];
+  if (typeof datum !== 'string' || !DATUM.test(datum) || !jePlatneDatum(datum)) {
+    return `${kde} nemá platné datum ve tvaru RRRR-MM-DD.`;
   }
+  const tahKde = `${kde} (${tah['hra']} ${datum})`;
+  const pole = (nazev: string, problem: string | null) => (problem === null ? null : `${tahKde}: pole „${nazev}“ ${problem}.`);
+  if (tah['den'] !== denVTydnu(datum)) return `${tahKde}: den „${String(tah['den'])}“ nesedí s datem.`;
+  if (!jeCislo(tah['vsazenoKc'])) return `${tahKde}: chybí vsazená částka.`;
 
   if (tah['hra'] === 'eurojackpot') {
-    if (!Array.isArray(tah['cisla']) || !Array.isArray(tah['eurocisla'])) {
-      return `${kde} (${tah['datum']}) nemá vylosovaná čísla.`;
+    return pole('cisla', zkontrolujCisla(tah['cisla'], ROZSAHY.eurojackpot.cisla))
+      ?? pole('eurocisla', zkontrolujCisla(tah['eurocisla'], ROZSAHY.eurojackpot.eurocisla))
+      ?? pole('extra6', typeof tah['extra6'] === 'string' && CISLICE(6).test(tah['extra6']) ? null : 'nemá šest číslic')
+      ?? pole('poradi', zkontrolujTabulku(tah['poradi']));
+  }
+  if (tah['hra'] === 'euromiliony') {
+    return pole('cisla', zkontrolujCisla(tah['cisla'], ROZSAHY.euromiliony.cisla))
+      ?? pole('druheOsudi', zkontrolujCisla([tah['druheOsudi']], ROZSAHY.euromiliony.druheOsudi))
+      ?? pole('eurosance', typeof tah['eurosance'] === 'string' && CISLICE(5).test(tah['eurosance']) ? null : 'nemá vylosovanou Eurošanci (pět číslic)')
+      ?? pole('poradi', zkontrolujTabulku(tah['poradi']));
+  }
+  const tahy = tah['tahy'];
+  if (!Array.isArray(tahy) || tahy.length !== 2) return `${tahKde}: pole „tahy“ nemá dva tahy Sportky.`;
+  for (const [i, t] of tahy.entries()) {
+    const problem = zkontrolujTahSportky(t, (i + 1) as 1 | 2);
+    if (problem !== null) return `${tahKde}: ${i + 1}. tah ${problem}.`;
+  }
+  const sance = tah['sance'];
+  if (sance !== null) {
+    if (!jeObjekt(sance)) return `${tahKde}: pole „sance“ není objekt.`;
+    if (typeof sance['cislice'] !== 'string' || !CISLICE(6).test(sance['cislice'])) {
+      return `${tahKde}: Šance nemá šest číslic.`;
     }
-    // Prázdná tabulka je legitimní: u některých starších tahů Allwyn výsledky nezveřejnil.
-    // Jádro pak řekne „tohle pořadí jsi trefil, ale částku neznám“. Chybějící pole ale
-    // znamená cizí nebo poškozený soubor.
-    if (!Array.isArray(tah['poradi'])) {
-      return `${kde} (${tah['datum']}) nemá tabulku výher. Bez ní se nedá spočítat výhra.`;
-    }
-  } else if (tah['hra'] === 'euromiliony') {
-    if (!Array.isArray(tah['cisla']) || typeof tah['druheOsudi'] !== 'number') {
-      return `${kde} (${tah['datum']}) nemá vylosovaná čísla.`;
-    }
-    if (typeof tah['eurosance'] !== 'string') {
-      return `${kde} (${tah['datum']}) nemá vylosovanou Eurošanci.`;
-    }
-    if (!Array.isArray(tah['poradi'])) {
-      return `${kde} (${tah['datum']}) nemá tabulku výher. Bez ní se nedá spočítat výhra.`;
-    }
-  } else {
-    if (!Array.isArray(tah['tahy']) || tah['tahy'].length !== 2) {
-      return `${kde} (${tah['datum']}) nemá dva tahy Sportky.`;
+    const tabulka = zkontrolujTabulku(sance['poradi'], true);
+    if (tabulka !== null) return `${tahKde}: tabulka výher Šance ${tabulka}.`;
+  }
+  return null;
+}
+
+const PORADI_EXTRA6 = ['sestecisli', 'peticisli', 'ctyrcisli', 'trojcisli', 'dvojcisli', 'koncove-cislo', 'sousedni-cislo'] as const;
+const PORADI_EUROSANCE = ['peticisli', 'ctyrcisli', 'trojcisli', 'dvojcisli', 'koncove-cislo'] as const;
+
+/**
+ * Sazby doplňkové hry. Z nich jde částka výhry, takže vadná sazba shodí celý soubor stejně
+ * jako vadný tah. Chybějící klíč je prázdný seznam.
+ */
+function zkontrolujSazby(hodnota: unknown, nazev: 'sazbyExtra6' | 'sazbyEurosance'): string | null {
+  if (hodnota === undefined) return null;
+  if (!Array.isArray(hodnota)) return `Pole „${nazev}“ není seznam.`;
+  for (const [i, sazba] of hodnota.entries()) {
+    const kde = `Sazba č. ${i + 1} v „${nazev}“`;
+    if (!jeObjekt(sazba)) return `${kde} není objekt.`;
+    if (typeof sazba['platnostOd'] !== 'string' || !jePlatneDatum(sazba['platnostOd'])) return `${kde} nemá platné datum „platnostOd“.`;
+    if (!jeCislo(sazba['sazkaKc']) || sazba['sazkaKc'] <= 0) return `${kde} nemá kladnou sázku.`;
+    const castky = nazev === 'sazbyExtra6' ? sazba['nasobky'] : sazba['vyhryKc'];
+    if (!jeObjekt(castky)) return `${kde} nemá tabulku ${nazev === 'sazbyExtra6' ? 'násobků' : 'výher'}.`;
+    for (const poradi of nazev === 'sazbyExtra6' ? PORADI_EXTRA6 : PORADI_EUROSANCE) {
+      const x = castky[poradi];
+      // Násobek `null` znamená, že pořadí tehdy nevyhrávalo (sousední číslo před 29. 3. 2024).
+      if (!(nazev === 'sazbyExtra6' && x === null) && (!jeCislo(x) || x <= 0)) return `${kde} nemá platnou hodnotu pro „${poradi}“.`;
     }
   }
   return null;
@@ -155,13 +253,21 @@ export function nactiVysledky(text: string): VysledekImportu {
     return chyba('Soubor neobsahuje žádný tah. Zkontroluj období, za které jsi ho vyrobil.');
   }
 
+  const klice = new Set<string>();
   for (const [i, tah] of tahy.entries()) {
     const problem = zkontrolujTah(tah, i);
     if (problem !== null) return chyba(problem);
+    if (!jeZnamaHra(tah)) continue;
+    const t = tah as { hra: string; datum: string };
+    const klic = `${t.hra} ${t.datum}`;
+    if (klice.has(klic)) return chyba(`Tah č. ${i + 1} (${klic}) je v souboru podruhé.`);
+    klice.add(klic);
   }
 
   const sazby = obsah['sazbyExtra6'];
   const sazbyEurosance = obsah['sazbyEurosance'];
+  const problemSazeb = zkontrolujSazby(sazby, 'sazbyExtra6') ?? zkontrolujSazby(sazbyEurosance, 'sazbyEurosance');
+  if (problemSazeb !== null) return chyba(problemSazeb);
   const obdobi = obsah['obdobi'];
   const ceny = Array.isArray(obsah['ceny']) ? (obsah['ceny'] as unknown[]) : [];
   for (const [i, cena] of ceny.entries()) {

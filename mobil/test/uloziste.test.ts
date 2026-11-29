@@ -161,6 +161,32 @@ function smlouvaUloziste(jmeno: string, vyrob: () => Uloziste): void {
       expect(await u.nactiSazbyEurosance()).toEqual([eurosance]);
     });
 
+    it('zápis výsledků uloží tahy, nahradí sazby celé, nastavení i hash najednou', async () => {
+      const u = vyrob();
+      await u.ulozSazby([sazba, { ...sazba, platnostOd: '2026-01-01' }]);
+      await u.ulozHash('2025.json', 'sha256:a');
+      await u.ulozHash('2026.json', 'sha256:b');
+      await u.ulozVysledky({
+        tahy: [EJ_2026_09_01],
+        sazbyExtra6: [sazba],
+        nastaveni: [['chybejiciTahy', [{ hra: 'eurojackpot', datum: '2026-09-04' }]]],
+        smazatHashe: ['2025.json'],
+        hash: { soubor: '2026.json', hash: 'sha256:c' },
+      });
+      expect(await u.nactiTahy()).toEqual([EJ_2026_09_01]);
+      // Sazba, kterou vydavatel odstranil, po zápisu nezůstane (review 1.2.1, bod 11).
+      expect(await u.nactiSazby()).toEqual([sazba]);
+      expect(await u.nactiNastaveni('chybejiciTahy')).toEqual([{ hra: 'eurojackpot', datum: '2026-09-04' }]);
+      expect(await u.nactiHashe()).toEqual(new Map([['2026.json', 'sha256:c']]));
+    });
+
+    it('zápis bez sazeb a ceníku dosavadní nechá', async () => {
+      const u = vyrob();
+      await u.ulozSazby([sazba]);
+      await u.ulozVysledky({ tahy: [EJ_2026_09_01] });
+      expect(await u.nactiSazby()).toEqual([sazba]);
+    });
+
     it('čtení nevrací odkaz na vnitřní stav — změna venku nic nerozbije', async () => {
       const u = vyrob();
       await u.ulozTahy([EJ_2026_09_01]);

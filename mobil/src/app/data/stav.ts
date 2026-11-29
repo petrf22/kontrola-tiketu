@@ -21,8 +21,9 @@ import {
   type VysledekTiketu,
 } from '@kontrola-tiketu/jadro';
 import { chybaProUzivatele } from './chybaProUzivatele.js';
-import { platneChybejici, prectiChybejici, sjednotChybejici, sloucChybejiciZeServeru, sloucChybejiciZImportu } from './chybejiciTahy.js';
+import { platneChybejici, prectiChybejici, sloucChybejiciZeServeru, sloucChybejiciZImportu } from './chybejiciTahy.js';
 import { maTrvaleUloziste, SIT, ULOZISTE } from './tokeny.js';
+import type { ZapisVysledku } from './uloziste.js';
 import { nactiVysledky, shrnutiImportu, type VysledekImportu } from './import.js';
 import { stahniVysledky, type KontrolaServeru } from './stahovani.js';
 import { shrnutiStazeni, zpracujStazene } from './vysledkyZeServeru.js';
@@ -35,6 +36,47 @@ const KLIC_FILTRU_SEZNAMU = 'filtrSeznamu';
 const KLIC_SKUPIN = 'skupiny';
 /** Díry v tazích od backendu. V nastavení, ne v tabulce — je jich pár a schéma se nemění. */
 const KLIC_CHYBEJICICH = 'chybejiciTahy';
+
+/** Co se z jednoho balíku zapíše a pak převezme do paměti. Sazby `undefined` = nechat. */
+interface NovyStavVysledku {
+  readonly tahy: readonly Tah[];
+  readonly diry: readonly ChybejiciTah[];
+  readonly sazbyExtra6?: readonly SazbyExtra6[];
+  readonly sazbyEurosance?: readonly SazbyEurosance[];
+  readonly ceny?: readonly CenikHry[];
+}
+
+function zapisZeStavu(novy: NovyStavVysledku): ZapisVysledku {
+  return {
+    tahy: novy.tahy,
+    nastaveni: [[KLIC_CHYBEJICICH, novy.diry]],
+    ...(novy.sazbyExtra6 === undefined ? {} : { sazbyExtra6: novy.sazbyExtra6 }),
+    ...(novy.sazbyEurosance === undefined ? {} : { sazbyEurosance: novy.sazbyEurosance }),
+    ...(novy.ceny === undefined ? {} : { ceny: novy.ceny }),
+  };
+}
+
+/** Sloučí záznamy podle klíče; nový se stejným klíčem přepíše starý. Řadí podle klíče. */
+function sloucPodleKlice<T>(stare: readonly T[], nove: readonly T[], klic: (x: T) => string): T[] {
+  const mapa = new Map(stare.map((x) => [klic(x), x] as const));
+  for (const x of nove) mapa.set(klic(x), x);
+  return [...mapa.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([, x]) => x);
+}
+
+/**
+ * Sazby a ceník z ručně importovaného souboru: starší soubor nemusí znát pozdější záznamy,
+ * takže je doplní, nic neubere. Soubor bez nich nemění nic.
+ */
+function doplnPodlePlatnosti(
+  stav: { sazby(): readonly SazbyExtra6[]; sazbyEurosance(): readonly SazbyEurosance[]; ceny(): readonly CenikHry[] },
+  soubor: { readonly sazbyExtra6: readonly SazbyExtra6[]; readonly sazbyEurosance: readonly SazbyEurosance[]; readonly ceny: readonly CenikHry[] },
+): Pick<NovyStavVysledku, 'sazbyExtra6' | 'sazbyEurosance' | 'ceny'> {
+  return {
+    ...(soubor.sazbyExtra6.length > 0 ? { sazbyExtra6: sloucPodleKlice(stav.sazby(), soubor.sazbyExtra6, (s) => s.platnostOd) } : {}),
+    ...(soubor.sazbyEurosance.length > 0 ? { sazbyEurosance: sloucPodleKlice(stav.sazbyEurosance(), soubor.sazbyEurosance, (s) => s.platnostOd) } : {}),
+    ...(soubor.ceny.length > 0 ? { ceny: sloucPodleKlice(stav.ceny(), soubor.ceny, (c) => `${c.hra}|${c.platnostOd}`) } : {}),
+  };
+}
 
 /**
  * Tiket by se uložil vedle jiného se stejnými sloupci na totéž slosování. Výhry i vsazené
@@ -263,18 +305,30 @@ export class Stav {
       return { uspech: false, zprava: vysledek.duvod };
     }
 
-    await this.vyhradne(async () => {
-      const pred = this.vysledky();
-      // Díry dřív než tahy, viz `sjednotChybejici`; zavřou se až po uložení tahů.
-      await this.zapisChybejici(sjednotChybejici(this.ulozeneChybejici(), vysledek.chybejiciTahy));
-      // Do úložiště jen nové tahy — úložiště je doplní, nemusí přepisovat celý seznam.
-      await this.uloziste.ulozTahy(vysledek.tahy);
-      this.tahy.set(sloucTahy(this.tahy(), vysledek.tahy));
-      await this.zapisChybejici(sloucChybejiciZImportu(this.ulozeneChybejici(), vysledek));
-
-      await this.ulozSazby(vysledek);
-      await this.oznameni.aktualizuj(pred, this.vysledky());
-    });
+    try {
+      await this.vyhradne(async () => {
+        const pred = this.vysledky();
+        // Ruční soubor doplňuje: sazby a ceník sloučí podle data platnosti, díry jen přidá
+        // a zavře ty, ke kterým dodal tah. Přepsal-li data roku staženého ze serveru, hash
+        // toho roku se zahodí, takže příští aktualizace ročník stáhne znovu a serverová data
+        // vrátí; historie mimo serverové pokrytí zůstane (review 1.2.1, bod 11).
+        const roky = new Set([...vysledek.tahy, ...vysledek.chybejiciTahy].map((t) => `${t.datum.slice(0, 4)}.json`));
+        const hashe = await this.uloziste.nactiHashe();
+        const novy: NovyStavVysledku = {
+          tahy: vysledek.tahy,
+          diry: sloucChybejiciZImportu(this.ulozeneChybejici(), vysledek),
+          ...doplnPodlePlatnosti(this, vysledek),
+        };
+        await this.uloziste.ulozVysledky({
+          ...zapisZeStavu(novy),
+          smazatHashe: [...hashe.keys()].filter((soubor) => roky.has(soubor)),
+        });
+        this.prevezmi(novy);
+        await this.oznameni.aktualizuj(pred, this.vysledky());
+      });
+    } catch (chyba) {
+      return { uspech: false, zprava: `Výsledky se nepodařilo uložit, zůstaly dosavadní. ${chybaProUzivatele(chyba, 'Zkus to znovu.')}` };
+    }
 
     return { uspech: true, zprava: shrnutiImportu(vysledek) };
   }
@@ -304,15 +358,17 @@ export class Stav {
 
         const pred = this.vysledky();
         for (const balik of zpracovano.baliky) {
-          // Díry dřív než tahy (`sjednotChybejici`): pád mezi zápisy nesmí nechat pozdější tah
-          // bez díry před ním. Nahradí se až po uložení tahů.
-          await this.zapisChybejici(sjednotChybejici(this.ulozeneChybejici(), balik.chybejiciTahy));
-          await this.uloziste.ulozTahy(balik.tahy);
-          await this.ulozSazby(balik);
-          await this.zapisChybejici(sloucChybejiciZeServeru(this.ulozeneChybejici(), balik));
-          // Hash až po datech: kdyby aplikace mezitím spadla, balík se příště stáhne znovu.
-          await this.uloziste.ulozHash(balik.soubor, balik.hash);
-          this.tahy.set(sloucTahy(this.tahy(), balik.tahy));
+          // Balík ze serveru je autoritativní: díry svého roku nahradí, sazby a ceník taky
+          // celé. Tahy, díry, sazby i hash jdou v jedné transakci, stav v paměti až po ní.
+          const novy: NovyStavVysledku = {
+            tahy: balik.tahy,
+            diry: sloucChybejiciZeServeru(this.ulozeneChybejici(), balik),
+            ...(balik.sazbyExtra6.length > 0 ? { sazbyExtra6: balik.sazbyExtra6 } : {}),
+            ...(balik.sazbyEurosance.length > 0 ? { sazbyEurosance: balik.sazbyEurosance } : {}),
+            ...(balik.ceny.length > 0 ? { ceny: balik.ceny } : {}),
+          };
+          await this.uloziste.ulozVysledky({ ...zapisZeStavu(novy), hash: { soubor: balik.soubor, hash: balik.hash } });
+          this.prevezmi(novy);
         }
         if (!this.chybejiciZname) {
           // Všechny balíky prošly znovu, uložené díry teď odpovídají serveru.
@@ -336,24 +392,13 @@ export class Stav {
     }
   }
 
-  /** Uloží sazby doplňkových her a ceník z balíku. Balík bez nich dosavadní nepřepíše. */
-  private async ulozSazby(balik: {
-    readonly sazbyExtra6: readonly SazbyExtra6[];
-    readonly sazbyEurosance: readonly SazbyEurosance[];
-    readonly ceny: readonly CenikHry[];
-  }): Promise<void> {
-    if (balik.sazbyExtra6.length > 0) {
-      await this.uloziste.ulozSazby(balik.sazbyExtra6);
-      this.sazby.set(balik.sazbyExtra6);
-    }
-    if (balik.sazbyEurosance.length > 0) {
-      await this.uloziste.ulozSazbyEurosance(balik.sazbyEurosance);
-      this.sazbyEurosance.set(balik.sazbyEurosance);
-    }
-    if (balik.ceny.length > 0) {
-      await this.uloziste.ulozCeny(balik.ceny);
-      this.ceny.set(balik.ceny);
-    }
+  /** Převezme zapsaný balík do stavu v paměti — až když je zápis v úložišti hotový. */
+  private prevezmi(novy: NovyStavVysledku): void {
+    this.tahy.set(sloucTahy(this.tahy(), novy.tahy));
+    this.ulozeneChybejici.set(novy.diry);
+    if (novy.sazbyExtra6 !== undefined) this.sazby.set(novy.sazbyExtra6);
+    if (novy.sazbyEurosance !== undefined) this.sazbyEurosance.set(novy.sazbyEurosance);
+    if (novy.ceny !== undefined) this.ceny.set(novy.ceny);
   }
 
   /** Uloží díry; beze změny nezapisuje, pokud není `vzdy`. */

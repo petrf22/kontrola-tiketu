@@ -1,4 +1,4 @@
-import { Component, DestroyRef, ElementRef, computed, inject, linkedSignal, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, computed, effect, inject, linkedSignal, signal, untracked, type WritableSignal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   DELKA_KODU_DOPLNKOVE_HRY,
@@ -39,7 +39,7 @@ import {
   type PoleSloupce,
 } from '../data/format.js';
 import { DocasnyTiket } from '../data/docasnyTiket.js';
-import { NactenaCisla, NaskenovanyTiket } from '../data/sken.js';
+import { RozpracovanyTiket, type UpravyFormulare } from '../data/sken.js';
 import { DuplicitniTiket, Stav } from '../data/stav.js';
 import { klicNazvu, platnyPocetClenu } from '../data/nazvyTiketu.js';
 import { popisTerminu } from '../data/zobrazeniTiketu.js';
@@ -545,6 +545,47 @@ export class NovyTiket {
     const dialogy = inject(Dialogy);
     dialogy.upravuje.set(true);
     inject(DestroyRef).onDestroy(() => dialogy.upravuje.set(false));
+
+    // Ruční úpravy rozpracovaného tiketu přežijí doskenování kódu i fotky: formulář se
+    // postaví z kódu a fotky a pak se na něj vrátí, co uživatel změnil (review 1.2.1, bod 5).
+    const predvyplneno = this.poleFormulare();
+    this.obnovUpravy(this.koncept.upravy());
+    effect(() => {
+      const ted = this.poleFormulare();
+      const upravy = Object.fromEntries(
+        Object.entries(ted).filter(([klic, hodnota]) => JSON.stringify(hodnota) !== JSON.stringify(predvyplneno[klic])),
+      );
+      untracked(() => this.koncept.ulozUpravy(upravy));
+    });
+  }
+
+  /** Pole formuláře, která uživatel mění. Pořadí je i pořadí obnovy: hra před dny. */
+  private zapisovatelnaPole(): Record<string, WritableSignal<unknown>> {
+    return {
+      hra: this.hra, prvni: this.prvni, pocet: this.pocet, dny: this.zaskrtnuteDny,
+      doplnkova: this.doplnkova, cena: this.cena, nazev: this.nazev, clenuRucne: this.clenuRucne,
+      jenKontrola: this.jenKontrola, kontrolaOd: this.kontrolaOd, kontrolaDo: this.kontrolaDo,
+      bezKonce: this.bezKonce, cenaZaSlosovani: this.cenaZaSlosovani,
+    } as unknown as Record<string, WritableSignal<unknown>>;
+  }
+
+  private poleFormulare(): UpravyFormulare {
+    const pole: Record<string, unknown> = Object.fromEntries(
+      Object.entries(this.zapisovatelnaPole()).map(([klic, s]) => [klic, s()]),
+    );
+    // U řádků rozhoduje jen to, co je napsané; dotčení pole se mění už opuštěním.
+    pole['radky'] = this.radky().map((r) => ({ cisla: r.cisla, druheOsudi: r.druheOsudi }));
+    return pole;
+  }
+
+  private obnovUpravy(upravy: UpravyFormulare): void {
+    for (const [klic, s] of Object.entries(this.zapisovatelnaPole())) {
+      if (klic in upravy) s.set(upravy[klic]);
+    }
+    if ('radky' in upravy) {
+      const radky = upravy['radky'] as readonly { cisla: string; druheOsudi: string }[];
+      this.radky.set(radky.map((r) => ({ ...r, dotceno: { cisla: true, druhe: true } })));
+    }
   }
 
   /**
@@ -560,8 +601,8 @@ export class NovyTiket {
    * Zobrazuje se, aby bylo vidět, že sken vyšel, a šlo ho porovnat s papírem.
    * (Číslo klubové karty se z kódu nikdy nečte — není ani v návratovém typu.)
    */
-  private readonly naskenovany = inject(NaskenovanyTiket);
-  protected readonly serioveCislo = this.naskenovany.precti();
+  private readonly koncept = inject(RozpracovanyTiket);
+  protected readonly serioveCislo = this.koncept.serioveCislo();
   protected readonly nazev = signal<string | null>(null);
   protected readonly nazevPole = computed(() => this.nazev() ??
     this.stav.tikety().find(t => t.id === this.serioveCislo)?.nazev ?? '');
@@ -595,7 +636,7 @@ export class NovyTiket {
   });
 
   /** Čísla rozpoznaná ze snímku. Jsou jen návrh — uživatel je tu potvrzuje a opravuje. */
-  private readonly nacteny = inject(NactenaCisla).vyzvedni();
+  private readonly nacteny = this.koncept.cteni();
   private readonly rozpoznane = this.nacteny?.cteni ?? null;
   /** Čím se hra z fotky poznala. Zobrazuje se, ať je špatně určená hra hned vidět. */
   protected readonly hraPodle = this.nacteny?.hraPodle ?? [];
@@ -603,7 +644,7 @@ export class NovyTiket {
 
   // Hra z fotky má přednost; po samotném skenu kódu poslouží hra z jeho hlavičky.
   protected readonly hra = signal<Hra>(
-    this.rozpoznane?.hra ?? this.naskenovany.prectiHru() ?? 'eurojackpot',
+    this.rozpoznane?.hra ?? this.koncept.hraZKodu() ?? 'eurojackpot',
   );
   // Ruční zadání předvyplní dnešek. Tiket z fotky ne: nepřečtené datum musí zůstat prázdné,
   // jinak by se tiket potichu vyhodnotil proti dnešnímu tahu místo toho na papíře.
@@ -989,7 +1030,7 @@ export class NovyTiket {
       }
       // Tiket zůstane jen v paměti; `replaceUrl`, ať „zpět“ z výsledku nevede do formuláře.
       this.docasny.uloz(tiket);
-      this.naskenovany.zapomen();
+      this.koncept.zahod();
       await this.router.navigate(['/kontrola'], { replaceUrl: true });
       return;
     }
@@ -1029,8 +1070,8 @@ export class NovyTiket {
       const ulozeny = this.stav.tikety().find(t => t.id === tiket.id);
       try { await this.stav.ulozSkupinu(ulozeny?.nazev, ulozeny?.clenu); } catch { /* výchozí počet se jen nepředvyplní */ }
     }
-    // Průchozí údaje ze skenu už splnily účel.
-    this.naskenovany.zapomen();
+    // Rozpracovaný tiket je uložený, koncept splnil účel.
+    this.koncept.zahod();
     // `pridany`: detail nabídne další tiket, ať jde skenovat v sérii i s ukládáním.
     await this.router.navigate(['/tiket', tiket.id], { queryParams: { pridany: '1' } });
   }

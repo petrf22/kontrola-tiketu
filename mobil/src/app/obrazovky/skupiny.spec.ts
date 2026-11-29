@@ -9,7 +9,7 @@ import { ULOZISTE } from '../data/tokeny';
 import { UlozisteVPameti } from '../data/uloziste';
 import { formatujKc } from '../data/format';
 import { klicNazvu } from '../data/nazvyTiketu';
-import { NactenaCisla, NaskenovanyTiket } from '../data/sken';
+import { RozpracovanyTiket } from '../data/sken';
 import { Detail } from './detail';
 import { NovyTiket } from './novy-tiket';
 import { Prehled } from './prehled';
@@ -53,11 +53,11 @@ describe('Skupinové sázení', () => {
   /** `shodne`: stejné sloupce jako `tiket`, takže uložení vyvolá duplicitu. */
   function naskenuj(id: string, shodne = false) {
     vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
-    TestBed.inject(NactenaCisla).uloz(prectiTiket(tiketEJ([
+    TestBed.inject(RozpracovanyTiket).ulozCteni(prectiTiket(tiketEJ([
       ['SLOSOVÁNÍ: 1 (ÚT)', '08.09.2026'],
       shodne ? ['1: 01 14 27 34 47', '01 04 NT'] : ['1: 23 30 33 37 47', '02 03 NT'],
     ]), 'eurojackpot'), ['hlavička']);
-    TestBed.inject(NaskenovanyTiket).uloz(id, 'eurojackpot');
+    TestBed.inject(RozpracovanyTiket).ulozKod(id, 'eurojackpot');
   }
 
   it('skupina se uloží, přežije načtení a jeden člen ji smaže', async () => {

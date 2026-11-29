@@ -9,7 +9,7 @@ import { ULOZISTE } from '../data/tokeny';
 import { UlozisteVPameti } from '../data/uloziste';
 import { formatujKc } from '../data/format';
 import { klicNazvu } from '../data/nazvyTiketu';
-import { NactenaCisla, NaskenovanyTiket } from '../data/sken';
+import { RozpracovanyTiket } from '../data/sken';
 import { prectiTiket } from '@kontrola-tiketu/ocr';
 import { tiketEJ } from '../../../knihovny/ocr/test/pomocnici';
 import { Detail } from './detail';
@@ -211,10 +211,10 @@ describe('Pojmenování a skupiny tiketů', () => {
 
   it('opětovný sken předvyplní název a dovolí jej výslovně odstranit', async () => {
     vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
-    TestBed.inject(NactenaCisla).uloz(prectiTiket(tiketEJ([
+    TestBed.inject(RozpracovanyTiket).ulozCteni(prectiTiket(tiketEJ([
       ['SLOSOVÁNÍ: 1 (ÚT)', '08.09.2026'], ['1: 23 30 33 37 47', '02 03 NT'],
     ]), 'eurojackpot'), ['hlavička']);
-    TestBed.inject(NaskenovanyTiket).uloz(tiket.id, 'eurojackpot');
+    TestBed.inject(RozpracovanyTiket).ulozKod(tiket.id, 'eurojackpot');
     const f = TestBed.createComponent(NovyTiket);
     await f.whenStable();
     expect(f.nativeElement.querySelector('input[name=nazev]').value).toBe('práce');
@@ -226,10 +226,10 @@ describe('Pojmenování a skupiny tiketů', () => {
 
   it('při přidání nabízí použité názvy a uloží zadaný název', async () => {
     vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
-    TestBed.inject(NactenaCisla).uloz(prectiTiket(tiketEJ([
+    TestBed.inject(RozpracovanyTiket).ulozCteni(prectiTiket(tiketEJ([
       ['SLOSOVÁNÍ: 1 (ÚT)', '08.09.2026'], ['1: 23 30 33 37 47', '02 03 NT'],
     ]), 'eurojackpot'), ['hlavička']);
-    TestBed.inject(NaskenovanyTiket).uloz('novy', 'eurojackpot');
+    TestBed.inject(RozpracovanyTiket).ulozKod('novy', 'eurojackpot');
     const f = TestBed.createComponent(NovyTiket);
     await f.whenStable();
     expect(f.nativeElement.querySelector('datalist option').value).toBe('práce');

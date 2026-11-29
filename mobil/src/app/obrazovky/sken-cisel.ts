@@ -1,9 +1,9 @@
-import { Component, inject, signal, type OnInit } from '@angular/core';
+import { Component, DestroyRef, inject, signal, type OnInit } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import type { Hra } from '@kontrola-tiketu/jadro';
 import type { VysledekCteni } from '@kontrola-tiketu/ocr';
 import { HRY, nazevHry } from '../data/format.js';
-import { NactenaCisla, NaskenovanyTiket } from '../data/sken.js';
+import { RozpracovanyTiket } from '../data/sken.js';
 import { nactiTiketZeSnimku, type VysledekSnimku } from '../data/snimekTiketu.js';
 import { chybaProUzivatele } from '../data/chybaProUzivatele.js';
 import { FoceniZruseno, zavislostiCapacitor, zavislostiGalerie } from '../data/snimekTiketu-capacitor.js';
@@ -86,8 +86,10 @@ import { maTrvaleUloziste } from '../data/tokeny.js';
 })
 export class SkenCisel implements OnInit {
   private readonly router = inject(Router);
-  private readonly nactena = inject(NactenaCisla);
-  private readonly naskenovany = inject(NaskenovanyTiket);
+  private readonly koncept = inject(RozpracovanyTiket);
+  /** Obrazovka už neexistuje — pozdě dokončené OCR nesmí otevřít formulář (review 1.2.1, bod 15). */
+  private zruseno = false;
+  private readonly hlidaniZruseni = inject(DestroyRef).onDestroy(() => { this.zruseno = true; });
   private readonly trasa = inject(ActivatedRoute).snapshot;
   protected readonly zGalerie = this.trasa.data['zdroj'] === 'galerie';
   /**
@@ -119,8 +121,10 @@ export class SkenCisel implements OnInit {
     this.chyba.set(null);
     this.nejistaHra.set(null);
     this.pracuje.set(true);
+    const generace = this.koncept.generace();
     try {
       const snimek = await nactiTiketZeSnimku(this.zavislosti);
+      if (this.zruseno || !this.koncept.plati(generace)) return;
       if (!snimek.maSloupce) {
         this.chyba.set(this.zGalerie
           ? 'Na obrázku se nepodařilo najít žádný sloupec. Zkus jiný obrázek, nebo zadej čísla ručně.'
@@ -131,7 +135,7 @@ export class SkenCisel implements OnInit {
         this.nejistaHra.set(snimek);
         return;
       }
-      await this.pokracuj(snimek, snimek.cteni, snimek.hra.podle);
+      await this.pokracuj(snimek, snimek.cteni, snimek.hra.podle, generace);
     } catch (potiz) {
       // Zavřený fotoaparát není chyba — zůstane „Vyfotit znovu“ a „Zadat čísla ručně“.
       if (potiz instanceof FoceniZruseno) return;
@@ -145,18 +149,21 @@ export class SkenCisel implements OnInit {
     const snimek = this.nejistaHra();
     if (snimek === null) return;
     this.nejistaHra.set(null);
-    await this.pokracuj(snimek, snimek.prectiJako(hra), ['zvoleno ručně']);
+    await this.pokracuj(snimek, snimek.prectiJako(hra), ['zvoleno ručně'], this.koncept.generace());
   }
 
   private async pokracuj(
     snimek: VysledekSnimku,
     cteni: VysledekCteni,
     hraPodle: readonly string[],
+    generace: number,
   ): Promise<void> {
+    if (this.zruseno || !this.koncept.plati(generace)) return;
     // Kód bývá na tiketu hned pod čísly, takže ho jedna fotka zachytí spolu s nimi.
-    // Když se nenajde, nevadí — uživatel ho může doskenovat zvlášť.
-    if (snimek.serioveCislo !== null) this.naskenovany.uloz(snimek.serioveCislo, cteni.hra);
-    this.nactena.uloz(cteni, hraPodle);
+    // Když se nenajde, nevadí — uživatel ho může doskenovat zvlášť, a kód naskenovaný před
+    // fotkou téhož tiketu zůstane.
+    if (snimek.serioveCislo !== null) this.koncept.ulozKod(snimek.serioveCislo, cteni.hra, generace);
+    this.koncept.ulozCteni(cteni, hraPodle, generace);
     // Snímání se v historii nahradí formulářem. Jinak by Zpět z formuláře vrátilo sem
     // a obrazovka by fotoaparát hned otevřela znovu.
     await this.router.navigate(['/tiket/novy'],

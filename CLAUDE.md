@@ -98,6 +98,8 @@ platí dál doslova: **nikdy nenavrhuj dotaz na server vázaný na konkrétní t
 ## Pracovní postup
 
 - Commity průběžně a tematicky, ne jeden velký na konec.
+- **`main` je chráněná** (ruleset „Ochrana main“, od 19. 11. 2026): změny do ní jdou jen přes
+  pull request, přímý push GitHub odmítne. Práce proto vzniká ve větvi; vydání viz níž.
 - **Částky v testech nikdy nevymýšlej** — vždy je opiš z fixtury, tedy z výherní listiny.
 - Výherní částky Eurojackpotu jsou totalizátorové: **nikdy natvrdo v kódu**, vždy z tabulky
   konkrétního tahu.
@@ -125,5 +127,6 @@ v `mobil/android/app/build.gradle`, `mobil/src/app/data/verze.generated.ts` pro 
 versionCode, než naposledy nahraný — proto ten vzorec a proto skript padá při přetečení.
 
 Vydání dělá projektový příkaz **`/release-kontrola-tiketu`**; celý postup a rozhodnutí kolem Play jsou
-v `mobil/docs/vydani.md`. Globální `/release-gitlab` na tenhle projekt nesedí (hledá
+v `mobil/docs/vydani.md`. Jde přes větev `vydani-X.Y.Z` a PR sloučený **merge commitem**; tag se dává
+až po sloučení na commit „Vydat X.Y.Z“. Globální `/release-gitlab` na tenhle projekt nesedí (hledá
 `ClientApp/package.json` a `*.csproj`) — nepoužívej ho.

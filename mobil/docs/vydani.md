@@ -441,9 +441,15 @@ jako u `GmsBarcodeScanningDelegateActivity`.
 
 ## Postup vydání
 
-Tenhle projekt je sólo a commituje se **přímo do `main`**, bez feature větví a bez PR.
-*(Odchylka od předlohy, kde je `main` chráněná a release jde přes PR a CI.)*
+`main` je od 19. 11. 2026 na GitHubu chráněná pravidlem „Ochrana main“: změny do ní jdou
+**jen přes pull request** (bez povinného schválení, s CI). Přímý push do `main` GitHub odmítne
+(`GH013: Repository rule violations`) — narazilo na to vydání 1.3.0, které původní postup
+„commit a tag přímo v `main`“ ještě počítal.
 
+Vydání proto vzniká ve vlastní větvi a **tag se dává až po sloučení**, na commit „Vydat X.Y.Z“:
+
+0. Z aktuálního `main` (`git fetch`, `main` = `origin/main`, čistý strom) založit větev
+   `git switch -c vydani-X.Y.Z`.
 1. Doplnit položky do `## [Nezveřejněno]` v `CHANGELOG.md` a přejmenovat sekci
    na `## [X.Y.Z] – RRRR-MM-DD`.
 2. Zapsat `X.Y.Z` do `VERSION`.
@@ -456,15 +462,26 @@ Tenhle projekt je sólo a commituje se **přímo do `main`**, bez feature větv�
    (cd backend && composer test && composer phpstan)
    node --test 'nastroje/**/*.test.mjs'
    ```
-6. Commit a tag:
+6. Commit, PR a sloučení **merge commitem**:
    ```bash
    git commit -am 'Vydat X.Y.Z'
-   git tag -a vX.Y.Z -m 'Verze X.Y.Z'
-   git push origin main
+   git push -u origin vydani-X.Y.Z
+   gh pr create --base main --title 'Vydat X.Y.Z'
+   gh pr checks <číslo> --watch
+   gh pr merge <číslo> --merge --delete-branch
+   ```
+   Rebase ani squash ne: GitHub při nich commity přepíše na nové hashe, takže otestovaný commit
+   „Vydat X.Y.Z“ by v `main` nebyl a tag by visel mimo její historii.
+7. Tag na commit „Vydat X.Y.Z“, který je teď díky merge commitu v `main`:
+   ```bash
+   git switch main && git fetch --prune && git merge --ff-only origin/main
+   git branch -d vydani-X.Y.Z
+   git merge-base --is-ancestor <hash> origin/main     # musí projít
+   git tag -a vX.Y.Z <hash> -m 'Verze X.Y.Z'
    git push origin vX.Y.Z
    ```
-7. Sestavit AAB z tagu (níž) a nahrát do Play Console.
-8. Sepsat poznámky k vydání pro Play (níž) a uložit je vedle AAB.
+8. Sestavit AAB z tagu (níž) a nahrát do Play Console.
+9. Sepsat poznámky k vydání pro Play (níž) a uložit je vedle AAB.
 
 ### Poznámky k vydání pro Google Play
 
@@ -546,6 +563,9 @@ git checkout -b oprava-X.Y.x vX.Y.Z
 # oprava, VERSION → X.Y.(Z+1), node nastroje/verze/sync.mjs, commit
 git tag -a vX.Y.(Z+1) -m 'Verze X.Y.(Z+1)'
 ```
+
+Tag hotfixu leží mimo `main` — to je u opravy starší verze v pořádku. Samotnou opravu (bez
+změny verze, pokud `main` už je dál) pak dostat do `main` běžným PR.
 
 ---
 

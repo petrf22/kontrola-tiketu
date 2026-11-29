@@ -1,5 +1,5 @@
 ---
-description: Vydat novou verzi — povýšit VERSION a CHANGELOG, otagovat, odeslat a sestavit podepsaný AAB pro Google Play
+description: Vydat novou verzi — povýšit VERSION a CHANGELOG, sloučit přes PR, otagovat a sestavit podepsaný AAB pro Google Play
 argument-hint: [X.Y.Z|major|minor|patch]
 arguments: [bump]
 ---
@@ -22,8 +22,18 @@ Dnešní datum: !`date +%Y-%m-%d`
 Všechny cesty v dalších krocích jsou relativní ke kořeni repozitáře (výše). Session může stát
 v podadresáři, třeba v `mobil/` — příkazy proto spouštěj s absolutní cestou nebo z kořene.
 
-Větev musí být `main` a `git status --short` prázdný. Tenhle projekt commituje přímo do
-`main`, bez feature větví a bez PR. Když je něco rozdělaného, zastav se a řekni to.
+Výchozí stav: větev `main`, shodná s `origin/main` (nejdřív `git fetch`), a `git status --short`
+prázdný. Když je něco rozdělaného nebo `main` neodpovídá `origin/main`, zastav se a řekni to.
+
+`main` je na GitHubu chráněná pravidlem „Ochrana main“ — změny do ní jdou **jen přes pull
+request** (schválení se nevyžaduje, CI ano). Vydání proto vzniká ve vlastní větvi:
+
+```bash
+git switch -c vydani-X.Y.Z
+```
+
+Číslo verze ve jménu větve doplň, až bude jasné (krok 1); větev se dá přejmenovat
+`git branch -m vydani-X.Y.Z`.
 
 ## Krok 1: Určit novou verzi
 
@@ -66,22 +76,42 @@ node --test 'nastroje/**/*.test.mjs'
 Všechno musí projít. `soukromi.test.ts` je tu ta podstatná část — hlídá akceptační kritéria
 ze zadání.
 
-## Krok 5: Commit a tag
+## Krok 5: Commit
 
 ```bash
 git commit -am 'Vydat X.Y.Z'
-git tag -a vX.Y.Z -m 'Verze X.Y.Z'
 ```
 
-## Krok 6: ZASTAVIT SE a zeptat na push
+Tag zatím **ne** — vzniká až po sloučení PR (krok 6), aby nikdy neukazoval na commit, který
+v `main` není.
 
-Shrň: novou verzi, `versionCode`, co bude pushnuto. Zeptej se, jestli pushnout `main` a tag
-na `origin`. **Bez výslovného souhlasu nepushuj.**
+## Krok 6: ZASTAVIT SE a zeptat na PR, merge a tag
+
+Shrň: novou verzi, `versionCode`, commity ve větvi. Zeptej se, jestli větev pushnout, založit
+PR, po zeleném CI ho sloučit a pushnout tag. **Bez výslovného souhlasu nic z toho nedělej.**
 
 ```bash
-git push origin main
+git push -u origin vydani-X.Y.Z
+gh pr create --base main --title 'Vydat X.Y.Z' --body '…'   # tělo končí řádkem o Claude Code
+gh pr checks <číslo> --watch                                # všechny joby musí projít
+gh pr merge <číslo> --merge --delete-branch                 # merge commit, NE rebase ani squash
+```
+
+**Jen merge commit.** Rebase i squash na GitHubu vytvoří nové hashe, takže commit „Vydat
+X.Y.Z“, který prošel testy, by v `main` nebyl a tag by na něj ukazoval mimo historii `main`.
+
+Po sloučení přepni zpět na `main` a tag dej na commit „Vydat X.Y.Z“ — ten, co prošel testy
+a je díky merge commitu součástí `main`:
+
+```bash
+git switch main && git fetch --prune && git merge --ff-only origin/main
+git branch -d vydani-X.Y.Z
+git merge-base --is-ancestor <hash Vydat X.Y.Z> origin/main   # musí projít
+git tag -a vX.Y.Z <hash Vydat X.Y.Z> -m 'Verze X.Y.Z'
 git push origin vX.Y.Z
 ```
+
+Když CI na PR spadne, oprav to commitem do téže větve a kroky 4 a 6 zopakuj.
 
 ## Krok 7: Sestavit AAB z tagu
 

@@ -34,7 +34,7 @@ describe('Hlavní navigace', () => {
   it('patička ukáže výsledky každé hry zvlášť a chybějící losování', async () => {
     // Úterý večer: Euromiliony už jsou, Eurojackpot ještě ne.
     vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(new Date(2026, 9, 13, 21, 30));
+    vi.setSystemTime(new Date('2026-10-13T21:30:00+02:00'));
     try {
       const tahy = [{ hra: 'eurojackpot', datum: '2026-10-09' }, { hra: 'euromiliony', datum: '2026-10-13' }];
       TestBed.inject(Stav).tahy.set(tahy as unknown as Tah[]);

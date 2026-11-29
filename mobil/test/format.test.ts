@@ -33,7 +33,7 @@ describe('formatujDatum', () => {
 
 describe('formatujDatumCas', () => {
   it('přidá čas k datu', () => {
-    expect(formatujDatumCas('2026-09-08T12:34:00Z')).toMatch(/^8\. 9\. 2026 \d{2}:\d{2}$/);
+    expect(formatujDatumCas('2026-09-08T11:34:00Z')).toMatch(/^8\. 9\. 2026 \d{2}:\d{2}$/);
   });
 
   it('vadný vstup vrátí beze změny', () => {

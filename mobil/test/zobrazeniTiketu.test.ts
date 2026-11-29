@@ -62,9 +62,9 @@ describe('tiket, který ještě nebyl slosován', () => {
     const t = { ...tiket, kontrola: { od: '2026-09-15', do: null, cenaZaSlosovaniKc: null } };
     expect(cekani(t, '2026-09-14')).toEqual({ duvod: 'pred-slosovanim', od: '2026-09-15' });
   });
-  it('dnešní datum je místní, ne UTC', () => {
-    expect(dnesniDatum(new Date(2026, 8, 24, 23, 59))).toBe('2026-09-24');
-    expect(dnesniDatum(new Date(2026, 0, 1, 0, 1))).toBe('2026-01-01');
+  it('dnešní datum je pražské, ne UTC ani zóna zařízení', () => {
+    expect(dnesniDatum(new Date('2026-09-24T23:59:00+02:00'))).toBe('2026-09-24');
+    expect(dnesniDatum(new Date('2026-01-01T00:01:00+01:00'))).toBe('2026-01-01');
   });
 });
 

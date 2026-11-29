@@ -221,7 +221,7 @@ describe('Správa tiketů', () => {
 
   it('tiket před slosováním ukazuje místo výhry a bilance „--- Kč“ a vsazená čísla bez rámečku', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(new Date(2026, 8, 11, 12));
+    vi.setSystemTime(new Date('2026-09-11T12:00:00+02:00'));
     try {
       await stav.ulozTiket({ ...tiket, cenaKc: 400, slosovani: { ...tiket.slosovani, prvni: '2026-09-12' } });
       const f = await detail();
@@ -246,7 +246,7 @@ describe('Správa tiketů', () => {
 
   it('proběhlé slosování bez stažených výsledků odkáže na aktualizaci', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(new Date(2026, 8, 20, 12));
+    vi.setSystemTime(new Date('2026-09-20T12:00:00+02:00'));
     try {
       await stav.ulozTiket({ ...tiket, slosovani: { ...tiket.slosovani, prvni: '2026-09-12' } });
       const f = await detail();

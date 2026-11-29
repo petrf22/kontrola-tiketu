@@ -106,6 +106,17 @@ async function zkusPrecistKod(
  * ležet na disku.
  */
 export async function nactiTiketZeSnimku(zavislosti: Zavislosti): Promise<VysledekSnimku> {
+  // Po dobu focení a rozpoznávání úklid pracovních souborů nesahá do adresářů: návrat
+  // z fotoaparátu je zároveň návrat aplikace do popředí, kdy úklid běží.
+  rozpracovanychSnimku += 1;
+  try {
+    return await nactiAUklid(zavislosti);
+  } finally {
+    rozpracovanychSnimku -= 1;
+  }
+}
+
+async function nactiAUklid(zavislosti: Zavislosti): Promise<VysledekSnimku> {
   const cesta = await zavislosti.poriz();
   try {
     const utrzky = zMlKit(await zavislosti.rozpoznej(cesta));
@@ -128,7 +139,38 @@ export async function nactiTiketZeSnimku(zavislosti: Zavislosti): Promise<Vysled
     };
   } finally {
     // Selhání úklidu se nesmí propsat ven místo původní chyby — jinak by se ztratil důvod,
-    // proč rozpoznávání selhalo. Zaznamená se a jde se dál.
-    await zavislosti.ukliď(cesta).catch(() => undefined);
+    // proč rozpoznávání selhalo. Zkusí se hned znovu; co zůstane, smaže úklid pracovních
+    // souborů při dalším startu nebo návratu do aplikace (review 1.2.1, bod 7).
+    await zavislosti.ukliď(cesta).catch(() => zavislosti.ukliď(cesta)).catch(() => undefined);
   }
+}
+
+let rozpracovanychSnimku = 0;
+
+/** Vlastní pracovní soubory aplikace na disku — snímky, které po sobě nechal fotoaparát. */
+export interface PracovniSoubory {
+  /** Cesty souborů, které bezpečně patří aplikaci. Originál z galerie mezi nimi být nesmí. */
+  vypis(): Promise<readonly string[]>;
+  smaz(cesta: string): Promise<void>;
+}
+
+/**
+ * Smaže pracovní snímky, které po sobě nechal přerušený běh: ukončení procesu mezi
+ * fotoaparátem a návratem do aplikace, nebo mazání, které selhalo. Běží při startu a při
+ * návratu do popředí, nikdy během zpracování snímku. Selhání jednoho souboru úklid nezastaví;
+ * co nepůjde smazat, zkusí příště. Vrací počet smazaných.
+ */
+export async function uklidPracovnichSouboru(soubory: PracovniSoubory): Promise<number> {
+  if (rozpracovanychSnimku > 0) return 0;
+  let smazano = 0;
+  for (const cesta of await soubory.vypis().catch(() => [] as readonly string[])) {
+    if (rozpracovanychSnimku > 0) break;
+    try {
+      await soubory.smaz(cesta);
+      smazano += 1;
+    } catch {
+      // zkusí se při dalším úklidu
+    }
+  }
+  return smazano;
 }

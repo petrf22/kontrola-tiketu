@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { MlKitVysledek } from '@kontrola-tiketu/ocr';
-import { nactiTiketZeSnimku, type Zavislosti } from '../src/app/data/snimekTiketu.js';
+import { nactiTiketZeSnimku, uklidPracovnichSouboru, type Zavislosti } from '../src/app/data/snimekTiketu.js';
 
 /**
  * Ukládání snímku na disk je vědomá odchylka od původního zadání (viz
@@ -186,5 +186,36 @@ describe('hra z téže fotky', () => {
     expect(smazano).toHaveLength(1);
     // Volba uživatele se přečte z paměti, bez dalšího snímku.
     expect(vysledek.prectiJako('sportka').sloupce[0]?.cisla).toEqual([5, 12, 23, 31, 40, 49]);
+  });
+});
+
+describe('úklid pracovních souborů (review 1.2.1, bod 7)', () => {
+  const soubory = (cesty: string[], smaz: (c: string) => Promise<void> = vi.fn(async () => undefined)) => ({ vypis: async () => cesty, smaz });
+
+  it('smaže, co po sobě nechal přerušený běh, a jednotlivé selhání úklid nezastaví', async () => {
+    const smaz = vi.fn(async (c: string) => { if (c === 'b') throw new Error('zamčeno'); });
+    expect(await uklidPracovnichSouboru(soubory(['a', 'b', 'c'], smaz))).toBe(2);
+    expect(smaz.mock.calls.map(([c]) => c)).toEqual(['a', 'b', 'c']);
+  });
+
+  it('nevypsatelný adresář není chyba', async () => {
+    expect(await uklidPracovnichSouboru({ vypis: async () => { throw new Error('chybí'); }, smaz: vi.fn() })).toBe(0);
+  });
+
+  it('během zpracování snímku nesahá na nic — návrat z fotoaparátu je i návrat do aplikace', async () => {
+    let dofot!: (cesta: string) => void;
+    const beh = nactiTiketZeSnimku(zavislosti({ poriz: () => new Promise<string>((r) => { dofot = r; }) }).z);
+    const smaz = vi.fn(async () => undefined);
+    expect(await uklidPracovnichSouboru(soubory(['/cache/snimek.jpg'], smaz))).toBe(0);
+    expect(smaz).not.toHaveBeenCalled();
+    dofot('/cache/snimek.jpg');
+    await beh;
+    expect(await uklidPracovnichSouboru(soubory(['/cache/zbytek.jpg'], smaz))).toBe(1);
+  });
+
+  it('jednorázové selhání mazání snímku zkusí hned znovu', async () => {
+    const ukliď = vi.fn().mockRejectedValueOnce(new Error('zamčeno')).mockResolvedValueOnce(undefined);
+    await nactiTiketZeSnimku(zavislosti({ ukliď }).z);
+    expect(ukliď).toHaveBeenCalledTimes(2);
   });
 });

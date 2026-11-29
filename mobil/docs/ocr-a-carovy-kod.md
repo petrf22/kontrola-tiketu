@@ -41,6 +41,15 @@ reálných tiketech Eurojackpotu; tikety všech tří her jsou ověřené na fot
 > **kopii do cache aplikace** — tu pak stejný postup s `finally` smaže; originál zůstane.
 > Kdyby plugin někdy vrátil cestu mimo cache, `overKopiiVCache` vyhodí chybu ještě před
 > rozpoznáním, takže úklid nesmaže uživatelův soubor. Na zařízení zatím neověřené.
+>
+> **Úklid po přerušení (29. 11. 2026, review 1.2.1, bod 7).** `finally` nepomůže, když systém
+> proces ukončí mezi fotoaparátem a návratem do aplikace, nebo když mazání selže. Aplikace
+> proto při startu a při každém návratu do popředí smaže pracovní snímky pluginu kamery:
+> `files/Pictures/JPEG_*.jpg` a `*.jpg`/`*.jpeg` v kořeni cache (`uklidPracovnichSouboru`,
+> `pracovniSouboryCapacitor`). Během zpracování snímku úklid nesahá na nic — návrat
+> z fotoaparátu je zároveň návrat do popředí. Neúspěšné mazání ve `finally` se hned jednou
+> zopakuje. Na zařízení zatím neověřené: úspěch, chyba OCR, selhání mazání, ukončení procesu
+> a další start, originál z galerie čitelný.
 
 ### Původní rozpor
 

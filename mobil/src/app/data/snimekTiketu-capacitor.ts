@@ -7,10 +7,10 @@
 
 import { BarcodeFormat, BarcodeScanner } from '@capacitor-mlkit/barcode-scanning';
 import { Camera, CameraErrorCode, CameraResultType, CameraSource, type ImageOptions, type Photo } from '@capacitor/camera';
-import { Filesystem } from '@capacitor/filesystem';
+import { Directory, Filesystem } from '@capacitor/filesystem';
 import { TextRecognition } from '@capacitor-mlkit/text-recognition';
 import type { MlKitVysledek } from '@kontrola-tiketu/ocr';
-import type { Zavislosti } from './snimekTiketu.js';
+import type { PracovniSoubory, Zavislosti } from './snimekTiketu.js';
 
 export const zavislostiCapacitor: Zavislosti = {
   /**
@@ -130,3 +130,37 @@ export function overKopiiVCache(cesta: string): string {
   }
   return cesta;
 }
+
+/**
+ * Kde plugin kamery nechává pracovní snímky (`@capacitor/camera`, Android):
+ * - fotoaparát zapisuje `JPEG_<čas>_*.jpg` do `getExternalFilesDir(DIRECTORY_PICTURES)`,
+ *   tedy `Android/data/<aplikace>/files/Pictures` (`CameraUtils.createImageFile`),
+ * - zpracovaná kopie a kopie z výběru obrázku jdou do `getCacheDir()` jako `*.jpg`/`*.jpeg`
+ *   (`LegacyCameraFlow.getTempFile`).
+ * Obojí je privátní prostor aplikace, kam jiný obrázek než pracovní snímek nepatří; originál
+ * z galerie tam nikdy není (`overKopiiVCache`).
+ */
+const PRACOVNI_MISTA = [
+  { directory: Directory.External, path: 'Pictures', vzor: /^JPEG_.*\.jpg$/ },
+  { directory: Directory.Cache, path: '', vzor: /\.jpe?g$/i },
+] as const;
+
+export const pracovniSouboryCapacitor: PracovniSoubory = {
+  vypis: async () => {
+    const cesty: string[] = [];
+    for (const misto of PRACOVNI_MISTA) {
+      try {
+        const { files } = await Filesystem.readdir({ path: misto.path, directory: misto.directory });
+        for (const soubor of files) {
+          if (soubor.type === 'file' && misto.vzor.test(soubor.name)) cesty.push(soubor.uri);
+        }
+      } catch {
+        // Adresář zatím nevznikl — nic k úklidu.
+      }
+    }
+    return cesty;
+  },
+  smaz: async (cesta) => {
+    await Filesystem.deleteFile({ path: cesta });
+  },
+};

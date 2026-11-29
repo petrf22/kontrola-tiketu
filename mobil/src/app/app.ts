@@ -59,7 +59,19 @@ export class App {
     // Systémové „zpět“ vrací po historii obrazovek; na první obrazovce aplikaci zavře.
     // Bez posluchače by Android zavřel aplikaci odkudkoliv.
     if (Capacitor.isNativePlatform()) {
-      const aktivita = AplikaceCapacitor.addListener('appStateChange', ({ isActive }) => this.dialogy.aktivni.set(isActive));
+      // Pracovní snímky, které po sobě nechal přerušený běh, se uklidí při startu a při každém
+      // návratu do popředí (review 1.2.1, bod 7). Moduly kamery se načtou až teď, mimo start.
+      const uklid = () => void Promise.all([import('./data/snimekTiketu.js'), import('./data/snimekTiketu-capacitor.js')])
+        .then(([postup, capacitor]) => postup.uklidPracovnichSouboru(capacitor.pracovniSouboryCapacitor))
+        .catch(() => undefined);
+      uklid();
+      const aktivita = AplikaceCapacitor.addListener('appStateChange', ({ isActive }) => {
+        this.dialogy.aktivni.set(isActive);
+        if (!isActive) return;
+        uklid();
+        // Co už mělo být vylosované, se počítá podle času návratu, ne podle stažení.
+        this.stav.ted.set(new Date());
+      });
       inject(DestroyRef).onDestroy(() => { void aktivita.then(p => p.remove()); });
       void AplikaceCapacitor.addListener('backButton', ({ canGoBack }) => {
         if (this.dialogy.zpet()) return;

@@ -15,6 +15,23 @@ import {
   type Tiket,
 } from '@kontrola-tiketu/jadro';
 
+/**
+ * Všechno, co přináší jeden balík s výsledky, k zápisu najednou. Seznam sazeb nebo ceníku
+ * (`undefined` = nechat dosavadní) se ukládá celý — co v něm není, zmizí.
+ */
+export interface ZapisVysledku {
+  readonly tahy: readonly Tah[];
+  readonly sazbyExtra6?: readonly SazbyExtra6[];
+  readonly sazbyEurosance?: readonly SazbyEurosance[];
+  readonly ceny?: readonly CenikHry[];
+  /** Nastavení, která k výsledkům patří — díry v tazích. */
+  readonly nastaveni?: readonly (readonly [string, unknown])[];
+  /** Hash staženého balíku; uloží se jen spolu s jeho daty. */
+  readonly hash?: { readonly soubor: string; readonly hash: string };
+  /** Hashe balíků, které už neodpovídají uloženým datům (ruční import do jejich roku). */
+  readonly smazatHashe?: readonly string[];
+}
+
 export interface Uloziste {
   /**
    * Otevře úložiště. Volá se jednou před vším ostatním.
@@ -48,6 +65,12 @@ export interface Uloziste {
    */
   nactiCeny(): Promise<CenikHry[]>;
   ulozCeny(ceny: readonly CenikHry[]): Promise<void>;
+
+  /**
+   * Zapíše tahy, sazby, ceník, díry a hash jednoho balíku v jedné transakci (review 1.2.1,
+   * bod 8): buď všechno, nebo nic. Pád uprostřed tak nenechá tahy bez děr ani hash bez dat.
+   */
+  ulozVysledky(zapis: ZapisVysledku): Promise<void>;
 
   /** Hashe balíků stažených z backendu (`soubor` → `hash`) — co se znovu stahovat nemusí. */
   nactiHashe(): Promise<Map<string, string>>;
@@ -121,6 +144,16 @@ export class UlozisteVPameti implements Uloziste {
 
   async ulozCeny(ceny: readonly CenikHry[]): Promise<void> {
     this.ceny = [...ceny];
+  }
+
+  async ulozVysledky(zapis: ZapisVysledku): Promise<void> {
+    this.tahy = sloucTahy(this.tahy, zapis.tahy);
+    if (zapis.sazbyExtra6 !== undefined) this.sazby = [...zapis.sazbyExtra6];
+    if (zapis.sazbyEurosance !== undefined) this.sazbyEurosance = [...zapis.sazbyEurosance];
+    if (zapis.ceny !== undefined) this.ceny = [...zapis.ceny];
+    for (const [klic, hodnota] of zapis.nastaveni ?? []) this.nastaveni.set(klic, JSON.stringify(hodnota));
+    for (const soubor of zapis.smazatHashe ?? []) this.hashe.delete(soubor);
+    if (zapis.hash !== undefined) this.hashe.set(zapis.hash.soubor, zapis.hash.hash);
   }
 
   async nactiHashe(): Promise<Map<string, string>> {

@@ -19,7 +19,7 @@ import {
   type SQLiteDBConnection,
 } from '@capacitor-community/sqlite';
 import type { CenikHry, SazbyEurosance, SazbyExtra6, Tah, Tiket } from '@kontrola-tiketu/jadro';
-import type { Uloziste } from './uloziste.js';
+import type { Uloziste, ZapisVysledku } from './uloziste.js';
 
 const NAZEV_DB = 'kontrola-tiketu';
 const VERZE_SCHEMATU = 1;
@@ -179,6 +179,38 @@ export class UlozisteSqlite implements Uloziste {
         values: [`${c.hra}|${c.platnostOd}`, JSON.stringify(c)],
       })),
     ]);
+  }
+
+  async ulozVysledky(zapis: ZapisVysledku): Promise<void> {
+    const nahrad = (tabulka: string, klic: (x: { platnostOd: string } & Record<string, unknown>) => string, polozky: readonly object[]) => [
+      { statement: `DELETE FROM ${tabulka}`, values: [] },
+      ...polozky.map((x) => ({
+        statement: `INSERT INTO ${tabulka} (${tabulka === 'ceny' ? 'klic' : 'platnostOd'}, data) VALUES (?, ?)`,
+        values: [klic(x as { platnostOd: string } & Record<string, unknown>), JSON.stringify(x)],
+      })),
+    ];
+    const prikazy = [
+      ...zapis.tahy.map((tah) => ({
+        statement:
+          'INSERT INTO tahy (klic, datum, data) VALUES (?, ?, ?) ' +
+          'ON CONFLICT(klic) DO UPDATE SET data = excluded.data',
+        values: [`${tah.hra}|${tah.datum}`, tah.datum, JSON.stringify(tah)],
+      })),
+      ...(zapis.sazbyExtra6 === undefined ? [] : nahrad('sazby', (x) => x.platnostOd, zapis.sazbyExtra6)),
+      ...(zapis.sazbyEurosance === undefined ? [] : nahrad('sazby_eurosance', (x) => x.platnostOd, zapis.sazbyEurosance)),
+      ...(zapis.ceny === undefined ? [] : nahrad('ceny', (x) => `${String(x['hra'])}|${x.platnostOd}`, zapis.ceny)),
+      ...(zapis.nastaveni ?? []).map(([klic, hodnota]) => ({
+        statement: 'INSERT INTO nastaveni (klic, data) VALUES (?, ?) ON CONFLICT(klic) DO UPDATE SET data = excluded.data',
+        values: [klic, JSON.stringify(hodnota)],
+      })),
+      ...(zapis.smazatHashe ?? []).map((soubor) => ({ statement: 'DELETE FROM baliky WHERE soubor = ?', values: [soubor] })),
+      ...(zapis.hash === undefined ? [] : [{
+        statement: 'INSERT INTO baliky (soubor, hash) VALUES (?, ?) ON CONFLICT(soubor) DO UPDATE SET hash = excluded.hash',
+        values: [zapis.hash.soubor, zapis.hash.hash],
+      }]),
+    ];
+    // Jedna transakce: buď se zapíše celý balík, nebo nic.
+    if (prikazy.length > 0) await this.spojeniDb.executeSet(prikazy, true);
   }
 
   async nactiHashe(): Promise<Map<string, string>> {

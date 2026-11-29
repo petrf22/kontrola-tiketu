@@ -49,11 +49,7 @@ function serazene(chybejici: Iterable<ChybejiciTah>): ChybejiciTah[] {
   return [...podleKlice.values()].sort((a, b) => klic(a).localeCompare(klic(b)));
 }
 
-/**
- * Uložené díry rozšířené o nově hlášené, nic neubere. Zapisuje se před tahy z balíku: kdyby
- * aplikace spadla mezi zápisy, díra navíc znamená jen „zatím nevím“, chybějící díra by
- * znamenala konečný výsledek podle špatného tahu.
- */
+/** Uložené díry rozšířené o nově hlášené, nic neubere. */
 export function sjednotChybejici(ulozene: readonly ChybejiciTah[], nove: readonly ChybejiciTah[]): ChybejiciTah[] {
   return serazene([...ulozene, ...nove]);
 }

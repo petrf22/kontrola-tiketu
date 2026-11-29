@@ -164,11 +164,73 @@ describe('Stav a díry ze serveru', () => {
     expect(await uloziste.nactiNastaveni('chybejiciTahy')).toEqual([dira]);
   });
 
-  it('díra se uloží dřív než tahy — pád mezi zápisy nenechá pozdější tah bez ní', async () => {
+  it('balík se zapíše celý, nebo vůbec — po chybě zápisu zůstane stav i úložiště jako dřív (review 1.2.1, bod 8)', async () => {
     await uloziste.ulozNastaveni('chybejiciTahy', []);
     const stav = await novyStav();
-    vi.spyOn(uloziste, 'ulozTahy').mockRejectedValueOnce(new Error('disk'));
+    vi.spyOn(uloziste, 'ulozVysledky').mockRejectedValueOnce(new Error('disk'));
     expect((await stav.stahniVysledky()).uspech).toBe(false);
-    expect(await uloziste.nactiNastaveni('chybejiciTahy')).toEqual([dira]);
+    expect(stav.tahy()).toEqual([]);
+    expect(stav.chybejici()).toEqual([]);
+    expect(await uloziste.nactiTahy()).toEqual([]);
+    expect(await uloziste.nactiHashe()).toEqual(new Map());
+
+    // Po restartu se balík stáhne znovu a tentokrát uloží.
+    const poRestartu = await novyStav();
+    expect((await poRestartu.stahniVysledky()).uspech).toBe(true);
+    expect(stazeniBaliku).toBe(2);
+    expect(poRestartu.chybejici()).toEqual([dira]);
+  });
+
+  it('ruční import do staženého roku zahodí jeho hash a aktualizace serverová data vrátí (review 1.2.1, bod 11)', async () => {
+    const stav = await novyStav();
+    await stav.stahniVysledky();
+    expect(stazeniBaliku).toBe(1);
+
+    // Starší ruční soubor: tah 8. 9. s prázdnou tabulkou výher a tah z roku bez balíku.
+    const starsi = { ...EJ_2026_09_08, poradi: [] };
+    const stary2019 = { ...EJ_2026_09_01, datum: '2019-09-03', den: 'ut' as const, sazkovyTyden: { rok: 2019, tyden: 36 } };
+    expect((await stav.importuj(JSON.stringify({
+      verzeFormatu: VERZE_FORMATU, vygenerovano: '2026-09-09T06:00:00.000Z', zdroj: 'https://www.allwyn.cz/system/vyherka',
+      obdobi: null, sazbyExtra6: [], tahy: [starsi, stary2019],
+    }))).uspech).toBe(true);
+    expect(stav.tahy().find(t => t.datum === '2026-09-08')).toEqual(starsi);
+    expect(await uloziste.nactiHashe()).toEqual(new Map());
+
+    // Aktualizace se stejným manifestem ročník stáhne znovu, ruční historie zůstane.
+    await stav.stahniVysledky();
+    expect(stazeniBaliku).toBe(2);
+    const poRestartu = await novyStav();
+    expect(poRestartu.tahy().find(t => t.datum === '2026-09-08')).toEqual(EJ_2026_09_08);
+    expect(poRestartu.tahy().some(t => t.datum === '2019-09-03')).toBe(true);
+    expect(poRestartu.chybejici()).toEqual([dira]);
+  });
+});
+
+describe('Stav a sazby', () => {
+  // Obě sazby Extra 6 opsané z test/fixtures/vysledky-2026-35-az-37.json (zdroj zkrácený).
+  const stara = {
+    platnostOd: '2014-10-10', sazkaKc: 40, zdroj: 'fixtura',
+    nasobky: { sestecisli: 50000, peticisli: 5000, ctyrcisli: 500, trojcisli: 50, dvojcisli: 5, 'koncove-cislo': 3, 'sousedni-cislo': null },
+  };
+  const nova = {
+    platnostOd: '2024-03-29', sazkaKc: 40, zdroj: 'fixtura',
+    nasobky: { sestecisli: 25000, peticisli: 2500, ctyrcisli: 250, trojcisli: 25, dvojcisli: 2.5, 'koncove-cislo': 1.5, 'sousedni-cislo': 1.5 },
+  };
+  const BALIK = {
+    verzeFormatu: VERZE_FORMATU, vygenerovano: '2026-09-09T06:00:00.000Z', zdroj: 'https://www.allwyn.cz/system/vyherka',
+    obdobi: null, sazbyExtra6: [stara, nova], tahy: [EJ_2026_09_08],
+  };
+
+  it('ruční soubor sazby doplní, nic neubere, a po restartu platí totéž co v paměti', async () => {
+    const uloziste = new UlozisteVPameti();
+    TestBed.configureTestingModule({ providers: [{ provide: ULOZISTE, useValue: uloziste }] });
+    const stav = TestBed.inject(Stav);
+    await stav.nacti();
+    await stav.importuj(JSON.stringify(BALIK));
+    expect(stav.sazby()).toEqual([stara, nova]);
+    // Starší soubor zná jen první sazbu — pozdější nesmí zmizet.
+    await stav.importuj(JSON.stringify({ ...BALIK, sazbyExtra6: [stara] }));
+    expect(stav.sazby()).toEqual([stara, nova]);
+    expect(await uloziste.nactiSazby()).toEqual([stara, nova]);
   });
 });

@@ -4,6 +4,11 @@ import { nactiVysledky, shrnutiImportu, type UspesnyImport } from '../src/app/da
 import { EJ_2026_09_01, EJ_2026_09_08 } from '../knihovny/jadro/test/fixtures/eurojackpot.js';
 import { SP_2026_09_02 } from '../knihovny/jadro/test/fixtures/sportka.js';
 import { EM_2026_09_08 } from '../knihovny/jadro/test/fixtures/euromiliony.js';
+import { readFileSync } from 'node:fs';
+
+/** Skutečný balík od backendu: sazby i tahy se v testech kontroly opisují z něj. */
+const BALIK = JSON.parse(readFileSync(new URL('fixtures/vysledky-2026-35-az-37.json', import.meta.url), 'utf8'));
+const BALIK_38_40 = readFileSync(new URL('fixtures/vysledky-2026-38-az-40.json', import.meta.url), 'utf8');
 
 function soubor(zmeny: Record<string, unknown> = {}): string {
   return JSON.stringify({
@@ -35,7 +40,7 @@ describe('nactiVysledky — platný soubor', () => {
   });
 
   it('přečte Euromiliony i sazby Eurošance', () => {
-    const sazba = { platnostOd: '2025-09-05', sazkaKc: 30, vyhryKc: {}, zdroj: 'test' };
+    const sazba = BALIK.sazbyEurosance[0];
     const v = nactiVysledky(soubor({ tahy: [EM_2026_09_08], sazbyEurosance: [sazba] }));
     expect(v.stav).toBe('ok');
     if (v.stav !== 'ok') return;
@@ -154,5 +159,66 @@ describe('shrnutiImportu', () => {
     expect(shrnuti).toContain('1. 9. 2026');
     expect(shrnuti).toContain('eurojackpot: 2');
     expect(shrnuti).toContain('sportka: 1');
+  });
+});
+
+describe('nactiVysledky — úplná kontrola před zápisem (review 1.2.1, bod 8)', () => {
+  const tahy = (zmena: (t: Record<string, unknown>) => void, zaklad: unknown = SP_2026_09_02) => {
+    const tah = structuredClone(zaklad) as Record<string, unknown>;
+    zmena(tah);
+    return soubor({ tahy: [EJ_2026_09_01, tah] });
+  };
+  const duvod = (text: string) => {
+    const v = nactiVysledky(text);
+    return v.stav === 'chyba' ? v.duvod : 'ok';
+  };
+
+  it('oba skutečné balíky od backendu projdou celé', () => {
+    expect(nactiVysledky(JSON.stringify(BALIK)).stav).toBe('ok');
+    expect(nactiVysledky(BALIK_38_40).stav).toBe('ok');
+  });
+
+  it('Sportka s null místo tahů neprojde a hláška ukáže záznam', () => {
+    expect(duvod(tahy((t) => { t['tahy'] = [null, null]; }))).toBe('Tah č. 2 (sportka 2026-09-02): 1. tah není objekt.');
+  });
+
+  it('čísla mimo rozsah, ve špatném počtu nebo dvakrát neprojdou', () => {
+    expect(duvod(tahy((t) => { (t['cisla'] as number[])[0] = 51; }, EJ_2026_09_08))).toMatch(/„cisla“ obsahuje 51 mimo rozsah 1–50/);
+    expect(duvod(tahy((t) => { t['eurocisla'] = [4]; }, EJ_2026_09_08))).toMatch(/„eurocisla“ má 1 čísel místo 2/);
+    expect(duvod(tahy((t) => { (t['cisla'] as number[])[1] = (t['cisla'] as number[])[0]!; }, EM_2026_09_08))).toMatch(/dvakrát/);
+    expect(duvod(tahy((t) => { t['druheOsudi'] = 6; }, EM_2026_09_08))).toMatch(/„druheOsudi“/);
+    expect(duvod(tahy((t) => { ((t['tahy'] as Record<string, unknown>[])[1]!)['dodatkove'] = 0; }))).toMatch(/2\. tah nemá platné dodatkové/);
+  });
+
+  it('neexistující datum a den, který s datem nesedí, neprojdou', () => {
+    expect(duvod(tahy((t) => { t['datum'] = '2026-02-31'; }))).toMatch(/nemá platné datum/);
+    expect(duvod(tahy((t) => { t['den'] = 'ct'; }))).toMatch(/den „ct“ nesedí s datem/);
+  });
+
+  it('vadná tabulka výher nebo Šance neprojde, prázdná ano', () => {
+    expect(duvod(tahy((t) => { ((t['tahy'] as Record<string, unknown>[])[0]!)['poradi'] = [{ klic: 'I' }]; }))).toMatch(/tabulka výher „poradi“ řádek 1 nemá popis/);
+    expect(duvod(tahy((t) => { (t['sance'] as Record<string, unknown>)['cislice'] = '12345'; }))).toMatch(/Šance nemá šest číslic/);
+    expect(duvod(tahy((t) => { t['sance'] = null; }))).toBe('ok');
+    expect(duvod(tahy((t) => { t['poradi'] = []; }, EJ_2026_09_08))).toBe('ok');
+  });
+
+  it('tentýž tah dvakrát neprojde', () => {
+    expect(duvod(soubor({ tahy: [EJ_2026_09_01, EJ_2026_09_01] }))).toMatch(/je v souboru podruhé/);
+  });
+
+  it('vadné sazby neprojdou, i když tahy jsou v pořádku', () => {
+    const extra6 = structuredClone(BALIK.sazbyExtra6[0]);
+    extra6.nasobky.peticisli = 'hodně';
+    expect(duvod(soubor({ sazbyExtra6: [extra6] }))).toMatch(/Sazba č. 1 v „sazbyExtra6“ nemá platnou hodnotu pro „peticisli“/);
+    const eurosance = structuredClone(BALIK.sazbyEurosance[0]);
+    delete eurosance.vyhryKc.dvojcisli;
+    expect(duvod(soubor({ sazbyEurosance: [eurosance] }))).toMatch(/„sazbyEurosance“ nemá platnou hodnotu pro „dvojcisli“/);
+    expect(duvod(soubor({ sazbyExtra6: 'žádné' }))).toMatch(/není seznam/);
+  });
+
+  it('validní a vadný záznam v jednom souboru shodí celý soubor', () => {
+    const vadny = structuredClone(EJ_2026_09_08) as unknown as Record<string, unknown>;
+    vadny['extra6'] = 912799;
+    expect(duvod(soubor({ tahy: [EJ_2026_09_01, vadny] }))).toBe('Tah č. 2 (eurojackpot 2026-09-08): pole „extra6“ nemá šest číslic.');
   });
 });

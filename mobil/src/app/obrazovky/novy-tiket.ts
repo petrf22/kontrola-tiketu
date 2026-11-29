@@ -687,7 +687,7 @@ export class NovyTiket {
   // jinak by se tiket potichu vyhodnotil proti dnešnímu tahu místo toho na papíře.
   protected readonly prvni = signal(
     this.rozpoznane === null
-      ? new Date().toISOString().slice(0, 10)
+      ? dnesniDatum()
       : (this.rozpoznane.hlavicka.datum ?? ''),
   );
   protected readonly chybiDatum = computed(() => this.rozpoznane !== null && this.prvni() === '');

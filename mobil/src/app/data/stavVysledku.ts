@@ -7,8 +7,8 @@
  * výsledky k němu chybí.
  */
 
-import { DNY_LOSOVANI, type ChybejiciTah, type Den, type Hra, type Tah } from '@kontrola-tiketu/jadro';
-import { dnesniDatum, formatujDatum, HRY, nazevHry } from './format.js';
+import { denVTydnu, DNY_LOSOVANI, type ChybejiciTah, type Den, type Hra, type Tah } from '@kontrola-tiketu/jadro';
+import { formatujDatum, HRY, nazevHry, vPraze } from './format.js';
 
 /**
  * Od kdy se dnešní losování počítá jako proběhlé. Euromiliony losují od 19 hodin (herní plán,
@@ -19,8 +19,6 @@ export const LOSUJE_SE_OD_HODIN = 19;
 
 /** Starší chybějící losování se nevypisují; na výpadek stačí upozornit tím nejstarším z týdne. */
 const DNU_ZPETNE = 7;
-
-const DNY: readonly Den[] = ['ne', 'po', 'ut', 'st', 'ct', 'pa', 'so'];
 
 export interface StavVysledkuHry {
   readonly hra: Hra;
@@ -50,12 +48,15 @@ export function stavVysledku(
     if (drive === undefined || tah.datum > drive) posledni.set(tah.hra, tah.datum);
   }
 
-  // Poledne: přechod na letní čas posune půlnoc, poledne ne.
+  // Losuje se podle pražského času, ať je telefon v kterékoli zóně. Dny se odpočítávají
+  // v kalendáři (UTC), takže je neposune ani přechod na letní čas.
+  const praha = vPraze(ted);
+  const [rok, mesic, den] = praha.datum.split('-').map(Number) as [number, number, number];
   const dny: { datum: string; den: Den }[] = [];
   for (let zpet = DNU_ZPETNE; zpet >= 0; zpet--) {
-    const den = new Date(ted.getFullYear(), ted.getMonth(), ted.getDate() - zpet, 12);
-    if (zpet === 0 && ted.getHours() < LOSUJE_SE_OD_HODIN) continue;
-    dny.push({ datum: dnesniDatum(den), den: DNY[den.getDay()]! });
+    if (zpet === 0 && praha.hodina < LOSUJE_SE_OD_HODIN) continue;
+    const datum = new Date(Date.UTC(rok, mesic - 1, den - zpet)).toISOString().slice(0, 10);
+    dny.push({ datum, den: denVTydnu(datum) });
   }
 
   return HRY.flatMap((hra) => {

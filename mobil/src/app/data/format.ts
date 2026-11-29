@@ -7,10 +7,25 @@
 
 import type { Hra, Problem, RozpisCeny } from '@kontrola-tiketu/jadro';
 
+/**
+ * Kalendářní datum bez času (`RRRR-MM-DD`) se formátuje v UTC, protože tak se i čte. Místní
+ * zóna by ho v New Yorku posunula na předchozí den (review 1.2.1, bod 17).
+ */
 const DATUM = new Intl.DateTimeFormat('cs-CZ', {
   day: 'numeric',
   month: 'numeric',
   year: 'numeric',
+  timeZone: 'UTC',
+});
+
+/** Losuje se podle pražského času, ať je telefon kdekoli. */
+const PRAHA = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Europe/Prague',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  hourCycle: 'h23',
 });
 
 const DATUM_CAS = new Intl.DateTimeFormat('cs-CZ', {
@@ -26,9 +41,12 @@ const DNY: Readonly<Record<string, string>> = {
   pa: 'pátek', so: 'sobota', ne: 'neděle',
 };
 
-/** `2026-09-08` → `8. 9. 2026`. Nesrozumitelný vstup vrací beze změny. */
+/** `2026-09-08` → `8. 9. 2026`, v každé časové zóně stejně. Nesrozumitelný vstup vrací beze změny. */
 export function formatujDatum(iso: string): string {
-  const datum = new Date(iso);
+  const shoda = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
+  const datum = shoda === null
+    ? new Date(iso)
+    : new Date(Date.UTC(Number(shoda[1]), Number(shoda[2]) - 1, Number(shoda[3])));
   return Number.isNaN(datum.getTime()) ? iso : DATUM.format(datum);
 }
 
@@ -38,10 +56,18 @@ export function formatujDatumCas(iso: string): string {
   return Number.isNaN(datum.getTime()) ? iso : DATUM_CAS.format(datum);
 }
 
-/** Dnešní datum v ISO tvaru podle místního času — `toISOString` je v UTC a kolem půlnoci by ukázal včerejšek. */
+/** Datum a hodina okamžiku v Praze. */
+export function vPraze(ted: Date): { readonly datum: string; readonly hodina: number } {
+  const casti = Object.fromEntries(PRAHA.formatToParts(ted).map((c) => [c.type, c.value]));
+  return { datum: `${casti['year']}-${casti['month']}-${casti['day']}`, hodina: Number(casti['hour']) };
+}
+
+/**
+ * Dnešní datum v ISO tvaru podle pražského času. Slosování jsou česká, takže „dnes“ je dnes
+ * v Praze — ani `toISOString` (UTC, kolem půlnoci včerejšek), ani zóna telefonu na cestách.
+ */
 export function dnesniDatum(ted = new Date()): string {
-  const dvojmistne = (n: number) => String(n).padStart(2, '0');
-  return `${ted.getFullYear()}-${dvojmistne(ted.getMonth() + 1)}-${dvojmistne(ted.getDate())}`;
+  return vPraze(ted).datum;
 }
 
 const KORUNY = new Intl.NumberFormat('cs-CZ', { maximumFractionDigits: 2 });

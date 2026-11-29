@@ -9,9 +9,9 @@ const tahy = (...klice: string[]): Pick<Tah, 'hra' | 'datum'>[] =>
   });
 
 // 13. 10. 2026 je úterý: losuje se Eurojackpot i Euromiliony.
-const UTERY_VECER = new Date(2026, 9, 13, 21, 30);
-const UTERY_RANO = new Date(2026, 9, 13, 10, 0);
-const STREDA_RANO = new Date(2026, 9, 14, 8, 0);
+const UTERY_VECER = new Date('2026-10-13T21:30:00+02:00');
+const UTERY_RANO = new Date('2026-10-13T10:00:00+02:00');
+const STREDA_RANO = new Date('2026-10-14T08:00:00+02:00');
 
 describe('stavVysledku', () => {
   it('v úterý večer pozná, že Euromiliony jsou a Eurojackpot ještě ne', () => {

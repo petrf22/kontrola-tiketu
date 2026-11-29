@@ -42,7 +42,7 @@ describe('Kontrola bez uložení', () => {
     stav.tahy.set([EJ_2026_09_04, EJ_2026_09_08]);
     navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(new Date(2026, 8, 20, 12));
+    vi.setSystemTime(new Date('2026-09-20T12:00:00+02:00'));
   });
   afterEach(() => vi.useRealTimers());
 

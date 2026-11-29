@@ -76,6 +76,28 @@ describe('Duplicitní tikety a cena', () => {
     expect(stav.tikety()[0]).toMatchObject({ nazev: 'práce', slosovani: { pocet: 2 } });
   });
 
+  it('dva ruční tikety se stejnými hlavními a jinými euročísly se oba uloží (review 1.2.1, bod 1)', async () => {
+    // Tah 8. 9. 2026: 47 14 27 34 36 + 4 3. Euročísla 4 11 dají 4+1 (5 780 Kč), 1 2 dají 4+0 (2 279 Kč).
+    for (const euro of ['4 11', '1 2']) {
+      const f = TestBed.createComponent(NovyTiket);
+      await f.whenStable();
+      vypln(f, '[data-cesta="slosovani.prvni"]', '2026-09-08');
+      vypln(f, '.sloupec input:not(.euro)', '8 14 27 34 47');
+      vypln(f, '.sloupec .euro', euro);
+      await f.whenStable();
+      expect(text(f)).not.toContain('Tento tiket už je uložený.');
+      await klikni(f, 'Zkontrolovat tiket');
+      f.destroy();
+    }
+    const tikety = stav.tikety();
+    expect(tikety).toHaveLength(2);
+    expect(new Set(tikety.map(t => t.id)).size).toBe(2);
+    const vysledky = tikety.map(t => stav.vysledky().get(t.id)!);
+    expect(vysledky.map(v => v.celkemKc).sort((a, b) => a - b)).toEqual([2279, 5780]);
+    expect(vysledky.reduce((s, v) => s + v.celkemKc, 0)).toBe(8059);
+    expect(vysledky.reduce((s, v) => s + (v.vsazenoKc ?? 0), 0)).toBe(120);
+  });
+
   it('jiné slosování duplicitou není', async () => {
     await stav.ulozTiket(prvniSken);
     const f = await formular('2026-09-08', 1);

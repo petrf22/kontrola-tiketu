@@ -15,7 +15,7 @@ import {
   type Sloupec,
   type Tiket,
 } from '@kontrola-tiketu/jadro';
-import { prectiCisla, vsazeneDny } from '@kontrola-tiketu/ocr';
+import { prectiCisla, vsazeneDny, type VysledekCteni } from '@kontrola-tiketu/ocr';
 import {
   cenaZaSlosovaniZPapiru,
   konecPodlePapiru,
@@ -46,7 +46,35 @@ import { popisTerminu } from '../data/zobrazeniTiketu.js';
 import { NazevTiketu } from './nazev-tiketu.js';
 import { Dialogy } from './dialog.js';
 
+/**
+ * Řádky formuláře z fotky. Když vytištěné pořadí ukazuje mezeru (sloupce 1 a 3), dostane
+ * chybějící sloupec prázdný řádek na svém místě, takže číslo řádku odpovídá papíru a tiket
+ * nejde uložit, dokud uživatel sloupec nedoplní nebo neodebere (review 1.2.1, bod 16).
+ */
+function radkyZFotky(cteni: VysledekCteni | null): Radek[] {
+  if (cteni === null || cteni.sloupce.length === 0) return [PRAZDNY_RADEK];
+  const zFotky = (s: VysledekCteni['sloupce'][number]): Radek => ({
+    cisla: s.cisla.join(' '),
+    druheOsudi: s.druheOsudi.join(' '),
+    // Čísla ze snímku se mají projít hned, proto jsou jejich chyby vidět od začátku.
+    dotceno: { cisla: true, druhe: true },
+  });
+  const { chybi, zdvojene } = cteni.poradiSloupcu ?? { chybi: [], zdvojene: [] };
+  const vsechnaPoradi = cteni.sloupce.every((s) => s.poradi !== null);
+  if (chybi.length === 0 || zdvojene.length > 0 || !vsechnaPoradi) return cteni.sloupce.map(zFotky);
+  const podlePoradi = new Map(cteni.sloupce.map((s) => [s.poradi!, s]));
+  const nejvyssi = Math.max(...podlePoradi.keys());
+  return Array.from({ length: nejvyssi }, (_, i) => {
+    const sloupec = podlePoradi.get(i + 1);
+    return sloupec === undefined
+      ? { cisla: '', druheOsudi: '', dotceno: { cisla: true, druhe: true }, chybiNaFotce: true }
+      : zFotky(sloupec);
+  });
+}
+
 interface Radek {
+  /** Sloupec, který na papíře je, ale fotka ho nepřečetla — vytištěné pořadí má mezeru. */
+  chybiNaFotce?: boolean;
   cisla: string;
   /** Euročísla (Eurojackpot) nebo číslo z druhého osudí (Euromiliony). */
   druheOsudi: string;
@@ -248,6 +276,12 @@ function stejneDny(a: readonly Den[] | null, b: readonly Den[] | null): boolean 
       }
 
       <h2>Sloupce</h2>
+      @if (zdvojenePoradi.length > 0) {
+        <p class="varovani zdvojene-poradi" role="alert">
+          Pořadí {{ zdvojenePoradi.join(', ') }} je na fotce dvakrát. Porovnej sloupce s papírem
+          a ten navíc odeber.
+        </p>
+      }
       @for (radek of radky(); track $index) {
         <div class="sloupec" [class.bez-druheho]="hra() === 'sportka'">
           <span class="poradi">{{ $index + 1 }}.</span>
@@ -262,6 +296,9 @@ function stejneDny(a: readonly Den[] | null, b: readonly Den[] | null): boolean 
               [attr.aria-invalid]="chybyPole('sloupce[' + $index + '].' + (hra() === 'eurojackpot' ? 'eurocisla' : 'druheOsudi')).length > 0" [attr.aria-describedby]="'chyby-sloupce-' + $index" [attr.aria-label]="napoveda().druheOsudiNazev" [placeholder]="druhe"
               (input)="zmenDruheOsudi($index, $any($event.target).value)"
               (blur)="dotkni($index, 'druhe')" />
+          }
+          @if (radek.chybiNaFotce && radek.cisla.trim() === '') {
+            <p class="chyba-pole chybi-na-fotce">Sloupec {{ $index + 1 }} na fotce chybí — doplň ho z papíru, nebo ho odeber.</p>
           }
           <div class="chyby-sloupce" [id]="'chyby-sloupce-' + $index">@for (chyba of chybyPole('sloupce[' + $index + ']'); track $index) { <p class="chyba-pole">{{ chyba }}</p> }</div>
           @if (radky().length > 1) {
@@ -703,16 +740,12 @@ export class NovyTiket {
       : String(this.rozpoznane.cenaKc);
   /** Co je v poli ceny napsané. `null` = uživatel nic nezadal, pole se plní z ceníku. */
   protected readonly cena = signal<string | null>(this.cenaZeSnimku);
-  protected readonly radky = signal<Radek[]>(
-    this.rozpoznane === null || this.rozpoznane.sloupce.length === 0
-      ? [PRAZDNY_RADEK]
-      : // Čísla ze snímku se mají projít hned, proto jsou jejich chyby vidět od začátku.
-        this.rozpoznane.sloupce.map((s) => ({
-          cisla: s.cisla.join(' '),
-          druheOsudi: s.druheOsudi.join(' '),
-          dotceno: { cisla: true, druhe: true },
-        })),
-  );
+  protected readonly radky = signal<Radek[]>(radkyZFotky(this.rozpoznane));
+  /**
+   * Vytištěné pořadí, které se na fotce přečetlo dvakrát. Formulář ho nedomýšlí, jen ho ukáže
+   * — uživatel podle papíru jeden z řádků opraví nebo odebere.
+   */
+  protected readonly zdvojenePoradi = this.rozpoznane?.poradiSloupcu?.zdvojene ?? [];
 
   /** Řádky z fotky, které se nepoužily, a sloupce s problémem nebo opravou. */
   protected readonly diagnostika: readonly string[] =

@@ -14,19 +14,26 @@ export interface VysledekSance {
   /** Vylosovaný podřetězec, kterým bylo pořadí získáno. U sousedního čísla `null`. */
   readonly vzor: string | null;
   /**
-   * Částka z tabulky tohoto losování. `null` znamená buď nevýherní kód, nebo — pokud je
-   * `poradi` vyplněné — že losování dané pořadí nemá. To je legitimní u starších tahů,
-   * kde sedmé pořadí ještě neexistovalo.
+   * Částka z tabulky tohoto losování. `null` znamená nevýherní kód, nebo — pokud je
+   * `poradi` vyplněné — že tabulka výher ještě není (prázdná, listina se zpracovává).
    */
   readonly vyseVyhryKc: number | null;
 }
 
+/**
+ * Pořadí, které úplná tabulka losování neuvádí, tehdy neexistovalo a nevyhrává: v roce 2015
+ * měla Šance jen šest pořadí, sedmé (sousední koncové číslo) přibylo později. Jen prázdná
+ * tabulka znamená, že částka zatím chybí (review 1.2.1, bod 3).
+ */
 export function vyhodnotSance(kod: string, losovani: LosovaniSance): VysledekSance {
   const poradi = urciPoradiKoncoveCislice(kod, losovani.cislice);
   if (poradi === null) {
     return { poradi: null, vzor: null, vyseVyhryKc: null };
   }
   const radek = losovani.poradi.find((p) => p.klic === poradi);
+  if (radek === undefined && losovani.poradi.length > 0) {
+    return { poradi: null, vzor: null, vyseVyhryKc: null };
+  }
   return {
     poradi,
     vzor: radek?.vzor ?? null,

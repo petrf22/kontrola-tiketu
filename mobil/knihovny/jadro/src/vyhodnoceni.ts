@@ -63,8 +63,16 @@ export interface VysledekSlosovani {
   readonly vyhry: readonly Vyhra[];
   /** Součet výher, u kterých je částka známá. */
   readonly celkemKc: number;
-  /** Kolik výher má neznámou částku. Dokud je nenulové, součet je neúplný. */
+  /**
+   * Kolik výher má neznámou částku, včetně vsazené doplňkové hry, která na výsledek teprve
+   * čeká (`cekaNaDoplnkovouHru`). Dokud je nenulové, součet je neúplný.
+   */
   readonly nejistychVyher: number;
+  /**
+   * Tiket vsadil doplňkovou hru, ale její výsledek v tahu ještě není — u Sportky chybějící
+   * Šance. Nevyhrála ani neprohrála; může přinést výhru i Bonus.
+   */
+  readonly cekaNaDoplnkovouHru: boolean;
 }
 
 export interface VysledekTiketu {
@@ -247,6 +255,9 @@ function vyhodnotSportka(tiket: Tiket, tah: TahSportka): VysledekSlosovani {
     tiket.kodDoplnkoveHry !== null && tah.sance !== null
       ? vyhodnotSance(tiket.kodDoplnkoveHry, tah.sance)
       : null;
+  // Vsazená Šance bez výsledku není prohra: listina ji ještě nemá (backend takový tah
+  // považuje za neúplný, `Uplnost.php`). Prázdná tabulka s výherním kódem dá výhru s výhradou.
+  const cekaNaSanci = tiket.kodDoplnkoveHry !== null && tah.sance === null;
 
   if (vysledekSance?.poradi != null) {
     vyhry.push({
@@ -281,20 +292,23 @@ function vyhodnotSportka(tiket: Tiket, tah: TahSportka): VysledekSlosovani {
     }
   }
 
-  return sestav(tah.datum, sloupce, vyhry);
+  return sestav(tah.datum, sloupce, vyhry, cekaNaSanci);
 }
 
 function sestav(
   datum: Datum,
   sloupce: readonly VysledekSloupceTiketu[],
   vyhry: readonly Vyhra[],
+  cekaNaDoplnkovouHru = false,
 ): VysledekSlosovani {
   return {
     datum,
     sloupce,
     vyhry,
     celkemKc: vyhry.reduce((s, v) => s + (v.castkaKc ?? 0), 0),
-    nejistychVyher: vyhry.filter((v) => v.castkaKc === null || v.vyhrada !== null).length,
+    nejistychVyher:
+      vyhry.filter((v) => v.castkaKc === null || v.vyhrada !== null).length + (cekaNaDoplnkovouHru ? 1 : 0),
+    cekaNaDoplnkovouHru,
   };
 }
 

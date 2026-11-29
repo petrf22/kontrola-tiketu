@@ -9,6 +9,7 @@ import {
   type SazbyExtra6,
   type Sloupec,
   type Tah,
+  type TahSportka,
   type Tiket,
 } from '../src/index.js';
 import { EJ_2026_09_01, EJ_2026_09_04, EJ_2026_09_08 } from './fixtures/eurojackpot.js';
@@ -159,6 +160,33 @@ describe('vyberSlosovani — jen slosování, na která papír platí (review 1.
     const t = tiketEJ({ slosovani: { prvni: '2026-09-01', pocet: 3, dny: null } });
     expect(vyberSlosovani(t, [...TAHY_EJ, mimoradny]).pouzite.map((x) => x.datum))
       .toEqual(['2026-09-01', '2026-09-02', '2026-09-04']);
+  });
+});
+
+describe('Sportka bez výsledku Šance (review 1.2.1, bod 3)', () => {
+  // Sloupec 1–6 v tazích 6. 9. 2026 nevyhrává (35 28 15 13 37 11 / 3 43 4 19 21 44).
+  const bezSance: TahSportka = { ...SP_2026_09_06, sance: null };
+  const sloupce: readonly Sloupec[] = [{ hra: 'sportka', cisla: [1, 2, 3, 4, 5, 6] }];
+  const slosovani = { prvni: '2026-09-06', pocet: 1, dny: null } as const;
+
+  it('vsazená Šance bez výsledku čeká, není jistá nula', () => {
+    const v = vyhodnotTiket(tiketSP({ sloupce, slosovani, kodDoplnkoveHry: '123456' }), [bezSance]);
+    expect(v.celkemKc).toBe(0);
+    expect(v.slosovani[0]).toMatchObject({ cekaNaDoplnkovouHru: true, nejistychVyher: 1 });
+    expect(v.soucetJisty).toBe(false);
+  });
+
+  it('tiket bez Šance se uzavře podle hlavních tahů', () => {
+    const v = vyhodnotTiket(tiketSP({ sloupce, slosovani, kodDoplnkoveHry: null }), [bezSance]);
+    expect(v.slosovani[0]).toMatchObject({ cekaNaDoplnkovouHru: false, nejistychVyher: 0 });
+    expect(v.soucetJisty).toBe(true);
+  });
+
+  it('po doplnění Šance se vyhodnotí s jistou částkou', () => {
+    // Kód 111110: koncové 0 vedle vylosované 1 (229511) — sedmé pořadí, 30 Kč podle listiny.
+    const v = vyhodnotTiket(tiketSP({ sloupce, slosovani, kodDoplnkoveHry: '111110' }), [SP_2026_09_06]);
+    expect(v.celkemKc).toBe(30);
+    expect(v.soucetJisty).toBe(true);
   });
 });
 

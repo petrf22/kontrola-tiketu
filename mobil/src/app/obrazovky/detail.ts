@@ -418,10 +418,15 @@ type Uprava = 'zadna' | 'ukonceni' | 'rozsah' | 'cena' | 'nazev';
               @if (d.sousedni) {
                 <span class="tazene">koncové číslo o jednu vedle</span>
               }
+              @if (slosovani.cekaNaDoplnkovouHru) {
+                <span class="tazene">čeká na výsledek {{ d.nazev }}</span>
+              }
             </div>
           }
 
-          @if (slosovani.vyhry.length === 0) {
+          @if (slosovani.vyhry.length === 0 && slosovani.cekaNaDoplnkovouHru) {
+            <p class="bez-vyhry">Zatím bez výhry, výsledek {{ doplnkovaKZobrazeni(slosovani)?.nazev }} ještě není.</p>
+          } @else if (slosovani.vyhry.length === 0) {
             <p class="bez-vyhry">Bez výhry.</p>
           } @else {
             <ul class="vyhry">

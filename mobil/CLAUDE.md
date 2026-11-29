@@ -68,8 +68,10 @@ Verze 0.2.0 z Google Play, 14. 9. 2026: stažení výsledků přes allowlist, fo
 `datatransport`, dva tikety Eurojackpotu. Rozpoznávání potřebovalo víc fotek a nepřečetlo datum
 ani slepená euročísla — viz `docs/ocr-a-carovy-kod.md`, „Ostré použití z Play“.
 
-Na telefonu běží **release build s R8** — ladicí přeposílá konzoli do logcatu a plugin čtečky
-tam loguje celý obsah kódu včetně čísla klubové karty. Na ostrý provoz používej release.
+Na telefonu běží **release build s R8**. Ladicí build do 1.2.2 vypisoval přes bridge Capacitoru
+do logcatu argumenty i výsledky volání pluginů — heslo databáze, obsah tiketu i bajty kódu
+s číslem klubové karty. Od 29. 11. 2026 to vypíná `loggingBehavior: 'none'` v
+`capacitor.config.ts` (hlídá `test/soukromi.test.ts`); na zařízení to ověřené zatím není.
 
 Snímání je sjednocené: **jedna fotka dá čísla, `Extra 6` i sériové číslo z kódu**
 (`readBarcodesFromImage` vrací tentýž typ `Barcode` včetně `bytes`). Obrazovka „Jen kód“

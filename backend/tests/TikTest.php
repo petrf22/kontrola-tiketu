@@ -9,13 +9,16 @@ use KontrolaTiketu\Databaze;
 use KontrolaTiketu\Json;
 use KontrolaTiketu\Konfigurace;
 use KontrolaTiketu\Model;
+use KontrolaTiketu\Preparsovani;
 use KontrolaTiketu\Publikace;
+use KontrolaTiketu\Sit\Klient;
 use KontrolaTiketu\Sit\Odpoved;
 use KontrolaTiketu\Sit\ZakazanoRobots;
 use KontrolaTiketu\Test\Sit\FalesnaSit;
 use KontrolaTiketu\Test\Sit\RobotsTest;
 use KontrolaTiketu\Tik;
 use KontrolaTiketu\Zdroj\AllwynVyherka;
+use KontrolaTiketu\Zdroj\ChybaParsovani;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -160,6 +163,67 @@ final class TikTest extends TestCase
         $bezTabulky = (string) preg_replace('/<!-- vyhry -->[\s\S]*?<\/table>/', '<!-- vyhry --> Probíhá zpracování výsledků. </table>', Fixtury::listina('eurojackpot-2026-37'), 1);
         self::assertSame([], $this->db->ulozTahy(AllwynVyherka::parsujListinu($bezTabulky), self::cas('2026-09-09 10:05')));
         self::assertTrue($this->db->uplnostOd('2026-09-08')['eurojackpot|2026-09-08'] ?? false);
+    }
+
+    /** Zpracuje jednu odpověď listiny týdne tak, jak by ji zpracoval cron. */
+    private function zpracujOdpoved(string $hra, int $tyden, string $html, string $cas): void
+    {
+        $this->odpovez($hra, $tyden, $html);
+        $klient = new Klient($this->sit, 0);
+        $klient->pouzijRobots(RobotsTest::ALLWYN);
+        $zpracuj = new \ReflectionMethod(Tik::class, 'zpracuj');
+        try {
+            $zpracuj->invoke($this->tik(), $klient, ['hra' => $hra, 'rok' => 2026, 'tyden' => $tyden, 'duvod' => 'test'], self::cas($cas));
+        } catch (ChybaParsovani) {
+            // nečitelná odpověď: cron ji ohlásí a jde dál
+        }
+    }
+
+    public function testChudsiNeboNecitelnaOdpovedNeprepiseArchivAObnovaZnaUplneVysledky(): void
+    {
+        // Review 1.2.1, bod 13: po úplné listině přijde revize bez tabulky a pak nečitelná.
+        $souradnice = ['hra' => 'eurojackpot', 'rok' => 2026, 'tyden' => 37];
+        $uplna = Fixtury::listina('eurojackpot-2026-37');
+        $this->zpracujOdpoved('eurojackpot', 37, $uplna, '2026-09-08 22:05');
+        $bezTabulky = (string) preg_replace('/<!-- vyhry -->[\s\S]*?<\/table>/', '<!-- vyhry --> Probíhá zpracování výsledků. </table>', $uplna, 1);
+        $this->zpracujOdpoved('eurojackpot', 37, $bezTabulky, '2026-09-09 10:05');
+        // Useknutá odpověď: losování v ní je, ale přečíst nejde.
+        $this->zpracujOdpoved('eurojackpot', 37, '<html><body><h2>Losování dne 8. 9. 2026</h2><table>', '2026-09-09 11:05');
+
+        self::assertSame($uplna, $this->archiv->nacti($souradnice));
+        $revize = glob("{$this->konfigurace->archiv}/eurojackpot-2026-37.*.html.gz") ?: [];
+        self::assertCount(2, $revize, 'chybné odpovědi jdou dohledat');
+        self::assertCount(1, array_filter($this->archiv->seznam(), static fn (array $z): bool => $z === $souradnice));
+
+        // Obnova do prázdné databáze postaví úplný tah z archivu.
+        $nova = Databaze::otevri($this->docasny() . '/nova.sqlite');
+        (new Tik($this->konfigurace, $nova, $this->archiv, $this->sit, 0))->obnov(self::cas('2026-09-09 12:00'));
+        self::assertTrue($nova->uplnostOd('2026-09-08')['eurojackpot|2026-09-08'] ?? false);
+    }
+
+    public function testUplnejsiOdpovedArchivNahradi(): void
+    {
+        $souradnice = ['hra' => 'eurojackpot', 'rok' => 2026, 'tyden' => 37];
+        $uplna = Fixtury::listina('eurojackpot-2026-37');
+        $bezTabulky = (string) preg_replace('/<!-- vyhry -->[\s\S]*?<\/table>/', '<!-- vyhry --> Probíhá zpracování výsledků. </table>', $uplna, 1);
+        $this->zpracujOdpoved('eurojackpot', 37, $bezTabulky, '2026-09-08 22:05');
+        $this->zpracujOdpoved('eurojackpot', 37, $uplna, '2026-09-08 23:05');
+        self::assertSame($uplna, $this->archiv->nacti($souradnice));
+        self::assertSame([], glob("{$this->konfigurace->archiv}/eurojackpot-2026-37.*.html.gz") ?: []);
+    }
+
+    public function testPoskozenyGzipVObnoveSeOhlasiADalsiTydnySeZpracuji(): void
+    {
+        file_put_contents($this->archiv->cesta(['hra' => 'sportka', 'rok' => 2026, 'tyden' => 35]), 'tohle není gzip');
+        $nova = Databaze::otevri($this->docasny() . '/nova.sqlite');
+        $vysledek = (new Tik($this->konfigurace, $nova, $this->archiv, $this->sit, 0))->obnov(self::cas('2026-09-09 12:00'));
+        self::assertCount(1, $vysledek['nepovedene']);
+        self::assertStringContainsString('sportka 2026-35', $vysledek['nepovedene'][0]);
+        self::assertGreaterThan(0, $vysledek['tahu']);
+
+        $davka = Preparsovani::zArchivu($this->archiv, Model::HRY, null, null);
+        self::assertCount(1, $davka['nepovedene']);
+        self::assertNotSame([], $davka['tahy']);
     }
 
     public function testPrazdnaListinaNeprepiseArchivovanouPlnou(): void

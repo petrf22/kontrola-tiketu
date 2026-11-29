@@ -188,6 +188,10 @@ Jeden dotaz vrací celý týden jedné hry. V běžném týdnu tak backend uděl
 dotazy na každé losování a dva v pondělí. **V den bez losování nevznikne žádný.**
 
 Úplný tah se nikdy nepřepíše neúplným a plná listina v archivu se nepřepíše prázdnou.
+Od 29. 11. 2026 ani nečitelnou nebo chudší (chybí v ní tah, z úplného tahu zmizela tabulka):
+taková odpověď se uloží vedle jako revize `<hra>-<rok>-<TT>.<čas UTC>.html.gz`, kterou `obnov`
+ani `preparsuj` nečtou, ale jde dohledat. Poškozený gzip jedné listiny `obnov` i `preparsuj`
+ohlásí a pokračují dalším týdnem.
 
 ### Časy zveřejnění zatím nejsou ověřené
 

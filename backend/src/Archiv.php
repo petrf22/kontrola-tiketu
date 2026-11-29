@@ -48,11 +48,30 @@ final class Archiv
             return null;
         }
         $data = file_get_contents($cesta);
-        $html = $data === false ? false : gzdecode($data);
+        // Poškozený gzip vrátí false; varování PHP by v cronu jen zašumělo, chyba jde výjimkou.
+        $html = $data === false ? false : @gzdecode($data);
         if ($html === false) {
-            throw new \RuntimeException("Listinu {$cesta} se nepodařilo přečíst.");
+            throw new ChybaArchivu("Listinu {$cesta} se nepodařilo přečíst.");
         }
         return $html;
+    }
+
+    /**
+     * Uloží odpověď, která archivovanou listinu nenahradila (nečitelná nebo chudší), vedle
+     * ní jako revizi `<hra>-<rok>-<TT>.<čas>.html.gz`. `seznam` ani `nacti` revize nevidí,
+     * obnova se tak dál staví z poslední dobré listiny.
+     *
+     * @param Souradnice $s
+     */
+    public function ulozRevizi(array $s, string $html, \DateTimeImmutable $ted): void
+    {
+        $data = gzencode($html, 9);
+        if ($data === false) {
+            throw new \RuntimeException('Listinu se nepodařilo zabalit.');
+        }
+        $cas = $ted->setTimezone(new \DateTimeZone('UTC'))->format('Ymd\\THis\\Z');
+        $jmeno = preg_replace('/\\.html\\.gz$/', ".{$cas}.html.gz", self::nazevSouboru($s));
+        Soubory::zapisAtomicky("{$this->koren}/{$jmeno}", $data);
     }
 
     /** @param Souradnice $s */

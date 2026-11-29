@@ -19,8 +19,9 @@ const cti = (relativni) => readFileSync(join(KOREN, relativni), 'utf8');
 const GENEROVANE = generuj();
 
 describe('generované soubory sedí se zdrojem', () => {
-  it('generuje se právě pět souborů', () => {
+  it('generuje se právě šest souborů', () => {
     assert.deepEqual([...GENEROVANE.keys()].sort(), [
+      'README.md',
       'backend/src/Verze.php',
       'mobil/android/app/build.gradle',
       'mobil/package-lock.json',

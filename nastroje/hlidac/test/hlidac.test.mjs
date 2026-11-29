@@ -33,7 +33,7 @@ function sestav(ted, { bez = [], neuplne = [], navic = [], balik = {}, kontrola 
       .filter((d) => !bez.includes(`${hra} ${d}`))
       .map((d) => tah(hra, d, !neuplne.includes(`${hra} ${d}`))),
   );
-  const text = JSON.stringify({ tahy: [...tahy, ...navic], ...balik });
+  const text = JSON.stringify({ verzeFormatu: 2, tahy: [...tahy, ...navic], ...balik });
   const posledni = (hra) => [...tahy, ...navic].filter((t) => t.hra === hra).map((t) => t.datum).sort().at(-1);
   const manifest = {
     verzeManifestu: 1,
@@ -156,15 +156,44 @@ describe('zkontroluj', () => {
   it('manifest bez nedávných balíků neprojde', () => {
     const { manifest, baliky } = sestav(SOBOTA_RANO);
     manifest.baliky = [];
-    assert.deepEqual(zkontroluj(manifest, baliky, SOBOTA_RANO), ['Manifest neuvádí žádný balík s tahy z posledních týdnů.']);
+    assert.deepEqual(zkontroluj(manifest, baliky, SOBOTA_RANO), [
+      'Manifest neuvádí žádný balík s tahy z posledních týdnů.',
+      'Manifest neuvádí balík 2026.json, ačkoli losování 2026-11-25 už je splatné.',
+    ]);
   });
 
   it('neplatné jméno balíku ohlásí a nestahuje ho', () => {
     const { manifest, baliky } = sestav(SOBOTA_RANO);
     manifest.baliky[1].soubor = 'https://jinde.example/2026.json';
     assert.deepEqual(zkontroluj(manifest, baliky, SOBOTA_RANO), [
+      // Letošní balík pod platným jménem tak v manifestu chybí.
+      'Manifest neuvádí balík 2026.json, ačkoli losování 2026-11-25 už je splatné.',
       'Manifest uvádí neplatné jméno balíku "https://jinde.example/2026.json" — aplikace ho odmítne.',
     ]);
+  });
+
+  it('balík ve formátu, který aplikace neumí, ohlásí', () => {
+    for (const verze of [1, 4, undefined]) {
+      const { manifest, baliky } = sestav(SOBOTA_RANO, { balik: { verzeFormatu: verze } });
+      assert.deepEqual(zkontroluj(manifest, baliky, SOBOTA_RANO), [
+        `2026.json: formát ${String(verze)} aplikace neumí (umí 2 a 3) — balík odmítne.`,
+      ]);
+    }
+    const { manifest, baliky } = sestav(SOBOTA_RANO, { balik: { verzeFormatu: 3 } });
+    assert.deepEqual(zkontroluj(manifest, baliky, SOBOTA_RANO), []);
+  });
+
+  it('balík bez seznamu tahů ohlásí', () => {
+    const { manifest, baliky } = sestav(SOBOTA_RANO, { balik: { tahy: 'žádné' } });
+    assert.deepEqual(zkontroluj(manifest, baliky, SOBOTA_RANO), ['2026.json: balík nemá seznam tahů — aplikace ho odmítne.']);
+  });
+
+  it('chybějící aktuální ročník ohlásí, i když loňský balík je v pořádku', () => {
+    // 3. 1. 2027 večer: páteční Eurojackpot 1. 1. 2027 je splatný, balík 2027.json chybí.
+    const ted = new Date('2027-01-03T23:30:00+01:00');
+    const { manifest, baliky } = sestav(ted);
+    manifest.baliky = manifest.baliky.filter((b) => b.soubor !== '2027.json');
+    assert.ok(zkontroluj(manifest, baliky, ted).some((p) => /^Manifest neuvádí balík 2027\.json, ačkoli losování 2027-01-0\d už je splatné\.$/.test(p)));
   });
 
   it('v lednu kontroluje i loňský balík, předloňský ne', () => {

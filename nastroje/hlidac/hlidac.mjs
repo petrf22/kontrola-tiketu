@@ -132,6 +132,13 @@ export function prectiManifest(text) {
   return { manifest };
 }
 
+/**
+ * Verze formátu balíku, které přijme aktuální aplikace (`NEJSTARSI_VERZE_FORMATU` až
+ * `VERZE_FORMATU` v `mobil/knihovny/jadro/src/model.ts`). Nástroje do aplikace nesahají,
+ * proto opsané; balík v jiné verzi aplikace odmítne a uživatel výsledky nedostane.
+ */
+export const FORMATY_APLIKACE = [2, 3];
+
 /** Balíky, které sahají do kontrolovaného období (posledních ~10 týdnů). */
 export function balikyKKontrole(manifest, ted) {
   const od = posunDatum(prazskyCas(ted).datum, -KONTROLA_DNU_ZPET);
@@ -171,6 +178,19 @@ export function zkontroluj(manifest, baliky, ted, bezLosovani = new Set()) {
   if (kKontrole.length === 0) {
     problemy.push('Manifest neuvádí žádný balík s tahy z posledních týdnů.');
   }
+  // Každý rok, ve kterém je splatné losování, musí mít svůj balík — 2. ledna jinak projde
+  // manifest jen s loňským (review 1.2.1, bod 12).
+  const soubory = new Set(manifest.baliky.map((b) => b.soubor));
+  const rokySplatnych = new Map();
+  for (const hra of Object.keys(DNY_LOSOVANI)) {
+    for (const datum of splatnaLosovani(hra, ted, bezLosovani)) {
+      const rok = datum.slice(0, 4);
+      if (!rokySplatnych.has(rok) || datum > rokySplatnych.get(rok)) rokySplatnych.set(rok, datum);
+    }
+  }
+  for (const [rok, datum] of [...rokySplatnych].sort()) {
+    if (!soubory.has(`${rok}.json`)) problemy.push(`Manifest neuvádí balík ${rok}.json, ačkoli losování ${datum} už je splatné.`);
+  }
   const tahy = new Map();
   let balikyVPoradku = true;
   for (const polozka of kKontrole) {
@@ -199,7 +219,17 @@ export function zkontroluj(manifest, baliky, ted, bezLosovani = new Set()) {
       balikyVPoradku = false;
       continue;
     }
-    for (const tah of Array.isArray(balik.tahy) ? balik.tahy : []) tahy.set(`${tah.hra}|${tah.datum}`, tah);
+    if (!jeObjekt(balik) || !FORMATY_APLIKACE.includes(balik.verzeFormatu)) {
+      problemy.push(`${polozka.soubor}: formát ${jeObjekt(balik) ? String(balik.verzeFormatu) : 'bez verze'} aplikace neumí (umí ${FORMATY_APLIKACE.join(' a ')}) — balík odmítne.`);
+      balikyVPoradku = false;
+      continue;
+    }
+    if (!Array.isArray(balik.tahy)) {
+      problemy.push(`${polozka.soubor}: balík nemá seznam tahů — aplikace ho odmítne.`);
+      balikyVPoradku = false;
+      continue;
+    }
+    for (const tah of balik.tahy) tahy.set(`${tah.hra}|${tah.datum}`, tah);
     const diry = Array.isArray(balik.chybejiciTahy) ? balik.chybejiciTahy : [];
     if (diry.length > 0) {
       const vycet = diry.map((d) => `${d.hra} ${d.datum}`).join(', ');

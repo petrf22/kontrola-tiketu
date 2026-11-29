@@ -16,7 +16,7 @@ dostanou jen položky označené `aplikace` — uživatele mobilu nezajímá, co
 ani v sestavování. Vydání, ve kterém
 pro uživatele nic není, se v aplikaci neukáže vůbec.
 
-## [Nezveřejněno]
+## [1.3.0] – 2026-11-29
 
 ### Opraveno
 - Dva ručně zadané tikety se stejnými hlavními a jinými euročísly se už nepřepíšou — každý ruční tiket má vlastní identifikátor (aplikace)
@@ -35,6 +35,7 @@ pro uživatele nic není, se v aplikaci neukáže vůbec.
 - Nečitelná nebo neúplná odpověď výherní listiny nepřepíše archivovanou úplnou listinu a poškozený soubor v archivu nezastaví obnovu (backend)
 - Balík nese zrušená losování (`zrusenaLosovani`) (backend)
 - Hlídač kontroluje formát balíku, seznam tahů i balík aktuálního roku; CI ověřuje sestavené APK (build)
+- Aktualizované knihovny: Angular, jsdom, PHPStan a Gradle wrapper (build)
 
 ## [1.2.2] – 2026-11-29
 

@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // Sjednocené verzování celého repozitáře (mobil/docs/vydani.md, sekce "Postup vydání").
 // Kořenové VERSION + CHANGELOG.md jsou jediný zdroj pravdy — tenhle skript z nich přepisuje
-// pět commitovaných výstupů (package.json aplikace a jeho lockfile, versionCode/versionName
-// v Android buildu, historii změn pro obrazovku "O aplikaci" a verzi PHP backendu).
+// šest commitovaných výstupů (package.json aplikace a jeho lockfile, versionCode/versionName
+// v Android buildu, historii změn pro obrazovku "O aplikaci", verzi PHP backendu a řádek
+// s aktuální verzí v README).
 // Spouští se `node nastroje/verze/sync.mjs` z kořene repozitáře.
 //
 // Že generované soubory skutečně sedí se zdrojem, hlídá test/verze.test.mjs vedle skriptu
@@ -35,6 +36,7 @@ const ZAMKY = ['mobil/package-lock.json'];
 const GRADLE = 'mobil/android/app/build.gradle';
 const HISTORIE_TS = 'mobil/src/app/data/verze.generated.ts';
 const VERZE_PHP = 'backend/src/Verze.php';
+const README = 'README.md';
 
 const cti = (koren, relativni) => readFileSync(path.join(koren, relativni), 'utf8');
 
@@ -210,6 +212,17 @@ export function generuj(koren = KOREN) {
 
   vystup.set(HISTORIE_TS, historieProAplikaci(verze, vydani));
   vystup.set(VERZE_PHP, verzeBackendu(verze));
+
+  // README tvrdilo „Verze 1.1.4“ ještě u 1.2.1 (review 1.2.1, bod 20) — proto se generuje.
+  {
+    const obsah = cti(koren, README);
+    const vzor = /^\*\*Verze [^*]+\*\* \([^)]*\)/m;
+    if (!vzor.test(obsah)) {
+      throw new Error(`${README}: nenašel jsem řádek „**Verze X.Y.Z** (datum)“`);
+    }
+    const [rok, mesic, den] = vydani[0].datum.split('-').map(Number);
+    vystup.set(README, obsah.replace(vzor, `**Verze ${verze}** (${den}. ${mesic}. ${rok})`));
+  }
   return vystup;
 }
 

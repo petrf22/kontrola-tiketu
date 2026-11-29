@@ -115,10 +115,10 @@ platí dál doslova: **nikdy nenavrhuj dotaz na server vázaný na konkrétní t
 
 ## Verze a vydání
 
-**Zdroj pravdy o verzi je kořenový `VERSION` a `CHANGELOG.md`.** Pět souborů z nich generuje
+**Zdroj pravdy o verzi je kořenový `VERSION` a `CHANGELOG.md`.** Šest souborů z nich generuje
 `node nastroje/verze/sync.mjs` — `mobil/package.json` a jeho lockfile, `versionCode`/`versionName`
 v `mobil/android/app/build.gradle`, `mobil/src/app/data/verze.generated.ts` pro obrazovku
-„O aplikaci“ a `backend/src/Verze.php`. **Needituj je ručně**; že sedí se zdrojem, hlídá
+„O aplikaci“, `backend/src/Verze.php` a řádek „**Verze …**“ v `README.md`. **Needituj je ručně**; že sedí se zdrojem, hlídá
 `nastroje/verze/test/verze.test.mjs`.
 
 `versionCode = major*10000 + minor*100 + patch`. Google Play už nikdy nepřijme nižší

@@ -57,7 +57,7 @@ konkrétní tiket.
 
 ## Stav
 
-**Verze 1.1.4** (21. 10. 2026) — aplikace je v Google Play v produkci od verze 1.0.0
+**Verze 1.2.2** (29. 11. 2026) — aplikace je v Google Play v produkci od verze 1.0.0
 (14. 10. 2026), backend běží na `kontrolatiketu.petrf22.cz` od 13. 9. 2026. Historie změn je
 v [`CHANGELOG.md`](CHANGELOG.md), postup vydání v [`mobil/docs/vydani.md`](mobil/docs/vydani.md).
 
@@ -71,7 +71,8 @@ nastroje/    generátor verze, ikony a screenshoty pro Google Play
 
 - **Zdroj dat** — [`backend/docs/data-source.md`](backend/docs/data-source.md). Výsledky se čtou
   z veřejné výherní listiny na `allwyn.cz`; jeden dotaz pokryje celý týden a archiv sahá do
-  roku 1994.
+  roku 1994. Jak backend dodržuje robots.txt a podmínky portálu, popisuje
+  [„Podmínky užití“](backend/docs/data-source.md#podmínky-užití).
 - **Backend** — `backend`. PHP 8.2 bez běhových závislostí: rozvrh dotazů, archiv surových
   listin, parser, SQLite a publikace do statických souborů.
 - **Vyhodnocovací jádro** — `mobil/knihovny/jadro`. Čistá knihovna bez UI, I/O a sítě. Umí

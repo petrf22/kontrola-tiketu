@@ -46,7 +46,8 @@ const HUSTOTA = 2.5;
  *             8. 9. 2026 (47 14 27 34 36 + 4 3, Extra 6 912799)
  * Sportka     6. 9. 2026 (I. 35 28 15 13 37 11, II. 3 43 4 19 21 44, Šance 229511)
  *
- * Cena 400 Kč je částka ověřená na reálném tiketu (mobil/knihovny/ocr/test/cena.test.ts).
+ * Cena se nevyplňuje, spočítá ji ceník z balíku — vymyšlená by u čtyř sloupců nesouhlasila
+ * a detail by ukázal varování o nesedící ceně.
  */
 const TIKETY = [
   {
@@ -54,7 +55,7 @@ const TIKETY = [
     hra: 'eurojackpot',
     prvni: '2026-09-04',
     pocet: 2,
-    cena: '400',
+    cena: '',
     doplnkova: '384519', // koncová devítka padne v obou tazích
     sloupce: [
       { cisla: '8 14 27 34 47', euro: '4 11' }, // 8. 9.: čtyři čísla a jedno euročíslo
@@ -208,6 +209,21 @@ async function nafot(posli) {
     console.log(`  ${soubor}`);
   };
 
+  /*
+   * Ukázková data končí týdnem 37 roku 2026. Při dnešním datu by patička hlásila chybějící
+   * losování, takže hodiny stránky jdou od středy 9. 9. 2026 10:00 — den po posledním
+   * Eurojackpotu z dat a před večerní Sportkou.
+   */
+  await posli('Page.addScriptToEvaluateOnNewDocument', { source: `(() => {
+    const posun = Date.parse('2026-09-09T10:00:00+02:00') - Date.now();
+    const Puvodni = Date;
+    class Hodiny extends Puvodni {
+      constructor(...a) { super(...(a.length > 0 ? a : [Puvodni.now() + posun])); }
+      static now() { return Puvodni.now() + posun; }
+    }
+    window.Date = Hodiny;
+  })();` });
+
   await posli('Page.navigate', { url: ADRESA });
   await cekejNa('document.querySelector("app-root nav")', 'načtení aplikace');
 
@@ -222,8 +238,9 @@ async function nafot(posli) {
     return true;
   })()`);
 
+  // Patička od 1.2.1 píše „Výsledky: Eurojackpot 8. 9. 2026 · …“, dřív „Výsledky mám do“.
   await cekejNa(
-    'document.querySelector("footer")?.textContent.includes("Výsledky mám do")',
+    'document.querySelector("footer")?.textContent.includes("Výsledky: ")',
     'stažení výsledků z backendu',
   );
 
@@ -239,7 +256,8 @@ async function nafot(posli) {
 
   await klikni('nav a[href="/dalsi"]');
   await klikni('a[href="/import"]');
-  await cekejNa('document.querySelector("button.stahnout")', 'obrazovka výsledků');
+  // Obrazovka výsledků otevře kartu „Přehled“ s vylosovanými čísly; tlačítko stažení je ve „Správě“.
+  await cekejNa('document.querySelector("app-tahy")', 'obrazovka výsledků');
   await snimek('04-vysledky.png');
 
   await klikni('nav a[href="/dalsi"]');

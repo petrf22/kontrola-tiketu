@@ -39,17 +39,18 @@ final class Preparsovani
         $prazdnych = 0;
         $nepovedene = [];
         foreach ($zaznamy as $zaznam) {
-            $html = $archiv->nacti($zaznam);
-            if ($html === null) {
-                continue;
-            }
-            if (AllwynVyherka::jePrazdna($html)) {
-                $prazdnych += 1;
-                continue;
-            }
             try {
+                // Poškozený gzip jedné listiny dávku nezastaví, jen se ohlásí.
+                $html = $archiv->nacti($zaznam);
+                if ($html === null) {
+                    continue;
+                }
+                if (AllwynVyherka::jePrazdna($html)) {
+                    $prazdnych += 1;
+                    continue;
+                }
                 array_push($tahy, ...AllwynVyherka::parsujListinu($html));
-            } catch (ChybaParsovani $chyba) {
+            } catch (ChybaParsovani | ChybaArchivu $chyba) {
                 $nepovedene[] = "{$zaznam['hra']} " . Obdobi::formatujTyden($zaznam) . ": {$chyba->getMessage()}";
             }
         }

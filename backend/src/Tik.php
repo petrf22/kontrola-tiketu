@@ -17,6 +17,7 @@ use KontrolaTiketu\Zdroj\ChybaParsovani;
  * stav většiny hodin v týdnu.
  *
  * @phpstan-import-type Ukol from Rozvrh
+ * @phpstan-import-type Tah from Model
  */
 final class Tik
 {
@@ -79,7 +80,7 @@ final class Tik
                 }
                 try {
                     $zmenene = [...$zmenene, ...$this->zpracuj($klient, $ukol, $ted)];
-                } catch (ChybaStahovani | ChybaParsovani $chyba) {
+                } catch (ChybaStahovani | ChybaParsovani | ChybaArchivu $chyba) {
                     $chyby[] = "{$ukol['hra']} {$ukol['rok']}-{$ukol['tyden']}: {$chyba->getMessage()}";
                 }
             }
@@ -132,9 +133,60 @@ final class Tik
             return [];
         }
 
-        // Archiv je zdroj pravdy: listina se uloží dřív, než se čte, i kdyby čtení selhalo.
+        // Archiv je zdroj pravdy, ze kterého `obnov` postaví databázi znovu. Odpověď, kterou
+        // nejde přečíst nebo která má méně než archivovaná listina, ji proto nepřepíše —
+        // uloží se vedle jako revize, ať jde dohledat (review 1.2.1, bod 13).
+        try {
+            $tahy = AllwynVyherka::parsujListinu($html);
+        } catch (ChybaParsovani $chyba) {
+            $this->archiv->ulozRevizi($souradnice, $html, $ted);
+            throw $chyba;
+        }
+        if (self::jeChudsi($tahy, $this->archivovaneTahy($souradnice))) {
+            $this->archiv->ulozRevizi($souradnice, $html, $ted);
+            ($this->hlaseni)("{$ukol['hra']} {$ukol['rok']}-{$ukol['tyden']}: odpověď má méně než archivovaná listina, archiv zůstal, odpověď je uložená jako revize.");
+            return $this->db->ulozTahy($tahy, $ted);
+        }
         $this->archiv->uloz($souradnice, $html);
-        return $this->db->ulozTahy(AllwynVyherka::parsujListinu($html), $ted);
+        return $this->db->ulozTahy($tahy, $ted);
+    }
+
+    /**
+     * Tahy z archivované listiny týdne. Prázdný seznam, když listina není, je prázdná nebo
+     * nejde přečíst — pak ji nová odpověď klidně nahradí.
+     *
+     * @param array{hra: string, rok: int, tyden: int} $souradnice
+     * @return list<Tah>
+     */
+    private function archivovaneTahy(array $souradnice): array
+    {
+        try {
+            $html = $this->archiv->nacti($souradnice);
+            return $html === null || AllwynVyherka::jePrazdna($html) ? [] : AllwynVyherka::parsujListinu($html);
+        } catch (ChybaParsovani | \RuntimeException) {
+            return [];
+        }
+    }
+
+    /**
+     * Má nová listina méně než archivovaná: chybí v ní tah, nebo z úplného tahu zmizela tabulka?
+     *
+     * @param list<Tah> $nove
+     * @param list<Tah> $puvodni
+     */
+    private static function jeChudsi(array $nove, array $puvodni): bool
+    {
+        $podleKlice = [];
+        foreach ($nove as $tah) {
+            $podleKlice["{$tah['hra']}|{$tah['datum']}"] = $tah;
+        }
+        foreach ($puvodni as $tah) {
+            $novy = $podleKlice["{$tah['hra']}|{$tah['datum']}"] ?? null;
+            if ($novy === null || (Uplnost::jeUplny($tah) && !Uplnost::jeUplny($novy))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -155,13 +207,14 @@ final class Tik
                 $listin += 1;
                 $cas = filemtime($this->archiv->cesta($s));
                 $this->db->zaznamenejStazeni($s['hra'], $s['rok'], $s['tyden'], (new \DateTimeImmutable())->setTimestamp($cas === false ? $ted->getTimestamp() : $cas));
-                $html = $this->archiv->nacti($s);
-                if ($html === null || AllwynVyherka::jePrazdna($html)) {
-                    continue;
-                }
                 try {
+                    // Poškozený gzip jedné listiny se ohlásí a obnova pokračuje dalším týdnem.
+                    $html = $this->archiv->nacti($s);
+                    if ($html === null || AllwynVyherka::jePrazdna($html)) {
+                        continue;
+                    }
                     $tahu += count($this->db->ulozTahy(AllwynVyherka::parsujListinu($html), $ted));
-                } catch (ChybaParsovani $chyba) {
+                } catch (ChybaParsovani | ChybaArchivu $chyba) {
                     $nepovedene[] = "{$s['hra']} " . Obdobi::formatujTyden($s) . ": {$chyba->getMessage()}";
                 }
             }

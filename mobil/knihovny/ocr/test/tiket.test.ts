@@ -496,3 +496,20 @@ describe('prectiTiket — Euromiliony', () => {
     expect(spatny.sloupce[0]?.problemy.map((p) => p.kod)).toEqual(['cislo-mimo-rozsah']);
   });
 });
+
+describe('vytištěné pořadí sloupců (review 1.2.1, bod 16)', () => {
+  const precti = (...sloupce: string[][]) =>
+    prectiTiket(tiketEJ([['SLOSOVÁNÍ: 1 (ÚT)', '08.09.2026'], ...sloupce]), 'eurojackpot').poradiSloupcu;
+
+  it('ohlásí sloupec, který mezi přečtenými chybí', () => {
+    expect(precti(['1: 23 30 33 37 47', '02 03 NT'], ['3: 01 02 03 04 05', '06 07 NT'])).toEqual({ chybi: [2], zdvojene: [] });
+  });
+
+  it('ohlásí pořadí přečtené dvakrát', () => {
+    expect(precti(['1: 23 30 33 37 47', '02 03 NT'], ['1: 01 02 03 04 05', '06 07 NT'])).toEqual({ chybi: [], zdvojene: [1] });
+  });
+
+  it('souvislá řada je v pořádku', () => {
+    expect(precti(['1: 23 30 33 37 47', '02 03 NT'], ['2: 01 02 03 04 05', '06 07 NT'])).toEqual({ chybi: [], zdvojene: [] });
+  });
+});

@@ -110,6 +110,24 @@ export interface VysledekCteni {
   readonly cenaKc: number | null;
   /** Řádky, které nevypadaly jako sloupec ani jako hlavička. Pro ladění a pro jistotu. */
   readonly nepouziteRadky: readonly string[];
+  /**
+   * Co říká vytištěné pořadí sloupců: které chybí (fotka nezachytila nebo nepřečetla řádek
+   * mezi přečtenými, třeba 2 mezi 1 a 3) a které se přečetly dvakrát. Jen ze sloupců, jejichž
+   * pořadí se přečetlo; chybějící poslední sloupec odsud poznat nejde.
+   */
+  readonly poradiSloupcu: { readonly chybi: readonly number[]; readonly zdvojene: readonly number[] };
+}
+
+/** Mezery a zdvojení ve vytištěném pořadí sloupců (review 1.2.1, bod 16). */
+function zkontrolujPoradi(sloupce: readonly NactenySloupec[]): VysledekCteni['poradiSloupcu'] {
+  const poradi = sloupce.map((s) => s.poradi).filter((p): p is number => p !== null && p >= 1);
+  const videno = new Set<number>();
+  const zdvojene = new Set<number>();
+  for (const p of poradi) (videno.has(p) ? zdvojene : videno).add(p);
+  const nejvyssi = Math.max(0, ...poradi);
+  const chybi: number[] = [];
+  for (let p = 1; p <= nejvyssi; p++) if (!videno.has(p)) chybi.push(p);
+  return { chybi, zdvojene: [...zdvojene].sort((a, b) => a - b) };
 }
 
 /**
@@ -297,6 +315,7 @@ export function prectiTiket(
     vsazenaDoplnkovaHra: doplnkovaHra.vsazena,
     cenaKc: prectiCenu(nepouzite),
     nepouziteRadky: nepouzite,
+    poradiSloupcu: zkontrolujPoradi(sloupce),
   };
 }
 

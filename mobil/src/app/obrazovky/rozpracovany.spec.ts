@@ -98,6 +98,41 @@ describe('Rozpracovaný tiket', () => {
   });
 });
 
+describe('Vynechaný sloupec na fotce (review 1.2.1, bod 16)', () => {
+  const fotka = (...sloupce: string[][]) =>
+    prectiTiket(tiketEJ([['SLOSOVÁNÍ: 1 (ÚT)', '08.09.2026'], ...sloupce]), 'eurojackpot');
+
+  it('sloupce 1 a 3 ukáže na svých místech a druhý označí jako chybějící', async () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    TestBed.inject(RozpracovanyTiket).ulozCteni(fotka(['1: 23 30 33 37 47', '02 03 NT'], ['3: 01 02 03 04 05', '06 07 NT']), ['hlavička']);
+    const f = await formular();
+    const pole = [...(f.nativeElement as HTMLElement).querySelectorAll<HTMLInputElement>('.sloupec input:not(.euro)')].map((p) => p.value);
+    expect(pole).toEqual(['23 30 33 37 47', '', '1 2 3 4 5']);
+    expect(text(f)).toContain('Sloupec 2 na fotce chybí');
+    // Domyšlená čísla se nepoužijí: prázdný sloupec je chyba, dokud ho uživatel nedoplní.
+    expect((f.componentInstance as unknown as { problemy: () => unknown[] }).problemy().length).toBeGreaterThan(0);
+    vypln(f, '[data-cesta="sloupce[1].cisla"]', '10 11 12 13 14');
+    await f.whenStable();
+    expect(text(f)).not.toContain('Sloupec 2 na fotce chybí');
+  });
+
+  it('zdvojené pořadí ohlásí a sloupce nechá, jak se přečetly', async () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    TestBed.inject(RozpracovanyTiket).ulozCteni(fotka(['1: 23 30 33 37 47', '02 03 NT'], ['1: 01 02 03 04 05', '06 07 NT']), ['hlavička']);
+    const f = await formular();
+    expect(text(f)).toContain('Pořadí 1 je na fotce dvakrát');
+    expect(f.nativeElement.querySelectorAll('.sloupec')).toHaveLength(2);
+  });
+
+  it('souvislá řada nic nehlásí', async () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    TestBed.inject(RozpracovanyTiket).ulozCteni(fotka(['1: 23 30 33 37 47', '02 03 NT'], ['2: 01 02 03 04 05', '06 07 NT']), ['hlavička']);
+    const f = await formular();
+    expect(text(f)).not.toContain('na fotce chybí');
+    expect(text(f)).not.toContain('dvakrát');
+  });
+});
+
 describe('Sken kódu a kamera', () => {
   afterEach(() => {
     vi.restoreAllMocks();

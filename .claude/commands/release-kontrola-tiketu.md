@@ -50,9 +50,9 @@ node nastroje/verze/sync.mjs
 git diff --stat
 ```
 
-Musí se změnit právě těch pět generovaných souborů (`mobil/package.json`,
+Musí se změnit právě těch šest generovaných souborů (`mobil/package.json`,
 `mobil/package-lock.json`, `mobil/android/app/build.gradle`, `mobil/src/app/data/verze.generated.ts`,
-`backend/src/Verze.php`) plus `VERSION` a `CHANGELOG.md`.
+`backend/src/Verze.php`, řádek verze v `README.md`) plus `VERSION` a `CHANGELOG.md`.
 **Cokoli navíc — zastav se a zeptej.**
 
 ## Krok 4: Kontrola

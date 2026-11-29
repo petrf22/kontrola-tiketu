@@ -990,7 +990,7 @@ export class Detail {
     this.upravaCena.set(String(tiket.kontrola.cenaZaSlosovaniKc ?? ''));
     // Poslední slosování, které tiket opravdu zkontroloval — u tiketu jen na úterý to nemá být pátek.
     const posledni = this.vysledek()?.slosovani.at(-1)?.datum ?? this.posledniZnameSlosovani(tiket.hra);
-    this.upravaDo.set(posledni ?? new Date().toISOString().slice(0, 10));
+    this.upravaDo.set(posledni ?? dnesniDatum());
     this.overitUpravu.set(false);
     this.uprava.set('ukonceni');
   }

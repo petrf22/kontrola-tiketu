@@ -243,6 +243,9 @@ describe('snímek tiketu se neukládá natrvalo', () => {
  * Kontrola nad sestavenou aplikací. Manifest ve zdrojácích může být v pořádku a přesto se
  * do APK dostane oprávnění ze závislosti, takže tohle je ta skutečná záruka. Když APK
  * sestavené není, test se přeskočí — nechceme nutit build při každém běhu testů.
+ *
+ * S `VYZADUJ_APK=1` (Android job v CI, po sestavení) se nepřeskočí nic: chybějící APK nebo
+ * `aapt2` je chyba, jinak by CI kontrolu tiše vynechalo (review 1.2.1, bod 18).
  */
 describe('sestavené APK', () => {
   // Po rozdělení podle architektur vzniká víc APK; ověří se to, které je po ruce.
@@ -257,12 +260,22 @@ describe('sestavené APK', () => {
         : [];
     })
     .find(existsSync) ?? '';
-  const buildTools = join(homedir(), 'Android/Sdk/build-tools');
-  const aapt2 = existsSync(buildTools)
-    ? readdirSync(buildTools).sort().reverse().map((v) => join(buildTools, v, 'aapt2')).find(existsSync)
-    : undefined;
+  // SDK podle proměnných, které nastavuje Android Studio i setup-android v CI; domovský
+  // adresář jen jako poslední možnost.
+  const sdk = [process.env['ANDROID_HOME'], process.env['ANDROID_SDK_ROOT'], join(homedir(), 'Android/Sdk')]
+    .find((cesta): cesta is string => cesta !== undefined && cesta !== '' && existsSync(join(cesta, 'build-tools')));
+  const buildTools = sdk === undefined ? undefined : join(sdk, 'build-tools');
+  const aapt2 = buildTools === undefined
+    ? undefined
+    : readdirSync(buildTools).sort().reverse().map((v) => join(buildTools, v, 'aapt2')).find(existsSync);
 
-  const lzeOverit = apk !== '' && existsSync(apk) && aapt2 !== undefined;
+  const vyzadovat = process.env['VYZADUJ_APK'] === '1';
+  const lzeOverit = vyzadovat || (apk !== '' && existsSync(apk) && aapt2 !== undefined);
+
+  it.runIf(vyzadovat)('APK i aapt2 jsou po sestavení k dispozici', () => {
+    expect(apk, 'sestavené APK v android/app/build/outputs/apk').not.toBe('');
+    expect(aapt2, 'aapt2 v build-tools podle ANDROID_HOME nebo ANDROID_SDK_ROOT').toBeDefined();
+  });
 
   /**
    * Kontroluje se přesný seznam oprávnění — ne jen že chybí ty nežádoucí.

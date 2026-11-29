@@ -51,10 +51,16 @@ export class App {
     );
   });
 
+  protected nactiZnovu(): void {
+    void this.stav.nactiZnovu().catch(() => undefined);
+  }
+
   constructor() {
     // Po otevření se výsledky rovnou stáhnou — uživatel chce vidět, jestli už kontrola
     // proběhla, ne hledat tlačítko. Bez sítě se nic nestane, jen zůstanou dosavadní.
-    void this.stav.nacti().then(() => this.stav.stahniVysledky());
+    void this.stav.nacti()
+      .then(() => (this.stav.chybaUloziste() === null ? this.stav.stahniVysledky() : undefined))
+      .catch(() => undefined);
 
     // Systémové „zpět“ vrací po historii obrazovek; na první obrazovce aplikaci zavře.
     // Bez posluchače by Android zavřel aplikaci odkudkoliv.

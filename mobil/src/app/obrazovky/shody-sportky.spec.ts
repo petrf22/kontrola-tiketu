@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import type { Tiket } from '@kontrola-tiketu/jadro';
-import { SP_2026_09_02 } from '../../../knihovny/jadro/test/fixtures/sportka';
+import { SP_2026_09_02, SP_2026_09_06 } from '../../../knihovny/jadro/test/fixtures/sportka';
 import { Detail } from './detail';
 import { Stav } from '../data/stav';
 import { ULOZISTE } from '../data/tokeny';
@@ -37,4 +37,22 @@ it('detail Sportky ukazuje shody každého tahu zvlášť', async () => {
     { shody: [21, 5, 37], poradi: 'pořadí V' },
     { shody: [40, 15], poradi: '—' },
   ]);
+});
+
+it('detail Sportky bez výsledku Šance ukáže, že na ni čeká (review 1.2.1, bod 3)', async () => {
+  TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: ULOZISTE, useClass: UlozisteVPameti }] });
+  const stav = TestBed.inject(Stav);
+  stav.tahy.set([{ ...SP_2026_09_06, sance: null }]);
+  await stav.ulozTiket({
+    ...tiket, id: 'sp-sance', sloupce: [{ hra: 'sportka', cisla: [1, 2, 3, 4, 5, 6] }],
+    slosovani: { prvni: '2026-09-06', pocet: 1, dny: null }, kodDoplnkoveHry: '123456',
+  });
+  const f = TestBed.createComponent(Detail);
+  f.componentRef.setInput('id', 'sp-sance');
+  await f.whenStable();
+  const text = ((f.nativeElement as HTMLElement).textContent ?? '').replace(/\s+/g, ' ');
+  expect(text).toContain('čeká na výsledek Šance');
+  expect(text).toContain('Zatím bez výhry, výsledek Šance ještě není.');
+  expect(text).not.toContain('Bez výhry.');
+  expect(stav.vysledky().get('sp-sance')?.soucetJisty).toBe(false);
 });

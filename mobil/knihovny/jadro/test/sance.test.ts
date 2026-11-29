@@ -6,7 +6,7 @@ import {
   urciPoradiKoncoveCislice,
   vyhodnotSance,
 } from '../src/index.js';
-import { SP_2015_03_04, SP_2026_09_02, VSECHNY_TAHY_SPORTKA } from './fixtures/sportka.js';
+import { SP_2015_03_04, SP_2026_09_02, SP_2026_09_06, VSECHNY_TAHY_SPORTKA } from './fixtures/sportka.js';
 
 describe('delkaShodnehoKonce', () => {
   it('počítá shodu od konce, ne od začátku', () => {
@@ -109,10 +109,23 @@ describe('starší pravidla Šance', () => {
     expect(vysledek.vyseVyhryKc).not.toBe(1000000);
   });
 
-  it('sedmé pořadí v roce 2015 neexistovalo a pozná se to', () => {
+  it('sedmé pořadí v roce 2015 neexistovalo, takže sousední číslice nevyhrává (review 1.2.1, bod 3)', () => {
     const kod = '111110'; // tažené koncové 1, sousedi sázenky s koncovým 0 jsou 1 a 9
     const vysledek = vyhodnotSance(kod, losovani2015);
+    expect(vysledek).toEqual({ poradi: null, vzor: null, vyseVyhryKc: null });
+    expect(chybiVTabulce(vysledek)).toBe(false);
+  });
+
+  it('v novodobém tahu se sedmi pořadími sousední číslice vyhrává dál', () => {
+    // 6. 9. 2026 vylosováno 229511, koncové 1; sázenka s koncovým 0 má sousedy 1 a 9.
+    const vysledek = vyhodnotSance('111110', SP_2026_09_06.sance!);
     expect(vysledek.poradi).toBe('sousedni-cislo');
+    expect(vysledek.vyseVyhryKc).toBe(30);
+  });
+
+  it('prázdná tabulka (listina se zpracovává) dá pořadí s neznámou částkou', () => {
+    const vysledek = vyhodnotSance('229511', { ...SP_2026_09_06.sance!, poradi: [] });
+    expect(vysledek.poradi).toBe('sestecisli');
     expect(vysledek.vyseVyhryKc).toBeNull();
     expect(chybiVTabulce(vysledek)).toBe(true);
   });

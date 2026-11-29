@@ -16,7 +16,7 @@ dostanou jen položky označené `aplikace` — uživatele mobilu nezajímá, co
 ani v sestavování. Vydání, ve kterém
 pro uživatele nic není, se v aplikaci neukáže vůbec.
 
-## [Nezveřejněno]
+## [1.2.2] – 2026-11-29
 
 ### Opraveno
 - Chybějící výsledky losování se už neztratí: aplikace si je po aktualizaci znovu načte ze serveru, nezapomene je po importu výsledků jen jedné hry ani při pádu uprostřed ukládání (aplikace)

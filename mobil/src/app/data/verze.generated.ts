@@ -13,10 +13,23 @@ export interface Vydani {
   readonly sekce: readonly SekceZmen[];
 }
 
-export const VERZE = '1.2.1';
+export const VERZE = '1.2.2';
 
 /** Nejnovější vydání první. */
 export const HISTORIE: readonly Vydani[] = [
+  {
+    verze: '1.2.2',
+    datum: '2026-11-29',
+    sekce: [
+      {
+        nazev: 'Opraveno',
+        polozky: [
+          'Chybějící výsledky losování se už neztratí: aplikace si je po aktualizaci znovu načte ze serveru, nezapomene je po importu výsledků jen jedné hry ani při pádu uprostřed ukládání',
+          'Tiket na losování bez výsledků se při hledání duplicit neposune na pozdější losování, takže nebrání uložení jiného tiketu',
+        ],
+      },
+    ],
+  },
   {
     verze: '1.2.1',
     datum: '2026-11-28',

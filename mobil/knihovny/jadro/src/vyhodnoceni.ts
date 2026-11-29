@@ -11,8 +11,6 @@ import type {
   CenikHry,
   ChybejiciTah,
   Datum,
-  Den,
-  Hra,
   SloupecEuromiliony,
   SloupecEurojackpot,
   SloupecSportka,
@@ -30,7 +28,7 @@ import { vyhodnotSance } from './sance.js';
 import { vyhodnotExtra6, type VyhradaExtra6 } from './extra6.js';
 import { vyhodnotSloupecEuromiliony, type VysledekSloupceEuromiliony } from './euromiliony.js';
 import { vyhodnotEurosance, type VyhradaEurosance } from './eurosance.js';
-import { denVTydnu } from './rozsah.js';
+import { slosovaniKVyhodnoceni } from './rozsah.js';
 
 /** Počet sloupců, který herní plán považuje za plnou sázenku Sportky (bod 11). */
 export const PLNA_SAZENKA_SPORTKA = 8;
@@ -89,8 +87,8 @@ export interface VysledekTiketu {
    */
   readonly bilanceKc: number | null;
   /**
-   * Kolik slosování z rozsahu tiketu nebylo mezi dodanými tahy. U virtuálního tiketu se
-   * nepočítá (vždy 0) — jeho konec se řídí datem, ne počtem, viz `pokracuje`.
+   * Kolik slosování z rozsahu tiketu nebylo mezi dodanými tahy. U virtuálního tiketu jen
+   * slosování do posledního známého tahu hry — o pozdějších říká `pokracuje`.
    */
   readonly chybejicichSlosovani: number;
   /**
@@ -112,35 +110,22 @@ export interface VysledekTiketu {
  *
  * Virtuální tiket (s `kontrola`) se neřídí počtem, ale rozsahem dat od–do včetně.
  *
- * Chybějící tah (`chybejici`) zabírá místo slosování, ale výsledek nemá: papírový tiket na něj
- * nepřeskočí na pozdější tah a obojí tiket ho počítá do `chybi`, takže součet není jistý.
+ * Slosování určí kalendář tiketu (`slosovaniKVyhodnoceni`), ne první dostupné tahy: papír
+ * ze 4. 9. 2020 nesmí dostat výsledek 4. 9. 2026 jen proto, že starší tahy aplikace nemá
+ * (review 1.2.1, bod 2). Slosování z kalendáře bez tahu — díra od backendu, období před daty
+ * i mezera v nich — se počítá do `chybi`, takže součet není jistý.
  */
 export function vyberSlosovani(
   tiket: Tiket,
   tahy: readonly Tah[],
   chybejici: readonly ChybejiciTah[] = [],
 ): { readonly pouzite: readonly Tah[]; readonly chybi: number } {
-  const dny = tiket.slosovani.dny;
-  const kontrola = tiket.kontrola;
-  const od = kontrola?.od ?? tiket.slosovani.prvni;
-  const platiNa = (hra: Hra, datum: Datum, den: Den) =>
-    hra === tiket.hra
-    && datum >= od
-    && (kontrola?.do == null || datum <= kontrola.do)
-    && (dny === null || dny.includes(den));
-  const vhodne = tahy
-    .filter((t) => platiNa(t.hra, t.datum, t.den))
+  const plan = new Set(slosovaniKVyhodnoceni(tiket, tahy, chybejici));
+  const pouzite = tahy
+    .filter((t) => t.hra === tiket.hra && plan.has(t.datum))
     .sort((a, b) => a.datum.localeCompare(b.datum));
-  const diry = chybejici.filter((c) => platiNa(c.hra, c.datum, denVTydnu(c.datum)));
-
-  if (kontrola !== undefined) return { pouzite: vhodne, chybi: diry.length };
-
-  const poradi: { readonly datum: Datum; readonly tah: Tah | null }[] = [
-    ...vhodne.map((tah) => ({ datum: tah.datum, tah })),
-    ...diry.map((d) => ({ datum: d.datum, tah: null })),
-  ].sort((a, b) => a.datum.localeCompare(b.datum));
-  const pouzite = poradi.slice(0, tiket.slosovani.pocet).flatMap((p) => (p.tah === null ? [] : [p.tah]));
-  return { pouzite, chybi: Math.max(0, tiket.slosovani.pocet - pouzite.length) };
+  const pocet = tiket.kontrola === undefined ? Math.max(1, tiket.slosovani.pocet) : plan.size;
+  return { pouzite, chybi: Math.max(0, pocet - pouzite.length) };
 }
 
 /**

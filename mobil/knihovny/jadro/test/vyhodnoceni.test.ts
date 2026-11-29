@@ -95,6 +95,73 @@ describe('vyberSlosovani', () => {
   });
 });
 
+describe('vyberSlosovani — jen slosování, na která papír platí (review 1.2.1, bod 2)', () => {
+  // Tah 4. 9. 2026 přenesený na 4. 9. 2020 — jen jako „správný tah“ dodaný ručním importem;
+  // částky se z něj v testu neověřují.
+  const EJ_2020_09_04: Tah = { ...EJ_2026_09_04, datum: '2020-09-04', sazkovyTyden: { rok: 2020, tyden: 36 } };
+
+  it('páteční tiket z roku 2020 nedostane tah z roku 2026', () => {
+    const t = tiketEJ({ slosovani: { prvni: '2020-09-04', pocet: 1, dny: null } });
+    expect(vyberSlosovani(t, TAHY_EJ)).toEqual({ pouzite: [], chybi: 1 });
+    const v = vyhodnotTiket(t, TAHY_EJ, SAZBY);
+    expect(v.slosovani).toEqual([]);
+    expect(v.chybejicichSlosovani).toBe(1);
+    expect(v.soucetJisty).toBe(false);
+  });
+
+  it('po importu správného tahu se tiket vyhodnotí', () => {
+    const t = tiketEJ({ slosovani: { prvni: '2020-09-04', pocet: 1, dny: null } });
+    expect(vyberSlosovani(t, [EJ_2020_09_04, ...TAHY_EJ])).toEqual({ pouzite: [EJ_2020_09_04], chybi: 0 });
+  });
+
+  it('mezera mezi starým importem a novými daty se nepřeskočí', () => {
+    // Pátek 5. 5. 2023: data jsou jen z roku 2020 a z 2026, mezi nimi nic.
+    const t = tiketEJ({ slosovani: { prvni: '2023-05-05', pocet: 2, dny: null } });
+    expect(vyberSlosovani(t, [EJ_2020_09_04, ...TAHY_EJ])).toEqual({ pouzite: [], chybi: 2 });
+  });
+
+  it('balík začíná uprostřed víceslosovacího tiketu', () => {
+    // Út 25. 8. a pá 28. 8. jsou před daty, 1. 9. a 4. 9. v nich; 8. 9. už na tiket nepatří.
+    const t = tiketEJ({ slosovani: { prvni: '2026-08-25', pocet: 4, dny: null } });
+    const { pouzite, chybi } = vyberSlosovani(t, TAHY_EJ);
+    expect(pouzite.map((x) => x.datum)).toEqual(['2026-09-01', '2026-09-04']);
+    expect(chybi).toBe(2);
+  });
+
+  it('virtuální interval celý před daty není jistá nula', () => {
+    // Srpen 2026: úterky a pátky 4.–28. 8., tedy osm slosování.
+    const t = tiketEJ({ kontrola: { od: '2026-08-01', do: '2026-08-31', cenaZaSlosovaniKc: null } });
+    expect(vyberSlosovani(t, TAHY_EJ)).toEqual({ pouzite: [], chybi: 8 });
+    const v = vyhodnotTiket(t, TAHY_EJ, SAZBY);
+    expect(v.celkemKc).toBe(0);
+    expect(v.soucetJisty).toBe(false);
+  });
+
+  it('virtuální interval krytý jen zčásti', () => {
+    const t = tiketEJ({ kontrola: { od: '2026-08-25', do: '2026-09-04', cenaZaSlosovaniKc: null } });
+    const { pouzite, chybi } = vyberSlosovani(t, TAHY_EJ);
+    expect(pouzite.map((x) => x.datum)).toEqual(['2026-09-01', '2026-09-04']);
+    expect(chybi).toBe(2);
+    expect(vyhodnotTiket(t, TAHY_EJ, SAZBY).soucetJisty).toBe(false);
+  });
+
+  it('virtuální tiket v datech je dál jistý a budoucí slosování nechá na `pokracuje`', () => {
+    const uzavreny = tiketEJ({ kontrola: { od: '2026-09-01', do: '2026-09-08', cenaZaSlosovaniKc: null } });
+    expect(vyberSlosovani(uzavreny, TAHY_EJ).chybi).toBe(0);
+    expect(vyhodnotTiket(uzavreny, TAHY_EJ, SAZBY).soucetJisty).toBe(true);
+    const bezKonce = tiketEJ({ kontrola: { od: '2026-09-01', do: null, cenaZaSlosovaniKc: null } });
+    expect(vyberSlosovani(bezKonce, TAHY_EJ)).toEqual({ pouzite: TAHY_EJ, chybi: 0 });
+  });
+
+  it('mimořádný tah uvnitř dat se započítá i mimo rozvrh', () => {
+    // Středa 2. 9. 2026 není den Eurojackpotu; tah v datech přesto je.
+    const mimoradny: Tah = { ...EJ_2026_09_04, datum: '2026-09-02', den: 'st' };
+    const t = tiketEJ({ slosovani: { prvni: '2026-09-01', pocet: 3, dny: null } });
+    expect(vyberSlosovani(t, [...TAHY_EJ, mimoradny]).pouzite.map((x) => x.datum))
+      .toEqual(['2026-09-01', '2026-09-02', '2026-09-04']);
+  });
+});
+
 describe('vyhodnotTiket — Eurojackpot', () => {
   it('plná shoda dá I. pořadí a částku z listiny', () => {
     const v = vyhodnotTiket(tiketEJ(), TAHY_EJ, SAZBY);

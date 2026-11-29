@@ -32,12 +32,32 @@ export function denVTydnu(datum: Datum): Den {
   return DNY_TYDNE[new Date(naMs(datum)).getUTCDay()]!;
 }
 
+/** Nejdelší mezera mezi dvěma známými losováními, kterou ještě považujeme za souvislá data. */
+const MEZERA_POKRYTI_DNU = 7;
+
 /**
- * Data slosování hry od `od` dál, na která tiket se dny `dny` platí.
+ * Úseky, kde aplikace tahy hry má souvisle: sousední známá losování (tahy i díry) od sebe
+ * nejvýš týden. Delší mezera znamená, že data chybějí — třeba mezi ručně naimportovaným
+ * starým ročníkem a daty ze serveru —, ne že se nelosovalo.
+ */
+function pokryteUseky(znama: readonly Datum[]): readonly (readonly [Datum, Datum])[] {
+  const useky: [Datum, Datum][] = [];
+  for (const datum of znama) {
+    const posledni = useky.at(-1);
+    if (posledni !== undefined && naMs(datum) - naMs(posledni[1]) <= MEZERA_POKRYTI_DNU * DEN_MS) posledni[1] = datum;
+    else useky.push([datum, datum]);
+  }
+  return useky;
+}
+
+/**
+ * Data slosování hry od `od` dál (nejvýš do `doData` včetně), na která tiket se dny `dny` platí.
  *
- * Kde aplikace tahy hry má, řídí se jimi, takže sedí i losování mimo rozvrh. Před prvním
- * a za posledním známým tahem doplní data z kalendáře podle dnů losování hry (nebo dnů
- * vybraných na tiketu). Budoucí losování mimo rozvrh tak odhadne špatně.
+ * Kde aplikace tahy hry má souvisle, řídí se jimi, takže sedí i losování mimo rozvrh
+ * a historické rozvrhy. Mimo tyto úseky — před prvním, za posledním známým tahem i v mezeře
+ * bez dat — doplní data z kalendáře podle dnů losování hry (nebo dnů vybraných na tiketu).
+ * Losování mimo rozvrh tam odhadne špatně; tiket pak čeká na výsledek, který nepřijde, ale
+ * nikdy nedostane výsledek losování, na které neplatí.
  *
  * Chybějící tah (díra od backendu) je losování, které proběhlo — jen k němu nejsou výsledky.
  */
@@ -47,19 +67,18 @@ function* slosovaniPodleRozvrhu(
   dny: readonly Den[] | null,
   tahy: readonly Tah[],
   chybejici: readonly ChybejiciTah[] = [],
+  doData?: Datum,
 ): Generator<Datum> {
-  const tahyHry = [...tahy, ...chybejici].filter((t) => t.hra === hra).map((t) => t.datum).sort();
-  const prvniZnamy = tahyHry[0];
-  const posledniZnamy = tahyHry.at(-1);
-  const znamy = (datum: Datum) =>
-    prvniZnamy !== undefined && posledniZnamy !== undefined && datum >= prvniZnamy && datum <= posledniZnamy;
+  const tahyHry = [...new Set([...tahy, ...chybejici].filter((t) => t.hra === hra).map((t) => t.datum))].sort();
+  const useky = pokryteUseky(tahyHry);
+  const znamy = (datum: Datum) => useky.some(([a, b]) => datum >= a && datum <= b);
 
   const znameTahy = new Set(tahyHry);
   const vRozvrhu = dny ?? DNY_LOSOVANI[hra];
 
   let ms = naMs(od);
-  // Pojistka proti nekonečné smyčce při nesmyslném vstupu: víc než deset let dopředu nehledá.
-  const mez = ms + 3660 * DEN_MS;
+  // Pojistka proti nekonečné smyčce při nesmyslném vstupu: bez konce víc než deset let dopředu nehledá.
+  const mez = doData === undefined ? ms + 3660 * DEN_MS : naMs(doData);
   for (; ms <= mez; ms += DEN_MS) {
     const datum = zMs(ms);
     const losuje = znamy(datum)
@@ -98,11 +117,36 @@ function planovanaSlosovani(tiket: Tiket, tahy: readonly Tah[], chybejici: reado
   const { kontrola, slosovani } = tiket;
   if (kontrola?.do === null) return null;
   const data: Datum[] = [];
-  for (const datum of slosovaniPodleRozvrhu(tiket.hra, kontrola?.od ?? slosovani.prvni, slosovani.dny, tahy, chybejici)) {
+  for (const datum of slosovaniPodleRozvrhu(tiket.hra, kontrola?.od ?? slosovani.prvni, slosovani.dny, tahy, chybejici, kontrola?.do)) {
     if (kontrola === undefined ? data.length >= Math.max(1, slosovani.pocet) : datum > kontrola.do) break;
     data.push(datum);
   }
   return data;
+}
+
+/**
+ * Slosování, podle kterých se tiket vyhodnocuje — stejný kalendář, jaký používá kontrola
+ * duplicit, takže detail, přehled i formulář vidí táž slosování.
+ *
+ * Papírový tiket: prvních `pocet` slosování od data na tiketu, i ta, která ještě nemají
+ * výsledky. Virtuální tiket: slosování v rozsahu kontroly, nejvýš do posledního známého
+ * tahu hry — o pozdějších rozhoduje příznak `pokracuje` ve vyhodnocení.
+ */
+export function slosovaniKVyhodnoceni(
+  tiket: Tiket,
+  tahy: readonly Tah[],
+  chybejici: readonly ChybejiciTah[] = [],
+): Datum[] {
+  const { kontrola, slosovani } = tiket;
+  if (kontrola === undefined) return planovanaSlosovani(tiket, tahy, chybejici) ?? [];
+  const posledni = tahy.reduce<Datum | null>(
+    (max, t) => (t.hra === tiket.hra && (max === null || t.datum > max) ? t.datum : max),
+    null,
+  );
+  if (posledni === null) return [];
+  const konec = kontrola.do === null || kontrola.do > posledni ? posledni : kontrola.do;
+  if (kontrola.od > konec) return [];
+  return [...slosovaniPodleRozvrhu(tiket.hra, kontrola.od, slosovani.dny, tahy, chybejici, konec)];
 }
 
 /** Porovnatelný zápis sloupce: čísla bez ohledu na pořadí, v jakém jsou na tiketu. */

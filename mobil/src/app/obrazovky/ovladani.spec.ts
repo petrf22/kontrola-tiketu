@@ -1,10 +1,12 @@
 import { TestBed } from '@angular/core/testing';
+import { VERZE_FORMATU } from '@kontrola-tiketu/jadro';
 import { provideRouter } from '@angular/router';
 import { ImportVysledku } from './import-vysledku';
 import { NovyTiket } from './novy-tiket';
 import { Seznam } from './seznam';
 import { Stav } from '../data/stav';
 import { Dialogy } from './dialog';
+import { EJ_2026_09_01, EJ_2026_09_08 } from '../../../knihovny/jadro/test/fixtures/eurojackpot';
 
 describe('Zpětná vazba a přístupné ovládání', () => {
   beforeEach(() => TestBed.configureTestingModule({ providers: [provideRouter([])] }));
@@ -37,6 +39,21 @@ describe('Zpětná vazba a přístupné ovládání', () => {
     aktivni.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }));
     await f.whenStable();
     expect(document.activeElement?.id).toBe('karta-prehled');
+  });
+
+  it('správa výsledků hlásí chybějící losování stejně jako patička (review 1.2.1, bod 10)', async () => {
+    const stav = TestBed.inject(Stav);
+    await stav.importuj(JSON.stringify({
+      verzeFormatu: VERZE_FORMATU, vygenerovano: '2026-09-09T06:00:00.000Z', zdroj: 'https://www.allwyn.cz/system/vyherka',
+      obdobi: { od: '2026-36', do: '2026-37' }, sazbyExtra6: [], tahy: [EJ_2026_09_01, EJ_2026_09_08],
+      chybejiciTahy: [{ hra: 'eurojackpot', datum: '2026-09-04' }],
+    }));
+    const f = TestBed.createComponent(ImportVysledku);
+    await f.whenStable();
+    f.nativeElement.querySelector('#karta-sprava').click();
+    await f.whenStable();
+    // Za posledním tahem chybí i pozdější losování podle dnešního data; díra je mezi nimi první.
+    expect(f.nativeElement.querySelector('.chybi')?.textContent).toMatch(/^Eurojackpot 4\. 9\. 2026, /);
   });
 
   it('chyba čtení importu zůstane viditelná a soubor lze znovu vybrat', async () => {

@@ -339,8 +339,10 @@ Zjištěno diagnostikou (13. 9. 2026):
   `ftp.petrf22.cz`. Ověření se kvůli tomu **nevypíná**: řetěz se doplní a jméno ověří zvlášť.
   Hosting certifikát mění i s vydavatelem: 13. 9. 2026 `vmm152.farma.gigaserver.cz` od Let's
   Encrypt (chyběl mezilehlý YR2), 16. 9. 2026 `wh54.farma.gigaserver.cz` od ZeroSSL (chybí
-  mezilehlý „ZeroSSL RSA DV SSL CA 2“). Když ověření selže, podívat se, co server posílá
-  (`openssl s_client … -showcerts`), a balík vyrobit znovu.
+  mezilehlý „ZeroSSL RSA DV SSL CA 2“), 11. 11. 2026 tamtéž zase Let's Encrypt YR2. YR2 vede
+  ke kořeni „Root YR“, který systém nezná, proto balík nese i jeho verzi podepsanou ISRG Root X1.
+  Balík obsahuje oba vydavatele, ať přežije další výměnu. Když ověření selže, podívat se, co
+  server posílá (`openssl s_client … -showcerts`), a balík vyrobit znovu.
 
 Rozložení na FTP — kód leží vedle docrootu, ne v něm:
 
@@ -360,9 +362,12 @@ return ['verejne' => dirname(__DIR__, 2) . '/kontrolatiketu.petrf22.cz/v1'];
 připojením ověřit certifikát i jméno, `lftp` pak smí vynechat jen kontrolu jména:
 
 ```bash
-# mezilehlý certifikát podle „CA Issuers“ v certifikátu serveru (stav 16. 9. 2026)
-curl -sS http://crt.sectigo.com/ZeroSSLRSADVSSLCA2.crt | openssl x509 -inform DER \
-  | cat /etc/ssl/certs/ca-certificates.crt - > ~/.local/share/petrf22-ftp-ca.pem
+# mezilehlé certifikáty podle „CA Issuers“ (stav 2. 12. 2026: Let's Encrypt YR2 + Root YR,
+# pro případ návratu i ZeroSSL)
+for u in http://yr2.i.lencr.org/ http://yr.i.lencr.org/ \
+         http://crt.sectigo.com/ZeroSSLRSADVSSLCA2.crt; do
+  curl -sS "$u" | openssl x509 -inform DER
+done | cat /etc/ssl/certs/ca-certificates.crt - > ~/.local/share/petrf22-ftp-ca.pem
 
 echo QUIT | openssl s_client -connect ftp.petrf22.cz:21 -starttls ftp -brief -verify_return_error \
   -CAfile ~/.local/share/petrf22-ftp-ca.pem -verify_hostname wh54.farma.gigaserver.cz \

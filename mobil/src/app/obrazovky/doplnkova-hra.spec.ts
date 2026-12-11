@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { prectiTiket } from '@kontrola-tiketu/ocr';
 import { tiketEJ } from '../../../knihovny/ocr/test/pomocnici';
-import { ROVNE, SPORTKA_14_9, SPORTKA_BEZ_SANCE } from '../../../knihovny/ocr/test/tiketyZFotek';
+import { ROVNE, SPORTKA_11_12, SPORTKA_14_9 } from '../../../knihovny/ocr/test/tiketyZFotek';
 import { Stav } from '../data/stav';
 import { ULOZISTE } from '../data/tokeny';
 import { UlozisteVPameti } from '../data/uloziste';
@@ -30,7 +30,7 @@ describe('Doplňková hra podle ANO / NE na tiketu', () => {
   }
 
   it('u NE kód nevyplní, řekne proč a uloží tiket bez Šance', async () => {
-    const { el, kod, f } = await formular(SPORTKA_BEZ_SANCE);
+    const { el, kod, f } = await formular(SPORTKA_11_12);
     expect(kod.value).toBe('');
     expect(el.querySelector('.doplnkova-ne')?.textContent).toContain('NE');
     expect(el.querySelector('.doplnkova-nevim')).toBeNull();

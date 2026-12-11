@@ -13,10 +13,22 @@ export interface Vydani {
   readonly sekce: readonly SekceZmen[];
 }
 
-export const VERZE = '1.3.1';
+export const VERZE = '1.3.2';
 
 /** Nejnovější vydání první. */
 export const HISTORIE: readonly Vydani[] = [
+  {
+    verze: '1.3.2',
+    datum: '2026-12-11',
+    sekce: [
+      {
+        nazev: 'Opraveno',
+        polozky: [
+          'Tiket s dvoucifernou cenou (třeba 30 nebo 60 Kč za jedno slosování) se z fotky přečte správně — řádek s datem a cenou už nevypadá jako další sloupec s číslem 30 a cena se doplní',
+        ],
+      },
+    ],
+  },
   {
     verze: '1.3.1',
     datum: '2026-12-11',

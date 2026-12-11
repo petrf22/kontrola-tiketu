@@ -16,6 +16,12 @@ dostanou jen položky označené `aplikace` — uživatele mobilu nezajímá, co
 ani v sestavování. Vydání, ve kterém
 pro uživatele nic není, se v aplikaci neukáže vůbec.
 
+## [1.3.2] – 2026-12-11
+
+### Opraveno
+- Tiket s dvoucifernou cenou (třeba 30 nebo 60 Kč za jedno slosování) se z fotky přečte správně — řádek s datem a cenou už nevypadá jako další sloupec s číslem 30 a cena se doplní (aplikace)
+- Že aplikace nepustí spojení jinam než na server výsledků, hlídá test na zařízení; tikety bez doplňkové hry jsou ověřené na skutečných fotkách všech tří her (build)
+
 ## [1.3.1] – 2026-12-11
 
 ### Opraveno

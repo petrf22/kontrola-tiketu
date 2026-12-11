@@ -57,7 +57,7 @@ konkrétní tiket.
 
 ## Stav
 
-**Verze 1.3.0** (29. 11. 2026) — aplikace je v Google Play v produkci od verze 1.0.0
+**Verze 1.3.1** (11. 12. 2026) — aplikace je v Google Play v produkci od verze 1.0.0
 (14. 10. 2026), backend běží na `kontrolatiketu.petrf22.cz` od 13. 9. 2026. Historie změn je
 v [`CHANGELOG.md`](CHANGELOG.md), postup vydání v [`mobil/docs/vydani.md`](mobil/docs/vydani.md).
 

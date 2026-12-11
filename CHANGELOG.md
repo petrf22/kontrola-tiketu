@@ -16,6 +16,12 @@ dostanou jen položky označené `aplikace` — uživatele mobilu nezajímá, co
 ani v sestavování. Vydání, ve kterém
 pro uživatele nic není, se v aplikaci neukáže vůbec.
 
+## [1.3.1] – 2026-12-11
+
+### Opraveno
+- Čísla sloupce jde oddělit i čárkou, tečkou nebo pomlčkou — číselná klávesnice Samsungu nemá mezeru, takže tikety na ní nešly zadat ani opravit (aplikace)
+- Aktualizované knihovny: Angular, Capacitor, PHPStan a Prettier (build)
+
 ## [1.3.0] – 2026-11-29
 
 ### Opraveno

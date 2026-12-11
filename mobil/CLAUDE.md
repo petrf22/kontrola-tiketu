@@ -8,7 +8,7 @@ souboru (importem). Společná pravidla repozitáře jsou v kořenovém `CLAUDE.
 
 ```bash
 npm install          # po instalaci je potřeba npm approve-scripts esbuild
-npm test             # vitest, 730 testů (jádro, OCR, soukromí aplikace, síť, tok dat, web)
+npm test             # vitest, 737 testů (jádro, OCR, soukromí aplikace, síť, tok dat, web)
 npm run test:angular -- --watch=false   # 136 testů obrazovek (seznam, detail, formulář, výsledky)
 npm run typecheck    # tsc strict nad knihovnami a testy
 npx ng serve         # vývoj v prohlížeči
@@ -160,16 +160,23 @@ Konfigurace nahradí `src/app/data/rezim.ts` souborem `rezim.web.ts` (`WEB = tru
 adresa backendu zůstává ostrá. Ve webovém režimu:
 
 - trasy jen `tiket/novy`, `kontrola`, `import`, `o-aplikaci` (`webovaTrasa` v `app.routes.ts`),
-  přes `#/…` (`withHashLocation`), aby server nemusel přepisovat cesty,
+  přes `#/…` (`withHashLocation`), aby server nemusel přepisovat cesty; kód všech čtyř se
+  **přednačte hned po startu** (`PreloadAllModules`) — jinak by si prohlížeč obrazovku výsledku
+  stáhl až po odeslání tiketu, server by v logu poznal kontrolu a bez sítě by výsledek nevyšel,
+- při `pagehide` se dočasný tiket zapomene a obsah skryje, návrat z back/forward cache stránku
+  načte znovu (`odchodZWebu.ts`); `DestroyRef.onDestroy` při odchodu na jiný web nemusí proběhnout,
+- formulář tiketu má `autocomplete="off"`, aby prohlížeč čísla neobnovoval ani nepamatoval,
 - formulář je vždy „kontrola bez uložení“ a volbu uložení nenabízí, detail nenabízí „Přesto uložit“,
 - síť jde přes `sitWeb` (`fetch` bez cookies, Refereru a mezipaměti) ve `stahovani.ts`,
 - úložiště jen `UlozisteVPameti`; **žádné localStorage, IndexedDB, cookies ani service worker**,
 - sestavení nevkládá kritické CSS (`inlineCritical: false`), protože beasties k němu přidá inline
   `<script>` a ten by CSP z `backend/public/.htaccess` zablokovala.
 
-Hlídá to `test/web.test.ts`. Lokálně `npx ng serve --configuration web` (ostrý backend má CORS `*`).
+Hlídá to `test/web.test.ts`; sestavený `index.html` kontroluje jen s `VYZADUJ_WEB=1` (CI) nebo
+když `dist/web` existuje. Lokálně `npx ng serve --configuration web` (ostrý backend má CORS `*`).
 Ověřeno 11. 12. 2026 v Chrome se CSP jako na serveru: skutečný tiket uživatele (Eurojackpot 4×
-s Extra 6) vyšel 640 Kč a výhra 60 Kč, ven šly jen GET na `/v1/`.
+s Extra 6) vyšel 640 Kč a výhra 60 Kč, ven šly jen GET na `/v1/`. Tamtéž: obrazovka výsledku se
+stáhne při startu a návrat z jiného webu tlačítkem Zpět ukáže jen „Tiket … už byl zapomenut“.
 
 ## Ceník
 

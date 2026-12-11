@@ -7,3 +7,4 @@ nav a.aktivni { background: var(--barva-plocha); color: var(--barva-duraz); font
 footer { display: flex; flex-direction: column; gap: .2rem; margin-top: 2rem; padding-top: .75rem; border-top: 1px solid var(--barva-ram); font-size: .8rem; color: var(--barva-text-tlumeny); }
 footer .chybi { color: var(--barva-text); }
 .poplach { padding: .75rem; border-left: 3px solid var(--barva-chyba); background: var(--barva-plocha); font-size: .85rem; }
+.soukromi { margin: 0 0 1rem; font-size: .85rem; color: var(--barva-text-tlumeny); }

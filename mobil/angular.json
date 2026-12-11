@@ -55,6 +55,28 @@
                   "with": "src/app/data/adresa-backendu.vyvoj.ts"
                 }
               ]
+            },
+            "web": {
+              "budgets": [
+                {
+                  "type": "initial",
+                  "maximumWarning": "500kB",
+                  "maximumError": "1MB"
+                },
+                {
+                  "type": "anyComponentStyle",
+                  "maximumWarning": "4kB",
+                  "maximumError": "8kB"
+                }
+              ],
+              "outputHashing": "all",
+              "fileReplacements": [
+                {
+                  "replace": "src/app/data/rezim.ts",
+                  "with": "src/app/data/rezim.web.ts"
+                }
+              ],
+              "outputPath": "dist/web"
             }
           },
           "defaultConfiguration": "production"
@@ -67,6 +89,9 @@
             },
             "development": {
               "buildTarget": "kontrola-tiketu-app:build:development"
+            },
+            "web": {
+              "buildTarget": "kontrola-tiketu-app:build:web"
             }
           },
           "defaultConfiguration": "development"

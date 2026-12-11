@@ -64,6 +64,24 @@ export const sitCapacitor: Sit = async (url) => {
   return { stav: odpoved.status, telo: zBase64(odpoved.data) };
 };
 
+/**
+ * Síť webové verze. Prohlížeč User-Agent přepsat nedovolí, takže server vidí ten
+ * prohlížeče — jako u každé jiné stránky. Jinak platí totéž co v aplikaci: jen GET bez
+ * parametrů, bez cookies, bez Refereru, bez mezipaměti prohlížeče (nové se pozná z hashů
+ * v manifestu, ne z podmíněných dotazů) a bez přesměrování jinam.
+ */
+export const sitWeb: Sit = async (url) => {
+  const odpoved = await fetch(url, {
+    credentials: 'omit',
+    cache: 'no-store',
+    referrerPolicy: 'no-referrer',
+    redirect: 'error',
+    signal: AbortSignal.timeout(30_000),
+  });
+  if (odpoved.status !== 200) return { stav: odpoved.status, telo: new Uint8Array() };
+  return { stav: odpoved.status, telo: new Uint8Array(await odpoved.arrayBuffer()) };
+};
+
 /** Android vkládá do base64 konce řádků; `atob` bílé znaky podle specifikace přeskočí. */
 function zBase64(base64: string): Uint8Array<ArrayBuffer> {
   return Uint8Array.from(atob(base64), (znak) => znak.charCodeAt(0));

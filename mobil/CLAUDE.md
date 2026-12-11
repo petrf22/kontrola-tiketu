@@ -8,11 +8,12 @@ souboru (importem). Společná pravidla repozitáře jsou v kořenovém `CLAUDE.
 
 ```bash
 npm install          # po instalaci je potřeba npm approve-scripts esbuild
-npm test             # vitest, 720 testů (jádro, OCR, soukromí aplikace, síť, tok dat)
+npm test             # vitest, 730 testů (jádro, OCR, soukromí aplikace, síť, tok dat, web)
 npm run test:angular -- --watch=false   # 136 testů obrazovek (seznam, detail, formulář, výsledky)
 npm run typecheck    # tsc strict nad knihovnami a testy
 npx ng serve         # vývoj v prohlížeči
-npx ng build         # web do dist/
+npx ng build         # aplikace do dist/ (webDir Capacitoru)
+npx ng build --configuration web   # webová verze do dist/web/ (viz „Webová verze“)
 
 export ANDROID_HOME=$HOME/Android/Sdk JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
 npx cap sync android
@@ -151,6 +152,24 @@ opustí jinudy. Všechny kroky jdou s `replaceUrl`, takže „zpět“ vede vžd
 Stejnou nabídku má i detail právě uloženého tiketu: formulář (a „Přesto uložit“) tam naviguje
 s `?pridany=1`, odkazy pak vedou bez `kontrola=1`, takže formulář předvybere uložení. Tiket
 otevřený ze seznamu parametr nemá a nabídku neukáže.
+
+## Webová verze
+
+`npx ng build --configuration web` → `dist/web/browser` (schválně mimo `webDir` Capacitoru).
+Konfigurace nahradí `src/app/data/rezim.ts` souborem `rezim.web.ts` (`WEB = true`) a nic jiného;
+adresa backendu zůstává ostrá. Ve webovém režimu:
+
+- trasy jen `tiket/novy`, `kontrola`, `import`, `o-aplikaci` (`webovaTrasa` v `app.routes.ts`),
+  přes `#/…` (`withHashLocation`), aby server nemusel přepisovat cesty,
+- formulář je vždy „kontrola bez uložení“ a volbu uložení nenabízí, detail nenabízí „Přesto uložit“,
+- síť jde přes `sitWeb` (`fetch` bez cookies, Refereru a mezipaměti) ve `stahovani.ts`,
+- úložiště jen `UlozisteVPameti`; **žádné localStorage, IndexedDB, cookies ani service worker**,
+- sestavení nevkládá kritické CSS (`inlineCritical: false`), protože beasties k němu přidá inline
+  `<script>` a ten by CSP z `backend/public/.htaccess` zablokovala.
+
+Hlídá to `test/web.test.ts`. Lokálně `npx ng serve --configuration web` (ostrý backend má CORS `*`).
+Ověřeno 11. 12. 2026 v Chrome se CSP jako na serveru: skutečný tiket uživatele (Eurojackpot 4×
+s Extra 6) vyšel 640 Kč a výhra 60 Kč, ven šly jen GET na `/v1/`.
 
 ## Ceník
 

@@ -133,9 +133,12 @@ dead code postavený na špatném předpokladu je horší než žádný.
   fotka potichu nedala sériové číslo a obrazovka „Jen kód“ skončila chybou. Sériové číslo
   se teď hledá za značkou `02 01 00 16 01 00` a magic je jen `RBF1`.
 - **První bajt hlavičky odpovídá hře.** `0x13` sedí na dvou tiketech Eurojackpotu s různým
-  počtem sloupců i slosování; Sportka a Euromiliony mají zatím po jednom vzorku. Neznámý bajt
-  proto není chyba, jen hru neurčí.
-- Bajt 5 je u všech čtyř tiketů konec sériového čísla − 32. Nic se na tom nestaví.
+  počtem sloupců i slosování. Tři tikety z 11. 12. 2026 (jeden sloupec, jedno slosování,
+  doplňková hra `NE`) daly druhý vzorek každé hry: Eurojackpot `13 00 02 00 01`, Sportka
+  `0f 00 01 00 01`, Euromiliony `0c 00 01 00 01`. Všechny tři mají délku 61, šifrovaný blok
+  24 bajtů a sériové číslo od bajtu 41, takže délka hru neprozradí. Neznámý bajt dál není
+  chyba, jen hru neurčí.
+- Bajt 5 je u všech sedmi tiketů konec sériového čísla − 32. Nic se na tom nestaví.
 - Bajty jsou z zxing-cpp, ne z ML Kitu. Že je telefon vrací stejně, zbývá ověřit.
 
 **Pozor na jednu věc:** bajty přicházejí jako **znaménkové** Java hodnoty, takže se musí
@@ -204,8 +207,8 @@ JOKER NÁSOBÍ VÝHRY NA KOLE ŠTĚSTÍ.` Starý nekotvený vzor Šance na ni se
 - **Doplňková hra:** kód je vytištěný vždy, jestli se vsadila, říká až `ANO`/`NE` na konci
   řádku (`prectiDoplnkovouHru`, 4. 10. 2026). U `NE` se kód nevyplní, jinak by se vyhodnocoval
   a hlásil falešné výhry. Když se `ANO`/`NE` nepřečte, kód se vyplní a formulář upozorní, ať ho
-  uživatel u `NE` smaže — umazat je snazší než dopisovat. Tiket s `NE` zatím nikdo nevyfotil,
-  podoba je podle popisu uživatele.
+  uživatel u `NE` smaže — umazat je snazší než dopisovat. Podoba řádku s `NE` je ověřená na
+  fotkách všech tří her z 11. 12. 2026 (níž).
 - **Hlavička** má rozsah dat a v závorce dny, na které tiket platí — Sportka `6 (ST,PA,NE)`
   od 16. do 27. 9. vychází přesně na šest slosování. Euromiliony závorku netisknou, proto se
   počet slosování čte za popiskem `SLOSOVÁNÍ`, ne před závorkou.
@@ -220,6 +223,26 @@ JOKER NÁSOBÍ VÝHRY NA KOLE ŠTĚSTÍ.` Starý nekotvený vzor Šance na ni se
     výběr, nebo pokryté dny.
   - Ve formuláři jsou zaškrtnuté dny `linkedSignal` nad odvozenými dny. Ruční výběr se přepíše,
     jen když se odvozené dny opravdu změní (datum, počet 1 ↔ víc, hra).
+
+### Tikety s nevsazenou doplňkovou hrou (fotky 11. 12. 2026)
+
+Všechny tři hry, každá na jedno slosování a s jedním sloupcem. Přepisy jsou v `tiketyZFotek.ts`
+(`*_11_12`, s vymyšlenými čísly).
+
+| | Eurojackpot | Sportka | Euromiliony |
+|---|---|---|---|
+| hlavička | `SLOSOVÁNÍ: 1 (PÁ)  11.12.2026` | `SLOSOVÁNÍ: 1 (PÁ)  11.12.2026` | `SLOSOVÁNÍ: 1   12.12.2026` |
+| doplňková hra | `Extra 6:  ######  NE` | `Šance:  ######  NE` | `Eurošance:  #####  NE` |
+| pod ní | `11.12.2026  60 Kč  13:20:10` | `11.12.2026  30 Kč  13:20:03` | `11.12.2026  30 Kč  13:20:18` |
+
+- Kód doplňkové hry je vytištěný i u `NE`, `NE` stojí na konci téhož řádku jako `ANO`.
+- Na jedno slosování je v hlavičce jedno datum místo rozsahu, Euromiliony ani tady nemají
+  závorku se dny. `(PÁ)` sám hru neurčí, losuje Eurojackpot i Sportka.
+- Cena je bez doplňkové hry (1 × 60, 1 × 30, 1 × 30 Kč) a sedí s ceníkem (`test/cenaTiketu.test.ts`).
+- **Dvouciferná cena odhalila chybu:** řádek `11.12.2026  30 Kč  13:20:18` začíná dnem
+  s tečkou, který vypadá jako pořadí sloupce `11.`, a `30` jako číslo z osudí. Tiket dostal
+  sloupec navíc a nepřečetl cenu. Dřív byly ceny třímístné, a ty dvojicí nejsou. Řádek
+  začínající platným datem už sloupcem není (`zacinaDatem` v `tiket.ts`).
 
 ### Starší tiket Sazky (fotka 15. 9. 2026)
 

@@ -37,7 +37,7 @@ Ověřené příkazy:
 
 ```bash
 cd backend && composer test && composer phpstan      # PHPUnit 111 testů, PHPStan level max
-cd mobil && npm test && npm run typecheck            # vitest 703 testů, tsc strict
+cd mobil && npm test && npm run typecheck            # vitest 720 testů, tsc strict
 cd mobil && npm run test:angular -- --watch=false    # obrazovky v prohlížeči, 136 testů
 node --test 'nastroje/**/*.test.mjs'                 # generátor verze a hlídač, 52 testů
 node nastroje/verze/sync.mjs                         # přegeneruje verzi; musí projít bez změny souborů
@@ -65,8 +65,9 @@ a sedm skutečných tiketů uživatele sedí na výhru vyplacenou prodejnou
 (21. 10. 2026). Backend je nasazený na `kontrolatiketu.petrf22.cz` (13. 9. 2026; Gigaserver,
 jen FTP — viz `backend/docs/backend.md`). Na zařízení je ověřené stažení všech výsledků přes
 allowlist s prázdnými `<trust-anchors />` i fotka a čárový kód bez odstraněného
-`datatransport` (0.2.0, 14. 9. 2026). Neověřené zůstává, že spojení na jinou doménu selže —
-viz `mobil/docs/vydani.md`, „Co vydání ještě blokuje“.
+`datatransport` (0.2.0, 14. 9. 2026). Že spojení na jinou doménu selže, ověřuje instrumentační
+test `SitovyAllowlistTest` — prošel 11. 12. 2026 na emulátoru s Androidem 16, na fyzickém
+telefonu zatím ne (`mobil/docs/vydani.md`, „Co vydání ještě blokuje“).
 
 ## Účel a hlavní omezení
 

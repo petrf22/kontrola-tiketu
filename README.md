@@ -113,11 +113,10 @@ aktualizace knihoven hlídá Dependabot.
 
 Aby nevznikl mylný dojem, že je všechno vyzkoušené:
 
-- **Že spojení jinam než na server výsledků selže, se na telefonu neověřilo.** Ověřené je
-  jen to, že allowlist stažení výsledků pustí (14. 9. 2026, verze 0.2.0 z Google Play).
-  Sestavené APK hlídá test, chování systému na zařízení ne.
-- **Tiket s nevsazenou doplňkovou hrou (`NE`) zatím nikdo nevyfotil** — čtení vychází
-  z popisu, ne z papíru ([`mobil/docs/ocr-a-carovy-kod.md`](mobil/docs/ocr-a-carovy-kod.md)).
+- **Že spojení jinam než na server výsledků selže, se ověřilo jen na emulátoru** (Android 16,
+  11. 12. 2026, instrumentační test `SitovyAllowlistTest`), ne na fyzickém telefonu. Na
+  telefonu je ověřené, že allowlist stažení výsledků pustí (14. 9. 2026, verze 0.2.0
+  z Google Play).
 
 Zadání a postup jsou v [`zadani-kontrola-tiketu.md`](zadani-kontrola-tiketu.md).
 

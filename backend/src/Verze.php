@@ -8,5 +8,5 @@ namespace KontrolaTiketu;
 
 final class Verze
 {
-    public const VERZE = '1.3.1';
+    public const VERZE = '1.3.2';
 }

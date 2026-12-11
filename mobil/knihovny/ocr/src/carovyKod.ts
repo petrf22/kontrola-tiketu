@@ -41,9 +41,10 @@ export const NEJMENSI_DELKA =
 /**
  * Hra podle prvního bajtu hlavičky.
  *
- * Eurojackpot `0x13` sedí na dvou tiketech s různým počtem sloupců i slosování (9. a 14. 9. 2026).
- * Sportka a Euromiliony mají zatím po jednom tiketu (14. 9. 2026), takže neznámý bajt není
- * chyba — jen z kódu hra nevyplyne a rozhodne text z fotky, nebo uživatel.
+ * Eurojackpot `0x13` sedí na třech tiketech (9. a 14. 9. a 11. 12. 2026), Sportka a Euromiliony
+ * na dvou (14. 9. a 11. 12. 2026), s různým počtem sloupců, slosování i s doplňkovou hrou i bez
+ * ní. Neznámý bajt přesto není chyba — jen z kódu hra nevyplyne a rozhodne text z fotky, nebo
+ * uživatel.
  */
 const HRA_PODLE_HLAVICKY: ReadonlyMap<number, Hra> = new Map([
   [0x13, 'eurojackpot'],

@@ -15,7 +15,7 @@ import {
   type Sloupec,
   type Tiket,
 } from '@kontrola-tiketu/jadro';
-import { prectiCisla, vsazeneDny, type VysledekCteni } from '@kontrola-tiketu/ocr';
+import { prectiZadanaCisla, vsazeneDny, type VysledekCteni } from '@kontrola-tiketu/ocr';
 import {
   cenaZaSlosovaniZPapiru,
   konecPodlePapiru,
@@ -883,8 +883,8 @@ export class NovyTiket {
   private readonly sloupce = computed<readonly Sloupec[]>(() => {
     const hra = this.hra();
     return this.radky().map((radek): Sloupec => {
-      const cisla = prectiCisla(radek.cisla).map((c) => c.hodnota);
-      const druhe = prectiCisla(radek.druheOsudi).map((c) => c.hodnota);
+      const cisla = prectiZadanaCisla(radek.cisla).map((c) => c.hodnota);
+      const druhe = prectiZadanaCisla(radek.druheOsudi).map((c) => c.hodnota);
       switch (hra) {
         case 'eurojackpot':
           return { hra, cisla, eurocisla: druhe };

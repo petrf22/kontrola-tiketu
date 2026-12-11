@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { prectiCislaSloupce, prectiCislo, prectiCisla } from '../src/index.js';
+import { prectiCislaSloupce, prectiCislo, prectiCisla, prectiZadanaCisla } from '../src/index.js';
 
 describe('prectiCislo', () => {
   it('přečte jedno- i dvouciferné číslo', () => {
@@ -65,6 +65,30 @@ describe('prectiCisla', () => {
 
   it('řádek bez čísel dá prázdný seznam', () => {
     expect(prectiCisla('------------------------------')).toEqual([]);
+  });
+});
+
+describe('prectiZadanaCisla — ruční zadání, číselná klávesnice Samsungu nemá mezeru', () => {
+  const hodnoty = (text: string) => prectiZadanaCisla(text).map((c) => c.hodnota);
+
+  it('oddělí čísla čárkou, tečkou i pomlčkou', () => {
+    expect(hodnoty('1,2,3')).toEqual([1, 2, 3]);
+    expect(hodnoty('1.2.3')).toEqual([1, 2, 3]);
+    expect(hodnoty('1-2-3')).toEqual([1, 2, 3]);
+  });
+
+  it('snese víc oddělovačů za sebou i na konci (fotka kolegy, 10. 12. 2026)', () => {
+    expect(hodnoty('1.-7,')).toEqual([1, 7]);
+    expect(hodnoty('5, 12.  23-40')).toEqual([5, 12, 23, 40]);
+  });
+
+  it('mezery fungují dál', () => {
+    expect(hodnoty('23 30 33 37 47')).toEqual([23, 30, 33, 37, 47]);
+  });
+
+  it('prázdné pole ani samé oddělovače nedají číslo', () => {
+    expect(hodnoty('')).toEqual([]);
+    expect(hodnoty(' .,- ')).toEqual([]);
   });
 });
 

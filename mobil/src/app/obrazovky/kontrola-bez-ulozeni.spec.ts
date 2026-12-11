@@ -81,6 +81,15 @@ describe('Kontrola bez uložení', () => {
     expect(TestBed.inject(DocasnyTiket).tiket()?.sloupce[0]?.cisla).toEqual([47, 14, 27, 34, 1]);
   });
 
+  it('čísla oddělená tečkou, čárkou nebo pomlčkou přečte — klávesnice Samsungu nemá mezeru', async () => {
+    const f = await formular('2026-09-08', 1);
+    vypln(f, '.sloupec input:not(.euro)', '47.14,27-34.1');
+    vypln(f, '.sloupec .euro', '4.-1,');
+    await klikni(f, 'Zkontrolovat tiket');
+    expect(f.nativeElement.querySelector('[aria-invalid=true]')).toBeNull();
+    expect(TestBed.inject(DocasnyTiket).tiket()?.sloupce[0]).toEqual(tiket.sloupce[0]);
+  });
+
   it('tiket před slosováním nezkontroluje a upozorní, že by se zapomněl', async () => {
     const f = await formular('2026-09-22', 1);
     expect(f.nativeElement.querySelector('.nelze-zkontrolovat').textContent).toContain('ještě nebyl slosován');

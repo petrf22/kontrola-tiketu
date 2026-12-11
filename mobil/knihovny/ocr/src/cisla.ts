@@ -75,6 +75,23 @@ export function prectiCisla(text: string): NactenaHodnota[] {
 }
 
 /**
+ * Přečte čísla, která uživatel zadal ručně do formuláře.
+ *
+ * Na rozdíl od {@link prectiCisla} je oddělovačem cokoliv, co není číslice ani písmeno —
+ * mezera, čárka, tečka, pomlčka i jejich kombinace. Pole sloupců mají číselnou klávesnici
+ * a ta na Samsungu mezeru nemá, jen `.`, `,` a `-` (10. 12. 2026 z `1.-7,` nevzniklo nic).
+ *
+ * Pro text z rozpoznávače se nehodí: tam tečka čísla nedělí, jinak by se datum
+ * `08.09.2026` z hlavičky přečetlo jako tři čísla.
+ */
+export function prectiZadanaCisla(text: string): NactenaHodnota[] {
+  return text
+    .split(/[^\p{L}\p{N}|]+/u)
+    .map(prectiCislo)
+    .filter((c): c is NactenaHodnota => c !== null);
+}
+
+/**
  * Přečte čísla sloupce tiketu — jen pro text z rozpoznávače, ne pro ruční zadání.
  *
  * Na tiketu je každé číslo vytištěné jako dvojice číslic (`02`, nikdy `2`). Z toho plyne,

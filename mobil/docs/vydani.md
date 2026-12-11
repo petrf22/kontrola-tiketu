@@ -418,9 +418,10 @@ Nutný kvůli Play: aktualizace musí cílit na API vydané nejpozději před ro
 platí od 31. 8. 2026; **API 37 bude podle stejného cyklu povinné zhruba koncem srpna 2027**
 (oficiální datum k 15. 10. 2026 ještě není). Capacitor 8 stojí na AGP 8.13 a `compileSdk` 36.
 
-Capacitor 9 byl 15. 10. 2026 ve verzi `9.0.0-alpha.8` a přináší najednou:
+Capacitor 9 je stabilní (9.1.x, prosinec 2026) a přináší najednou:
 
-- AGP 9.2.1, Gradle wrapper 9.5.1, `compileSdk`/`targetSdk` 37, `minSdkVersion` 26 (teď 24),
+- AGP 9.4.1, Gradle wrapper 9.8.2 (`cap migrate`), `compileSdk`/`targetSdk` 37,
+  `minSdkVersion` 26 (teď 24 — konec Androidu 7),
 - vestavěný Kotlin v AGP 9 — pluginy kamery a souborů dnes aplikují `kotlin-android` samy,
 - pluginy ve verzi 9 — `@capacitor/*` i `@capacitor-mlkit/*` od capawesome.
 
@@ -431,6 +432,11 @@ major AGP ani Gradle wrapperu nenabízí (`.github/dependabot.yml`). Přechod je
 bude Capacitor 9 stabilní a ML Kit pluginy pro něj vyjdou: `npx cap migrate`, pak
 `test/soukromi.test.ts` proti sestavenému APK (`aapt2`, sloučený manifest — oprávnění,
 `datatransport`, odstraněné aktivity) a sken a fotka tiketu na telefonu.
+
+**Stav k 11. 12. 2026:** `@capacitor-mlkit/*` jsou nejvýš ve verzi 8.2.2, pro Capacitor 9 zatím
+nevyšly. PR #44 Dependabotu (Capacitor 9.1.0) na buildu pro Android padalo a je zavřené; hlavní
+verze `@capacitor/*`, `@capacitor-community/*` a `@capacitor-mlkit/*` Dependabot ignoruje
+(`.github/dependabot.yml`). Až ML Kit 9 vyjde, ignorování odebrat a přejít podle postupu výše.
 
 Čtečka kódů od 8.2 (capawesome) už v `scan()` nevolá Googlí modul, ale vlastní `ScanActivity`
 (`exported="false"`), kterou přidává do manifestu. Aplikace `scan()` nepoužívá (jen `startScan`

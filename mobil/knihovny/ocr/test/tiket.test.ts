@@ -10,12 +10,14 @@ import {
 } from '../src/index.js';
 import { tiketEJ } from './pomocnici.js';
 import {
+  EUROJACKPOT_11_12,
   EUROJACKPOT_14_9,
   EUROJACKPOT_SAZKA_2021,
+  EUROMILIONY_11_12,
   EUROMILIONY_14_9,
   ROVNE,
+  SPORTKA_11_12,
   SPORTKA_14_9,
-  SPORTKA_BEZ_SANCE,
 } from './tiketyZFotek.js';
 
 /** Tiket Eurojackpotu přesně podle rozvržení ze zadání, včetně hlavičky a oddělovačů. */
@@ -114,6 +116,21 @@ describe('prectiTiket — vadné čtení', () => {
   it('nechá si původní text řádku, ať je co porovnat s papírem', () => {
     const vysledek = prectiTiket(tiketEJ([['1: 23 30 33 37 47', '02 03 NT']]), 'eurojackpot');
     expect(vysledek.sloupce[0]?.text).toBe('1: 23 30 33 37 47 02 03 NT');
+  });
+
+  it('řádek s datem a dvoucifernou cenou není sloupec a cena se přečte', () => {
+    const vysledek = prectiTiket(
+      tiketEJ([...CELY_TIKET, ['Extra 6:  123456', 'NE'], ['11.12.2026  60 Kč', '13:20:10']]),
+      'eurojackpot',
+      ROVNE,
+    );
+    expect(vysledek.sloupce).toHaveLength(3);
+    expect(vysledek.cenaKc).toBe(60);
+  });
+
+  it('pořadí s tečkou zůstává sloupcem, když za ním není datum', () => {
+    const vysledek = prectiTiket(tiketEJ([['1. 23 30 33 37 47', '02 03 NT']]), 'eurojackpot', ROVNE);
+    expect(vysledek.sloupce.map((s) => s.cisla)).toEqual([[23, 30, 33, 37, 47]]);
   });
 
   it('nic nerozpoznaného nedá žádný sloupec, ne vymyšlený', () => {
@@ -317,13 +334,6 @@ describe('prectiTiket — přepisy tiketů ze 14. 9. 2026', () => {
     expect(jeBezProblemu(vysledek)).toBe(true);
   });
 
-  it('Sportka bez Šance — kód za NE se nevyplní', () => {
-    const vysledek = prectiTiket(tiketEJ(SPORTKA_BEZ_SANCE), 'sportka', ROVNE);
-    expect(vysledek.kodDoplnkoveHry).toBeNull();
-    expect(vysledek.vsazenaDoplnkovaHra).toBe(false);
-    expect(vysledek.sloupce).toHaveLength(3);
-  });
-
   it('Eurojackpot, starší tiket Sazky na jedno slosování', () => {
     const vysledek = prectiTiket(tiketEJ(EUROJACKPOT_SAZKA_2021), 'eurojackpot', ROVNE);
     // Datum sázky 25.05.21 níž na tiketu nesmí přebít datum slosování.
@@ -353,6 +363,46 @@ describe('prectiTiket — přepisy tiketů ze 14. 9. 2026', () => {
     expect(vysledek.vsazenaDoplnkovaHra).toBe(true);
     expect(vysledek.cenaKc).toBe(360);
     expect(jeBezProblemu(vysledek)).toBe(true);
+  });
+});
+
+describe('prectiTiket — přepisy tiketů s NE z 11. 12. 2026', () => {
+  it('Eurojackpot — Extra 6 za NE se nevyplní', () => {
+    const vysledek = prectiTiket(tiketEJ(EUROJACKPOT_11_12), 'eurojackpot', ROVNE);
+    expect(vysledek.hlavicka).toEqual({ pocetSlosovani: 1, dny: ['pa'], datum: '2026-12-11' });
+    expect(vsazeneDny(vysledek.hlavicka, 'eurojackpot')).toEqual(['pa']);
+    expect(vysledek.sloupce.map((s) => [s.cisla, s.druheOsudi])).toEqual([[[4, 15, 22, 37, 46], [3, 11]]]);
+    expect(vysledek.kodDoplnkoveHry).toBeNull();
+    expect(vysledek.vsazenaDoplnkovaHra).toBe(false);
+    expect(vysledek.cenaKc).toBe(60);
+    expect(jeBezProblemu(vysledek)).toBe(true);
+  });
+
+  it('Sportka — Šance za NE se nevyplní', () => {
+    const vysledek = prectiTiket(tiketEJ(SPORTKA_11_12), 'sportka', ROVNE);
+    expect(vysledek.hlavicka).toEqual({ pocetSlosovani: 1, dny: ['pa'], datum: '2026-12-11' });
+    expect(vsazeneDny(vysledek.hlavicka, 'sportka')).toEqual(['pa']);
+    expect(vysledek.sloupce.map((s) => s.cisla)).toEqual([[5, 13, 19, 27, 40, 48]]);
+    expect(vysledek.kodDoplnkoveHry).toBeNull();
+    expect(vysledek.vsazenaDoplnkovaHra).toBe(false);
+    expect(vysledek.cenaKc).toBe(30);
+    expect(jeBezProblemu(vysledek)).toBe(true);
+  });
+
+  it('Euromiliony — Eurošance za NE se nevyplní', () => {
+    const vysledek = prectiTiket(tiketEJ(EUROMILIONY_11_12), 'euromiliony', ROVNE);
+    expect(vysledek.hlavicka).toEqual({ pocetSlosovani: 1, dny: null, datum: '2026-12-12' });
+    expect(vsazeneDny(vysledek.hlavicka, 'euromiliony')).toEqual(['so']);
+    expect(vysledek.sloupce.map((s) => [s.cisla, s.druheOsudi])).toEqual([[[3, 9, 14, 18, 27, 29, 33], [2]]]);
+    expect(vysledek.kodDoplnkoveHry).toBeNull();
+    expect(vysledek.vsazenaDoplnkovaHra).toBe(false);
+    expect(vysledek.cenaKc).toBe(30);
+    expect(jeBezProblemu(vysledek)).toBe(true);
+  });
+
+  it('naTiket sestaví tiket bez doplňkové hry', () => {
+    const tiket = naTiket(prectiTiket(tiketEJ(SPORTKA_11_12), 'sportka', ROVNE), { id: 'ne' });
+    expect(tiket.kodDoplnkoveHry).toBeNull();
   });
 });
 

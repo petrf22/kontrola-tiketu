@@ -3,10 +3,13 @@ import type { Hra } from '@kontrola-tiketu/jadro';
 import { prectiKodDoplnkoveHry, rozpoznejHru, slozRadky } from '../src/index.js';
 import { tiketEJ } from './pomocnici.js';
 import {
+  EUROJACKPOT_11_12,
   EUROJACKPOT_14_9,
   EUROJACKPOT_SAZKA_2021,
+  EUROMILIONY_11_12,
   EUROMILIONY_14_9,
   ROVNE,
+  SPORTKA_11_12,
   SPORTKA_14_9,
 } from './tiketyZFotek.js';
 
@@ -18,11 +21,16 @@ const bez = (tiket: readonly string[][], ...vzory: RegExp[]) =>
 
 const REKLAMA = 'EXTRA ŠANCE NA VÝHRU S ALLWYN KLUBEM.';
 
-describe('rozpoznejHru — celé tikety ze 14. 9. 2026', () => {
+describe('rozpoznejHru — celé tikety ze 14. 9. a 11. 12. 2026', () => {
+  // Tikety z 11. 12. mají v hlavičce `(PÁ)`, ve kterém losuje Eurojackpot i Sportka, a doplňkovou
+  // hru s NE — hru musí dát logo a popisek, ne den.
   const pripady: [string, readonly string[][], Hra][] = [
     ['Eurojackpot', EUROJACKPOT_14_9, 'eurojackpot'],
     ['Sportka', SPORTKA_14_9, 'sportka'],
     ['Euromiliony', EUROMILIONY_14_9, 'euromiliony'],
+    ['Eurojackpot s NE', EUROJACKPOT_11_12, 'eurojackpot'],
+    ['Sportka s NE', SPORTKA_11_12, 'sportka'],
+    ['Euromiliony s NE', EUROMILIONY_11_12, 'euromiliony'],
   ];
 
   for (const [nazev, tiket, hra] of pripady) {

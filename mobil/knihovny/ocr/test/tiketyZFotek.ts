@@ -1,5 +1,5 @@
 /**
- * Přepisy tří skutečných tiketů vyfocených 14. 9. 2026 — po řádcích a útržcích, jak je na
+ * Přepisy skutečných tiketů vyfocených 14. 9. a 11. 12. 2026 — po řádcích a útržcích, jak je na
  * papíře rozděluje mezera.
  *
  * Rozvržení, popisky, hlavičky, reklamní řádky i ceny jsou opsané. **Vsazená čísla, kódy
@@ -46,14 +46,6 @@ export const SPORTKA_14_9: readonly string[][] = [
   ['01ABCDE', '12345-000000000-000002'],
 ];
 
-/**
- * Tentýž tiket, jen se Šancí nevsazenou. Nevyfocený — odvozený změnou `ANO` na `NE`, podoba
- * řádku podle popisu uživatele. Cena by na takovém tiketu byla jiná, proto se netestuje.
- */
-export const SPORTKA_BEZ_SANCE: readonly string[][] = SPORTKA_14_9.map((radek) =>
-  radek[1] === 'ANO' ? [radek[0]!, 'NE'] : radek,
-);
-
 export const EUROMILIONY_14_9: readonly string[][] = [
   ['Euromiliony'],
   ...REKLAMA,
@@ -67,6 +59,54 @@ export const EUROMILIONY_14_9: readonly string[][] = [
   CARA,
   ['ČÍSLO OBSTARAVATELSKÉ LICENCE:', '11111111'],
   ['01ABCDE', '12345-000000000-000003'],
+];
+
+/**
+ * Tikety všech tří her na jedno slosování a s nevsazenou doplňkovou hrou, vyfocené 11. 12. 2026.
+ * Kód doplňkové hry je vytištěný i tak, `NE` stojí na konci téhož řádku. Hlavička má jedno datum
+ * místo rozsahu; Euromiliony ani tady závorku se dny netisknou. Ceny jsou bez doplňkové hry.
+ */
+export const EUROJACKPOT_11_12: readonly string[][] = [
+  ['EUROJACKPOT'],
+  ...REKLAMA,
+  ['SLOSOVÁNÍ: 1 (PÁ)', '11.12.2026'],
+  CARA,
+  ['1: 04 15 22 37 46', '03 11 NT'],
+  CARA,
+  ['Extra 6:  246810', 'NE'],
+  ['11.12.2026  60 Kč', '13:20:10'],
+  CARA,
+  ['ČÍSLO OBSTARAVATELSKÉ LICENCE:', '11111111'],
+  ['01ABCDE', '12345-000000000-000005'],
+];
+
+export const SPORTKA_11_12: readonly string[][] = [
+  ['sportka'],
+  ['allwyn'],
+  ...REKLAMA,
+  ['SLOSOVÁNÍ: 1 (PÁ)', '11.12.2026'],
+  CARA,
+  ['1:  05 13 19 27 40 48  NT'],
+  CARA,
+  ['Šance:  135790', 'NE'],
+  ['11.12.2026  30 Kč', '13:20:03'],
+  CARA,
+  ['ČÍSLO OBSTARAVATELSKÉ LICENCE:', '11111111'],
+  ['01ABCDE', '12345-000000000-000006'],
+];
+
+export const EUROMILIONY_11_12: readonly string[][] = [
+  ['Euromiliony'],
+  ...REKLAMA,
+  ['SLOSOVÁNÍ: 1', '12.12.2026'],
+  CARA,
+  ['1: 03 09 14 18 27 29 33  -  02 NT'],
+  CARA,
+  ['Eurošance:  97531', 'NE'],
+  ['11.12.2026  30 Kč', '13:20:18'],
+  CARA,
+  ['ČÍSLO OBSTARAVATELSKÉ LICENCE:', '11111111'],
+  ['01ABCDE', '12345-000000000-000007'],
 ];
 
 /**

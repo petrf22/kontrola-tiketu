@@ -263,9 +263,20 @@ function jakoSloupecTiketu(
   }
 }
 
+/**
+ * Řádek začíná platným datem — pod doplňkovou hrou `11.12.2026  30 Kč  13:20:18`. Den s tečkou
+ * vypadá jako pořadí sloupce a dvouciferná cena jako číslo z osudí; tiket z 11. 12. 2026 tak
+ * dostal navíc sloupec `30` a přišel o cenu. Třímístné ceny (`640 Kč`) dvojicí nejsou, proto se
+ * to na dřívějších tiketech neukázalo.
+ */
+function zacinaDatem(text: string): boolean {
+  const nalez = DATUM.exec(text);
+  return nalez !== null && text.slice(0, nalez.index).trim() === '' && najdiDatum(nalez[0]) !== null;
+}
+
 function jakoSloupec(text: string, hra: Hra): NactenySloupec | null {
   const zacatek = ZACATEK_SLOUPCE.exec(text);
-  if (zacatek === null) return null;
+  if (zacatek === null || zacinaDatem(text)) return null;
 
   // Pořadí smí mít jednu číslici, čísla sloupce jsou vytištěná vždy jako dvojice — proto se
   // čtou každé zvlášť a pořadí se neplete do pravidla dvou cifer.

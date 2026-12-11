@@ -69,7 +69,7 @@ allowlist s prázdnými `<trust-anchors />` i fotka a čárový kód bez odstran
 test `SitovyAllowlistTest` — prošel 11. 12. 2026 na emulátoru s Androidem 16, na fyzickém
 telefonu zatím ne (`mobil/docs/vydani.md`, „Co vydání ještě blokuje“).
 
-**Webová verze** (11. 12. 2026, zatím nenasazená) je tatáž aplikace z `mobil/` sestavená
+**Webová verze** (nasazená 11. 12. 2026 na `https://kontrolatiketu.petrf22.cz/`) je tatáž aplikace z `mobil/` sestavená
 `npx ng build --configuration web`: jen ruční zadání a kontrola bez uložení, nic trvalého
 v prohlížeči. Servíruje ji backend z kořene `kontrolatiketu.petrf22.cz/` — `mobil/CLAUDE.md`,
 „Webová verze“, a `backend/docs/backend.md`, „Webová verze“.

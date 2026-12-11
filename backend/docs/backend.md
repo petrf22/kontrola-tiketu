@@ -453,9 +453,13 @@ Nahrání (přihlášení a ověření certifikátu jako výše), z kořene repo
 `DirectoryIndex disabled` a `index.html` ani JS ven nepouštěl, takže web by vracel 403. Data
 v `v1/` se znovu nahrávat nemusí.
 
+`lftp -f -` ze standardního vstupu nečte (11. 12. 2026 skončilo „source: -: Adresář nebo
+soubor neexistuje“), proto jde skript přes dočasný soubor:
+
 ```bash
 (cd mobil && npx ng build --configuration web)    # výstup mobil/dist/web/browser, mimo webDir Capacitoru
-lftp -f - <<'KONEC'
+skript=$(mktemp)
+cat > "$skript" <<'KONEC'
 set cmd:fail-exit yes
 set ftp:ssl-force true
 set ssl:ca-file ~/.local/share/petrf22-ftp-ca.pem
@@ -467,9 +471,16 @@ put mobil/dist/web/browser/index.html -o .index.html.novy
 mv .index.html.novy index.html
 put backend/public/.htaccess -o .htaccess.novy
 mv .htaccess.novy .htaccess
+cls -la
 bye
 KONEC
+lftp -f "$skript"; rm "$skript"
 ```
+
+Nanečisto (nic nenahraje, jen vypíše, co by `mirror` poslal) stačí ve skriptu nechat jen
+přihlášení a `mirror` s `--dry-run`. Před prvním nasazením se vyplatí stáhnout si ze serveru
+dosavadní `.htaccess` (`get .htaccess -o …`) — jeho nahráním zpátky se web vypne a výsledky
+pro aplikaci běží dál.
 
 Pořadí a pojistky:
 
@@ -482,6 +493,13 @@ Pořadí a pojistky:
   nepustil ven dřív, než tam něco je.
 - Staré `chunk-*.js` na serveru nevadí (stránka je nenačte); `mirror` ani tady **nikdy
   s `--delete`** — smazal by `v1/`, `robots.txt` i spouštěč cronu.
+
+**Nasazeno 11. 12. 2026** ze `main` (`beae3bf`) přesně tímhle postupem. Přejmenování přes
+existující `.htaccess` Gigaserver přijal. Ověřeno: `/` a soubory webu 200 s CSP a `no-store`,
+`/v1/`, `cron/`, `.htaccess` i dočasná jména 403, manifest dál `text/plain`, hlídač v pořádku;
+v Chrome na ostré adrese skutečný tiket uživatele (Eurojackpot 4× s Extra 6) 640 Kč s výhrou
+60 Kč, po odeslání žádný dotaz, v prohlížeči žádná data ani cookies. `robots.txt` zůstává
+`Disallow: /`, takže vyhledávače web neindexují.
 
 Kontrola po nahrání:
 

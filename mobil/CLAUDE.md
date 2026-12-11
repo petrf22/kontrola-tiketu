@@ -8,7 +8,7 @@ souboru (importem). Společná pravidla repozitáře jsou v kořenovém `CLAUDE.
 
 ```bash
 npm install          # po instalaci je potřeba npm approve-scripts esbuild
-npm test             # vitest, 703 testů (jádro, OCR, soukromí aplikace, síť, tok dat)
+npm test             # vitest, 720 testů (jádro, OCR, soukromí aplikace, síť, tok dat)
 npm run test:angular -- --watch=false   # 136 testů obrazovek (seznam, detail, formulář, výsledky)
 npm run typecheck    # tsc strict nad knihovnami a testy
 npx ng serve         # vývoj v prohlížeči
@@ -17,7 +17,11 @@ npx ng build         # web do dist/
 export ANDROID_HOME=$HOME/Android/Sdk JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
 npx cap sync android
 cd android && ./gradlew :app:assembleDebug
+./gradlew :app:connectedDebugAndroidTest   # v android/: síťový allowlist, zařízení nebo emulátor s internetem
 ```
+
+Emulátor: AVD `Medium_Phone` (API 36, x86_64), bez okna
+`$ANDROID_HOME/emulator/emulator -avd Medium_Phone -no-window -no-audio -no-snapshot-save`.
 
 ## Struktura
 

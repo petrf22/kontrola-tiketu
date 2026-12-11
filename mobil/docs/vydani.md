@@ -253,8 +253,21 @@ aapt2 dump xmltree --file AndroidManifest.xml app-arm64-v8a-release.apk | grep -
 Obojí hlídá `test/soukromi.test.ts`, včetně toho, že doména v allowlistu je přesně ta,
 na kterou aplikace posílá dotazy.
 
-**Na telefonu je potřeba ověřit**, že sken kódu i rozpoznání textu fungují i bez těchhle
-komponent, a že spojení na jinou doménu opravdu selže (viz Kontrolní seznam).
+Sken kódu i rozpoznání textu bez těchhle komponent fungují (0.2.0 z Play, 14. 9. 2026). Že
+spojení jinam selže, hlídá instrumentační test `SitovyAllowlistTest`
+(`android/app/src/androidTest/…`). Běží v procesu aplikace, takže na něj platí její
+`network_security_config`:
+
+```bash
+export ANDROID_HOME=$HOME/Android/Sdk JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
+npx ng build && npx cap sync android
+cd android && ./gradlew :app:connectedDebugAndroidTest   # telefon přes adb nebo emulátor
+```
+
+Ověřuje, že server výsledků vrátí 200, že `firebaselogging-pa.googleapis.com`, `www.google.com`,
+`www.allwyn.cz` i nadřazená `petrf22.cz` selžou na nedůvěryhodném certifikátu a že nešifrované
+spojení neprojde ani na server výsledků. Chyba sítě není chyba certifikátu, takže offline
+zařízení test shodí, místo aby prošel. Potřebuje internet, proto neběží v CI.
 
 ### Texty pro store listing
 
@@ -588,6 +601,8 @@ změny verze, pokud `main` už je dál) pak dostat do `main` běžným PR.
 - [ ] aplikace nainstalovaná z release APK na telefonu funguje: fotka tiketu, sken kódu,
       stažení výsledků po otevření i tlačítkem, import souboru, vyhodnocení
 - [ ] v režimu letadlo se aplikace otevře bez chyby a stažení ohlásí, že server není dostupný
+- [ ] po změně `network_security_config.xml`, manifestu nebo síťových knihoven projde
+      `./gradlew :app:connectedDebugAndroidTest` (síťový allowlist, viz výše)
 - [ ] obrazovka „O aplikaci“ ukazuje správné číslo verze
 - [ ] poznámky k vydání pokrývají všechny verze od té, která je naposledy v Play
 - [ ] doména v `src/app/data/adresa-backendu.ts` (`kontrolatiketu.petrf22.cz`) odpovídá
@@ -598,11 +613,15 @@ změny verze, pokud `main` už je dál) pak dostat do `main` běžným PR.
 
 - ~~Doména backendu~~ — `kontrolatiketu.petrf22.cz` (12. 9. 2026), v aplikaci
   i v `network_security_config.xml`. Backend na ní běží od 13. 9. 2026.
-- **Spojení jinam než na server výsledků musí selhat** — na telefonu neověřené. Zbytek bodu
-  je ověřený 14. 9. 2026 na verzi 0.2.0 z Play: s prázdnými `<trust-anchors />` v `base-config`
-  stažení z backendu prošlo (2020 tahů, přesně podle manifestu) a fotka tiketu i čárový kód
-  fungují bez `datatransport`. Kdyby prázdné trust-anchors Android někdy odmítl, náhradou je
-  pinning na certifikát domény (`<certificates src="@raw/…" />`).
+- ~~Spojení jinam než na server výsledků musí selhat~~ — ověřeno 11. 12. 2026 na emulátoru
+  (AVD `Medium_Phone`, Android 16, API 36) testem `SitovyAllowlistTest`: server výsledků projde,
+  Google, Allwyn i `petrf22.cz` selžou na nedůvěryhodném certifikátu. Test spadne v režimu
+  letadlo i po přidání systémových autorit do `base-config`, takže by rozbitý allowlist
+  odhalil. **Na fyzickém telefonu zatím neběžel**; Network Security Config je z AOSP, takže
+  rozdíl u HyperOS se nečeká, ale ověřený není. Stažení přes allowlist a fotka i kód bez
+  `datatransport` fungují na telefonu od 0.2.0 z Play (14. 9. 2026). Kdyby prázdné
+  trust-anchors Android někdy odmítl, náhradou je pinning na certifikát domény
+  (`<certificates src="@raw/…" />`).
 
 - ~~Podpisový klíč~~ — vytvořen 10. 9. 2026, otisk výše. **Zálohovat mimo tenhle počítač;
   bez něj se aplikace se stejným `applicationId` už nikdy nevydá.**

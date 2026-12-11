@@ -4,6 +4,8 @@ Offline kontrola papírových tiketů Allwyn (Eurojackpot, Sportka, Euromiliony)
 bez toho, aby se provozovatel dozvěděl, že sázíte nebo že jste vyhráli.
 
 Aplikace pro Android ke stažení: **[petrf22.cz](https://petrf22.cz/)** (odkaz do Google Play a QR kód).
+Bez instalace jde tiket zkontrolovat i na webu **[kontrolatiketu.petrf22.cz](https://kontrolatiketu.petrf22.cz/)** —
+čísla se zadají ručně a porovnají přímo v prohlížeči, nikam se neposílají ani neukládají.
 
 > [!WARNING]
 > **Vyhodnocení je neoficiální a nezávazné.** Aplikace nenahrazuje kontrolu tiketu.

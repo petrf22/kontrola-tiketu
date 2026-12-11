@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { routes, webovaTrasa } from '../src/app/app.routes.js';
@@ -26,6 +26,7 @@ function zdrojaky(adresar = SRC): { jmeno: string; kod: string }[] {
 
 interface Konfigurace {
   outputPath?: string;
+  optimization?: { styles?: { inlineCritical?: boolean } };
   fileReplacements?: { replace: string; with: string }[];
 }
 
@@ -51,6 +52,16 @@ describe('sestavení pro web', () => {
     expect(webDir).not.toBe('');
     expect(web.outputPath).toBe('dist/web');
     expect(webDir.startsWith(web.outputPath!)).toBe(false);
+  });
+
+  it('nevkládá do index.html inline skript, který by přísná CSP zablokovala', () => {
+    // Vkládání kritického CSS (beasties) přidává <script> do index.html.
+    expect(web.optimization?.styles?.inlineCritical).toBe(false);
+    const sestaveny = join(KOREN, 'dist/web/browser/index.html');
+    if (!existsSync(sestaveny)) return;
+    const html = readFileSync(sestaveny, 'utf8');
+    for (const [znacka] of html.matchAll(/<script\b[^>]*>/g)) expect(znacka).toMatch(/\bsrc=/);
+    expect(html).not.toMatch(/\son[a-z]+\s*=/i);
   });
 
   it('aplikace pro telefon jede s vypnutým webovým režimem', () => {

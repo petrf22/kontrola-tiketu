@@ -76,7 +76,15 @@
                   "with": "src/app/data/rezim.web.ts"
                 }
               ],
-              "outputPath": "dist/web"
+              "outputPath": "dist/web",
+              "optimization": {
+                "scripts": true,
+                "styles": {
+                  "minify": true,
+                  "inlineCritical": false
+                },
+                "fonts": true
+              }
             }
           },
           "defaultConfiguration": "production"

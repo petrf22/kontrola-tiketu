@@ -36,8 +36,8 @@ sám. Ve starší historii gitu a v `CHANGELOG.md` se s ním ještě setkáš.
 Ověřené příkazy:
 
 ```bash
-cd backend && composer test && composer phpstan      # PHPUnit 111 testů, PHPStan level max
-cd mobil && npm test && npm run typecheck            # vitest 720 testů, tsc strict
+cd backend && composer test && composer phpstan      # PHPUnit 113 testů, PHPStan level max
+cd mobil && npm test && npm run typecheck            # vitest 730 testů, tsc strict
 cd mobil && npm run test:angular -- --watch=false    # obrazovky v prohlížeči, 136 testů
 node --test 'nastroje/**/*.test.mjs'                 # generátor verze a hlídač, 52 testů
 node nastroje/verze/sync.mjs                         # přegeneruje verzi; musí projít bez změny souborů
@@ -68,6 +68,11 @@ allowlist s prázdnými `<trust-anchors />` i fotka a čárový kód bez odstran
 `datatransport` (0.2.0, 14. 9. 2026). Že spojení na jinou doménu selže, ověřuje instrumentační
 test `SitovyAllowlistTest` — prošel 11. 12. 2026 na emulátoru s Androidem 16, na fyzickém
 telefonu zatím ne (`mobil/docs/vydani.md`, „Co vydání ještě blokuje“).
+
+**Webová verze** (11. 12. 2026, zatím nenasazená) je tatáž aplikace z `mobil/` sestavená
+`npx ng build --configuration web`: jen ruční zadání a kontrola bez uložení, nic trvalého
+v prohlížeči. Servíruje ji backend z kořene `kontrolatiketu.petrf22.cz/` — `mobil/CLAUDE.md`,
+„Webová verze“, a `backend/docs/backend.md`, „Webová verze“.
 
 ## Účel a hlavní omezení
 

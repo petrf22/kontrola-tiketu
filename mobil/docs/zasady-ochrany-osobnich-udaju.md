@@ -77,6 +77,19 @@ sama s provozovatelem loterie **nijak nekomunikuje**.
 
 Když server není dostupný, dají se výsledky do aplikace dostat i souborem.
 
+## Webová verze
+
+Na [kontrolatiketu.petrf22.cz](https://kontrolatiketu.petrf22.cz/) běží tatáž kontrola
+v prohlížeči, jen s ručním zadáním čísel:
+
+- Zadaná čísla se porovnají **přímo v prohlížeči** a na server se nikdy neposílají. Stránka
+  je neukládá — po zavření nebo obnovení jsou pryč. Nepoužívá cookies, místní úložiště
+  prohlížeče ani analytiku a nenačítá nic z cizích adres.
+- Výsledky losování stahuje stejně jako aplikace: vždy všechny, pro všechny stejně.
+- Na rozdíl od aplikace prohlížeč pošle serveru své obvyklé označení (typ a verzi prohlížeče
+  a systému) — změnit ho stránka nemůže. Hosting tak může do provozního záznamu zapsat
+  **IP adresu, čas a označení prohlížeče**; s žádným tiketem to spojit nejde.
+
 ## Co aplikace nedělá
 
 - neodesílá vsazená čísla, sériová čísla tiketů ani výsledky vyhodnocení — nikomu a nikam

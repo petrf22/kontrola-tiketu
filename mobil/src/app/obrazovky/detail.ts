@@ -40,6 +40,7 @@ import {
 } from '../data/format.js';
 import { DocasnyTiket } from '../data/docasnyTiket.js';
 import { maTrvaleUloziste } from '../data/tokeny.js';
+import { WEB } from '../data/rezim.js';
 import { DuplicitniTiket, Stav } from '../data/stav.js';
 import { platnyPocetClenu } from '../data/nazvyTiketu.js';
 import { NazevTiketu } from './nazev-tiketu.js';
@@ -89,7 +90,7 @@ type Uprava = 'zadna' | 'ukonceni' | 'rozsah' | 'cena' | 'nazev';
   template: `
     @if (tiket(); as t) {
       @if (docasny()) {
-        <a class="zpet" routerLink="/pridat">← Přidat tiket</a>
+        <a class="zpet" [routerLink]="web ? '/tiket/novy' : '/pridat'">← {{ web ? 'Nová kontrola' : 'Přidat tiket' }}</a>
       } @else {
       <div class="akce-tiketu">
         <a routerLink="/" [queryParams]="t.archivovany ? {archiv: '1'} : {}">← {{ t.archivovany ? 'Archiv' : 'Tikety' }}</a>
@@ -248,7 +249,9 @@ type Uprava = 'zadna' | 'ukonceni' | 'rozsah' | 'cena' | 'nazev';
           <div class="zapomenuti" role="status">
             <p>Tiket není uložený. Odchodem z této obrazovky se tiket i vsazená čísla odstraní.</p>
             @if (chybaAkce(); as chyba) { <p id="chyba-akce" class="chyba" role="alert">{{ chyba }}</p> }
-            <button type="button" [disabled]="uklada()" (click)="ulozDocasny()">Přesto uložit mezi mé tikety</button>
+            @if (!web) {
+              <button type="button" [disabled]="uklada()" (click)="ulozDocasny()">Přesto uložit mezi mé tikety</button>
+            }
           </div>
         }
 
@@ -545,7 +548,7 @@ type Uprava = 'zadna' | 'ukonceni' | 'rozsah' | 'cena' | 'nazev';
         </div>
       </app-dialog>
     } @else if (docasny()) {
-      <a class="zpet" routerLink="/pridat">← Přidat tiket</a>
+      <a class="zpet" [routerLink]="web ? '/tiket/novy' : '/pridat'">← {{ web ? 'Nová kontrola' : 'Přidat tiket' }}</a>
       <p>Tiket z kontroly bez uložení už byl zapomenut.</p>
     } @else {
       <p>Tiket nenalezen.</p>
@@ -674,6 +677,8 @@ export class Detail {
   private readonly router = inject(Router);
   private readonly docasnyTiket = inject(DocasnyTiket);
   protected readonly naZarizeni = maTrvaleUloziste();
+  /** Webová verze nic neukládá (`rezim.ts`). */
+  protected readonly web = WEB;
   /** Příznak série kontrol bez uložení pro další tiket; formulář podle něj předvybere volbu. */
   protected readonly serie = { kontrola: '1' };
 

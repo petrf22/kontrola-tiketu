@@ -4,12 +4,13 @@ import { Stav } from '../data/stav.js';
 import { popisPoslednihoTahu, vetaOChybejicich } from '../data/stavVysledku.js';
 import { RouterLink } from '@angular/router';
 import { Tahy } from './tahy.js';
+import { WEB } from '../data/rezim.js';
 
 @Component({
   selector: 'app-import-vysledku',
   imports: [RouterLink, Tahy],
   template: `
-    <a class="zpet" routerLink="/dalsi">← Další</a>
+    @if (!web) { <a class="zpet" routerLink="/dalsi">← Další</a> }
     <h2>Výsledky losování</h2>
     <div class="karty" (keydown)="klavesaKarty($event)" role="tablist" aria-label="Výsledky losování">
       <button type="button" id="karta-prehled" role="tab" [attr.aria-controls]="karta() === 'prehled' ? 'panel-prehled' : null" [attr.tabindex]="karta() === 'prehled' ? 0 : -1" [attr.aria-selected]="karta() === 'prehled'" (click)="karta.set('prehled')">Přehled</button>
@@ -123,6 +124,8 @@ import { Tahy } from './tahy.js';
   `,
 })
 export class ImportVysledku {
+  /** Ve webové verzi není nabídka Další, kam by vedl odkaz zpět. */
+  protected readonly web = WEB;
   protected readonly stav = inject(Stav);
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly importuje = signal(false);

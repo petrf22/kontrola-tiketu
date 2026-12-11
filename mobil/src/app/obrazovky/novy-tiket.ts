@@ -39,6 +39,7 @@ import {
   type PoleSloupce,
 } from '../data/format.js';
 import { DocasnyTiket } from '../data/docasnyTiket.js';
+import { WEB } from '../data/rezim.js';
 import { RozpracovanyTiket, type UpravyFormulare } from '../data/sken.js';
 import { DuplicitniTiket, Stav } from '../data/stav.js';
 import { klicNazvu, platnyPocetClenu } from '../data/nazvyTiketu.js';
@@ -153,7 +154,7 @@ function stejneDny(a: readonly Den[] | null, b: readonly Den[] | null): boolean 
   selector: 'app-novy-tiket',
   imports: [RouterLink, NazevTiketu],
   template: `
-    <a class="zpet" routerLink="/pridat">← Přidat tiket</a>
+    @if (!web) { <a class="zpet" routerLink="/pridat">← Přidat tiket</a> }
     <h2>{{ rozpoznanoZeSnimku ? 'Potvrdit údaje z fotky' : 'Zadat tiket' }}</h2>
     <form (submit)="uloz($event)" novalidate>
       @if (!jenKontrola()) {
@@ -457,6 +458,7 @@ function stejneDny(a: readonly Den[] | null, b: readonly Den[] | null): boolean 
         Cizí tiket jde zkontrolovat, aniž by se uložil. Výchozí je uložení — tak aplikace
         slouží nejčastěji a tiket se pak zkontroluje i po dalších losováních.
       -->
+      @if (!web) {
       <fieldset>
         <legend>Po kontrole</legend>
         <label><input type="radio" name="ulozeni" [checked]="!jenKontrola()" (change)="jenKontrola.set(false)" />
@@ -464,6 +466,7 @@ function stejneDny(a: readonly Den[] | null, b: readonly Den[] | null): boolean 
         <label><input type="radio" name="ulozeni" [checked]="jenKontrola()" (change)="jenKontrola.set(true)" />
           Pouze kontrola bez uložení</label>
       </fieldset>
+      }
 
       @if (jenKontrola() && stavKontroly(); as k) {
         @switch (k.druh) {
@@ -471,7 +474,7 @@ function stejneDny(a: readonly Den[] | null, b: readonly Den[] | null): boolean 
             <p class="upozorneni nelze-zkontrolovat" tabindex="-1">
               Tiket ještě nebyl slosován ({{ virtualni() ? 'kontrola začíná' : 'první slosování je' }}
               {{ formatujDatum(k.od) }}). Kontrola bez uložení nemá co vyhodnotit a tiket se po ní
-              zapomene. Ulož ho mezi své tikety — zkontroluje se po slosování.
+              zapomene. @if (web) { Zkontroluj ho po slosování. } @else { Ulož ho mezi své tikety — zkontroluje se po slosování. }
             </p>
           }
           @case ('chybi-vysledky') {
@@ -630,8 +633,11 @@ export class NovyTiket {
    * předchozího tiketu) je předvybraná, jinak je výchozí uložení.
    */
   protected readonly jenKontrola = signal(
-    inject(ActivatedRoute).snapshot.queryParamMap.get('kontrola') === '1',
+    WEB || inject(ActivatedRoute).snapshot.queryParamMap.get('kontrola') === '1',
   );
+
+  /** Webová verze nic neukládá, takže volbu uložení nenabízí (`rezim.ts`). */
+  protected readonly web = WEB;
 
   /**
    * Sériové číslo z naskenovaného čárového kódu, pokud uživatel přišel ze skenu.

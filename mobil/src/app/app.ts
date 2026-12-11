@@ -9,6 +9,7 @@ import type { StavHry } from './data/stahovani.js';
 import { OznameniPanel } from './obrazovky/oznameni-panel.js';
 import { Dialogy } from './obrazovky/dialog.js';
 import { Stav } from './data/stav.js';
+import { WEB } from './data/rezim.js';
 import { popisPoslednihoTahu, vetaOChybejicich } from './data/stavVysledku.js';
 
 @Component({
@@ -20,7 +21,9 @@ import { popisPoslednihoTahu, vetaOChybejicich } from './data/stavVysledku.js';
 export class App {
   private readonly dialogy = inject(Dialogy);
   private readonly router = inject(Router);
-  private readonly adresa = toSignal(this.router.events.pipe(
+  /** Webová verze: jen kontrola bez uložení, jiná navigace (`rezim.ts`). */
+  protected readonly web = WEB;
+  protected readonly adresa = toSignal(this.router.events.pipe(
     filter((e): e is NavigationEnd => e instanceof NavigationEnd), map(e => e.urlAfterRedirects),
   ), { initialValue: this.router.url });
   protected readonly sekce = computed(() => {

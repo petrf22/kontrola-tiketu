@@ -1,6 +1,8 @@
 import type { Routes } from '@angular/router';
+import { WEB } from './data/rezim.js';
 
-export const routes: Routes = [
+/** Obrazovky aplikace. Webová verze z nich nechá jen ty, které nic neukládají (`webovaTrasa`). */
+const vsechny: Routes = [
   { path: 'nastaveni', loadComponent: () => import('./obrazovky/nastaveni.js').then(m => m.Nastaveni), title: 'Nastavení' },
   { path: 'pridat', loadComponent: () => import('./obrazovky/nabidky.js').then(m => m.PridatTiket), title: 'Přidat tiket' },
   { path: 'dalsi', loadComponent: () => import('./obrazovky/nabidky.js').then(m => m.Dalsi), title: 'Další' },
@@ -58,3 +60,21 @@ export const routes: Routes = [
   },
   { path: '**', redirectTo: '' },
 ];
+
+/**
+ * Webová verze: jen ruční zadání, kontrola bez uložení, výsledky losování a informace.
+ * Seznam, přehled a nastavení by bez trvalého úložiště neměly smysl, focení a sken kódu
+ * potřebují ML Kit, který v prohlížeči není.
+ */
+const WEBOVE_TRASY = new Set(['tiket/novy', 'kontrola', 'import', 'o-aplikaci']);
+
+export function webovaTrasa(cesta: string | undefined): boolean {
+  return cesta !== undefined && WEBOVE_TRASY.has(cesta);
+}
+
+export const routes: Routes = WEB
+  ? [
+      ...vsechny.filter((t) => webovaTrasa(t.path)),
+      { path: '**', redirectTo: 'tiket/novy' },
+    ]
+  : vsechny;

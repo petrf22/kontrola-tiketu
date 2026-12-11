@@ -5,11 +5,19 @@
   </p>
 </header>
 
-<nav aria-label="Hlavní navigace">
-  <a routerLink="/" [class.aktivni]="sekce() === 'tikety'" [attr.aria-current]="sekce() === 'tikety' ? 'page' : null">Tikety</a>
-  <a routerLink="/prehled" [class.aktivni]="sekce() === 'prehled'" [attr.aria-current]="sekce() === 'prehled' ? 'page' : null">Přehled</a>
-  <a routerLink="/dalsi" [class.aktivni]="sekce() === 'dalsi'" [attr.aria-current]="sekce() === 'dalsi' ? 'page' : null">Další</a>
-</nav>
+@if (web) {
+  <nav aria-label="Hlavní navigace">
+    <a routerLink="/tiket/novy" [class.aktivni]="sekce() === 'tikety'" [attr.aria-current]="sekce() === 'tikety' ? 'page' : null">Kontrola</a>
+    <a routerLink="/import" [class.aktivni]="adresa().startsWith('/import')" [attr.aria-current]="adresa().startsWith('/import') ? 'page' : null">Výsledky</a>
+    <a routerLink="/o-aplikaci" [class.aktivni]="adresa().startsWith('/o-aplikaci')" [attr.aria-current]="adresa().startsWith('/o-aplikaci') ? 'page' : null">O webu</a>
+  </nav>
+} @else {
+  <nav aria-label="Hlavní navigace">
+    <a routerLink="/" [class.aktivni]="sekce() === 'tikety'" [attr.aria-current]="sekce() === 'tikety' ? 'page' : null">Tikety</a>
+    <a routerLink="/prehled" [class.aktivni]="sekce() === 'prehled'" [attr.aria-current]="sekce() === 'prehled' ? 'page' : null">Přehled</a>
+    <a routerLink="/dalsi" [class.aktivni]="sekce() === 'dalsi'" [attr.aria-current]="sekce() === 'dalsi' ? 'page' : null">Další</a>
+  </nav>
+}
 
 @if (stav.chybaUloziste(); as chyba) {
   <p class="poplach" role="alert">
@@ -18,6 +26,11 @@
     @if (stav.lzeNacistZnovu()) {
       <br /><button type="button" class="znovu" (click)="nactiZnovu()">Načíst znovu</button>
     }
+  </p>
+} @else if (web) {
+  <p class="soukromi">
+    Čísla se kontrolují jen v tvém prohlížeči — na server se neposílají a po zavření
+    stránky se zapomenou. Server dodává jen veřejné výsledky losování, pro všechny stejné.
   </p>
 } @else if (!stav.trvaleUloziste) {
   <p class="poplach">
@@ -45,7 +58,7 @@
     <span>Stahuji výsledky…</span>
   } @else if (stav.kontrolaServeru(); as kontrola) {
     @if (kontrola.posledniDotaz) {
-      <span>Server naposledy kontroloval {{ formatujDatumCas(kontrola.posledniDotaz) }}{{ stav.stazenoV() ? ', do telefonu staženo ' + formatujDatumCas(stav.stazenoV()!) : '' }}.</span>
+      <span>Server naposledy kontroloval {{ formatujDatumCas(kontrola.posledniDotaz) }}{{ stav.stazenoV() ? (web ? ', staženo ' : ', do telefonu staženo ') + formatujDatumCas(stav.stazenoV()!) : '' }}.</span>
     }
     @for (ceka of cekaNaTabulku(); track ceka) {
       <span>{{ ceka }}: čísla jsou známá, tabulka výher zatím ne.</span>

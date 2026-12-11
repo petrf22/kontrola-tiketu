@@ -2,6 +2,7 @@ import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { formatujDatum } from '../data/format.js';
 import { HISTORIE, VERZE } from '../data/verze.generated.js';
+import { WEB } from '../data/rezim.js';
 
 /**
  * Verze a historie změn. Obojí je zabudované v bundlu (`verze.generated.ts` generuje
@@ -12,6 +13,16 @@ import { HISTORIE, VERZE } from '../data/verze.generated.js';
   selector: 'app-o-aplikaci',
   imports: [RouterLink],
   template: `
+    @if (web) {
+    <h2>O webu</h2>
+    <p class="verze">Verze {{ verze }}</p>
+
+    <p>
+      Kontrola papírových tiketů Eurojackpotu, Sportky a Euromilionů přímo v prohlížeči. Stránka
+      si ze serveru stáhne veřejné výsledky losování — celé a pro každého stejně — a zadaná čísla
+      porovná až u tebe. Na server tedy nic neposílá: ani vsazená čísla, ani jestli jsi vyhrál.
+    </p>
+    } @else {
     <a class="zpet" routerLink="/dalsi">← Další</a>
     <h2>O aplikaci</h2>
     <p class="verze">Verze {{ verze }}</p>
@@ -21,14 +32,27 @@ import { HISTORIE, VERZE } from '../data/verze.generated.js';
       chodí jen pro veřejné výsledky losování — stáhne je celé, pro každého stejně, a tikety
       vyhodnotí až v telefonu. Nikam tedy neodesílá, které tikety držíš ani jestli jsi vyhrál.
     </p>
+    }
 
     <p class="upozorneni">
-      Vyhodnocení je neoficiální a nezávazné. Aplikace nenahrazuje kontrolu tiketu — závazná
+      Vyhodnocení je neoficiální a nezávazné. {{ web ? 'Stránka' : 'Aplikace' }} nenahrazuje kontrolu tiketu — závazná
       je vždy kontrola na terminálu Allwyn. Výhru lze uplatnit pouze tam, s platným papírovým
       tiketem a ve stanovené lhůtě.
     </p>
 
     <h2>Soukromí</h2>
+    @if (web) {
+    <ul class="soukromi">
+      <li>žádná analytika, cookies, sledovací kódy ani cizí písma či skripty</li>
+      <li>čísla zadaná do formuláře neopustí prohlížeč a stránka je nikam neukládá —
+        po zavření nebo obnovení stránky jsou pryč</li>
+      <li>výsledky se stahují celé a pro všechny stejně, bez vsazených čísel i sériových čísel tiketů</li>
+      <li>server jako každý jiný vidí adresu a typ prohlížeče, který si stránku a výsledky stáhl —
+        nic víc</li>
+      <li>ukládání tiketů, focení a čtení kódu umí aplikace pro Android, kde jsou tikety
+        v šifrované databázi</li>
+    </ul>
+    } @else {
     <ul class="soukromi">
       <li>žádná analytika, hlášení pádů ani telemetrie</li>
       <li>tikety jsou v šifrované databázi, klíč drží Android Keystore</li>
@@ -40,6 +64,7 @@ import { HISTORIE, VERZE } from '../data/verze.generated.js';
       <li>spojit se umí jedině se serverem výsledků — k jiným adresám systém spojení nepustí</li>
       <li>výsledky stahuje celé a pro všechny stejně, bez vsazených čísel i sériových čísel tiketů</li>
     </ul>
+    }
 
     <h2>Co je nového</h2>
     @for (vydani of historie; track vydani.verze) {
@@ -83,6 +108,8 @@ import { HISTORIE, VERZE } from '../data/verze.generated.js';
   `,
 })
 export class OAplikaci {
+  /** Webová verze má vlastní popis a soukromí (`rezim.ts`). */
+  protected readonly web = WEB;
   protected readonly verze = VERZE;
   protected readonly historie = HISTORIE;
   protected readonly formatujDatum = formatujDatum;

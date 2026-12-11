@@ -30,6 +30,16 @@ updates:
       # nejde, npm ci padá na ERESOLVE. Odemknout, až Angular TS 7 podpoří.
       - dependency-name: 'typescript'
         versions: ['>=7.0.0']
+      # Capacitor 9 chce AGP 9, Gradle 9.8, SDK 37 a minSdk 26 a jde jen najednou s ML Kit
+      # pluginy pro verzi 9, které k 11. 12. 2026 nevyšly (PR #44 zavřené). Drobné verze
+      # Capacitoru 8 chodí ve skupině capacitor dál. Odemknout, až ML Kit 9 vyjde —
+      # mobil/docs/vydani.md, „Přechod na Capacitor 9“.
+      - dependency-name: '@capacitor/*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@capacitor-community/*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@capacitor-mlkit/*'
+        update-types: ['version-update:semver-major']
 
   - package-ecosystem: composer
     directory: /backend

@@ -68,7 +68,8 @@ final class HtaccessTest extends TestCase
         self::assertSame(["'none'"], $smernice['form-action'] ?? null);
         self::assertSame(["'none'"], $smernice['frame-ancestors'] ?? null);
         self::assertStringNotContainsString('http', $csp[1]);
-        self::assertStringContainsString('Header set Cache-Control "no-cache"', $blok[1]);
+        // Ani mezipaměť, ani back/forward cache: zkontrolovaný tiket se nemá vrátit tlačítkem Zpět.
+        self::assertStringContainsString('Header set Cache-Control "no-store"', $blok[1]);
         self::assertStringContainsString('camera=()', $blok[1]);
     }
 

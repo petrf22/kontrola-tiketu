@@ -64,8 +64,10 @@ DirectoryIndex index.html
         Header set Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
         Header set Permissions-Policy "camera=(), microphone=(), geolocation=()"
         Header set X-Frame-Options "DENY"
-        # index.html odkazuje na soubory s hashem, takže se musí pokaždé ověřit.
-        Header set Cache-Control "no-cache"
+        # index.html odkazuje na soubory s hashem, takže se musí pokaždé stáhnout znovu.
+        # no-store navíc většině prohlížečů zakáže odložit stránku do back/forward cache,
+        # odkud by Zpět obnovilo zkontrolovaný tiket (pojistka k pagehide v aplikaci).
+        Header set Cache-Control "no-store"
         Header unset Expires
     </FilesMatch>
     <FilesMatch "^(main|chunk|styles|polyfills)-[A-Za-z0-9_-]+\.(js|css)$">

@@ -10,6 +10,8 @@ import { OznameniPanel } from './obrazovky/oznameni-panel.js';
 import { Dialogy } from './obrazovky/dialog.js';
 import { Stav } from './data/stav.js';
 import { WEB } from './data/rezim.js';
+import { DocasnyTiket } from './data/docasnyTiket.js';
+import { zapomenPriOdchodu } from './data/odchodZWebu.js';
 import { popisPoslednihoTahu, vetaOChybejicich } from './data/stavVysledku.js';
 
 @Component({
@@ -64,6 +66,18 @@ export class App {
     void this.stav.nacti()
       .then(() => (this.stav.chybaUloziste() === null ? this.stav.stahniVysledky() : undefined))
       .catch(() => undefined);
+
+    if (WEB) {
+      // Odchod na jiný web ve stejné kartě nemusí komponentu zrušit (back/forward cache),
+      // takže se tiket zapomíná i při odchodu z celé stránky — viz odchodZWebu.ts.
+      const docasny = inject(DocasnyTiket);
+      const zrus = zapomenPriOdchodu(window, {
+        zapomen: () => docasny.zapomen(),
+        skryj: () => { document.body.hidden = true; },
+        obnov: () => location.reload(),
+      });
+      inject(DestroyRef).onDestroy(zrus);
+    }
 
     // Systémové „zpět“ vrací po historii obrazovek; na první obrazovce aplikaci zavře.
     // Bez posluchače by Android zavřel aplikaci odkudkoliv.

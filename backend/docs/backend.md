@@ -448,24 +448,42 @@ sestavení s hashem ve jménu (`main-…`, `chunk-…`, `styles-…`), k `index.
 (skripty a dotazy jen z vlastní domény). Obrazovky jedou přes `#/…`, takže se žádné cesty
 nepřepisují. Hlídá to `HtaccessTest`.
 
-Nahrání (přihlášení a ověření certifikátu jako výše):
+Nahrání (přihlášení a ověření certifikátu jako výše), z kořene repozitáře. Nahraje se i
+`backend/public/.htaccess` — **při prvním nasazení webu je to nutné**: původní `.htaccess` měl
+`DirectoryIndex disabled` a `index.html` ani JS ven nepouštěl, takže web by vracel 403. Data
+v `v1/` se znovu nahrávat nemusí.
 
 ```bash
-cd mobil && npx ng build --configuration web      # výstup dist/web/browser, mimo webDir Capacitoru
+(cd mobil && npx ng build --configuration web)    # výstup mobil/dist/web/browser, mimo webDir Capacitoru
 lftp -f - <<'KONEC'
+set cmd:fail-exit yes
 set ftp:ssl-force true
 set ssl:ca-file ~/.local/share/petrf22-ftp-ca.pem
 set ssl:check-hostname/ftp.petrf22.cz no
 open ftp.petrf22.cz
-mirror -R --exclude-glob index.html dist/web/browser/ /kontrolatiketu.petrf22.cz/
-put dist/web/browser/index.html -o /kontrolatiketu.petrf22.cz/index.html
+cd /kontrolatiketu.petrf22.cz
+mirror -R --exclude-glob index.html mobil/dist/web/browser/ ./
+put mobil/dist/web/browser/index.html -o .index.html.novy
+mv .index.html.novy index.html
+put backend/public/.htaccess -o .htaccess.novy
+mv .htaccess.novy .htaccess
 bye
 KONEC
 ```
 
-`index.html` jde až poslední, aby nikdy neodkazoval na soubory, které ještě nejsou nahoře. Staré
-`chunk-*.js` na serveru nevadí (stránka je nenačte); `mirror` ani tady **nikdy s `--delete`** —
-smazal by `v1/`, `robots.txt` i spouštěč cronu. Kontrola po nahrání:
+Pořadí a pojistky:
+
+- `cmd:fail-exit yes` — `lftp` jinak po chybě pokračuje dalším příkazem. Když `mirror` některý
+  soubor nenahraje, skončí se dřív, než se vymění `index.html`, a dosavadní verze zůstane celá.
+- `index.html` i `.htaccess` jdou nejdřív pod dočasným jménem a teprve celé se přejmenují
+  (stejně jako databáze, viz „Aktualizace běžícího nasazení“), takže ani přerušený přenos
+  nerozbije běžící web. Dočasná jména začínají tečkou, ven je `.htaccess` nepustí.
+- `index.html` až po souborech, na které odkazuje; `.htaccess` až po `index.html`, aby kořen
+  nepustil ven dřív, než tam něco je.
+- Staré `chunk-*.js` na serveru nevadí (stránka je nenačte); `mirror` ani tady **nikdy
+  s `--delete`** — smazal by `v1/`, `robots.txt` i spouštěč cronu.
+
+Kontrola po nahrání:
 
 ```bash
 curl -sI https://kontrolatiketu.petrf22.cz/ | grep -iE 'content-security|cache-control|set-cookie'

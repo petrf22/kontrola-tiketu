@@ -64,6 +64,12 @@ jobs:
       - run: npm run typecheck
       - run: npm run test:angular -- --watch=false
       - run: npx ng build
+      # Webová verze: sestavený index.html se kontroluje proti CSP z backend/public/.htaccess.
+      # Bez sestavení se ta kontrola přeskakuje, tady chybějící sestavení shodí job.
+      - run: npx ng build --configuration web
+      - run: npx vitest run test/web.test.ts
+        env:
+          VYZADUJ_WEB: '1'
 
   android:
     name: Mobil (Android)

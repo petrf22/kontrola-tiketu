@@ -156,7 +156,8 @@ function stejneDny(a: readonly Den[] | null, b: readonly Den[] | null): boolean 
   template: `
     @if (!web) { <a class="zpet" routerLink="/pridat">← Přidat tiket</a> }
     <h2>{{ rozpoznanoZeSnimku ? 'Potvrdit údaje z fotky' : 'Zadat tiket' }}</h2>
-    <form (submit)="uloz($event)" novalidate>
+    <!-- autocomplete off: prohlížeč si vsazená čísla nemá pamatovat ani obnovovat (web slibuje, že zmizí). -->
+    <form (submit)="uloz($event)" novalidate autocomplete="off">
       @if (!jenKontrola()) {
         <app-nazev-tiketu [hodnota]="nazevPole()" (zmena)="nazev.set($event)" />
         <label>Počet členů skupiny (nepovinný)

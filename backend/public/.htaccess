@@ -1,11 +1,14 @@
-# Document root backendu. Servíruje se odsud jen /v1/*.json a robots.txt a jediné PHP — spouštěč
-# cronu pod tajným jménem. Soubory v v1/ vyrábí `tik` z cronu.
+# Document root backendu. Servíruje se odsud jen /v1/*.json, robots.txt, webová verze kontroly
+# (index.html a hashované soubory z `ng build --configuration web` v mobil/) a jediné PHP —
+# spouštěč cronu pod tajným jménem. Soubory v v1/ vyrábí `tik` z cronu, web se nahrává ručně
+# (docs/backend.md, „Webová verze“).
 #
 # Každý blok je v <IfModule>, aby chybějící modul na sdíleném hostingu neshodil celý web
 # chybou 500. Že hlavičky opravdu chodí, se ověří po nasazení (docs/backend.md).
 
 Options -Indexes
-DirectoryIndex disabled
+# Kořen vydá webovou verzi. Jinde index.html není, takže tam zůstane 403.
+DirectoryIndex index.html
 
 # Dočasné soubory publikace (.2026.json.xxxx.tmp) ani nic jiného s tečkou na začátku ven nesmí.
 <FilesMatch "^\.">
@@ -15,6 +18,9 @@ DirectoryIndex disabled
 <IfModule mod_rewrite.c>
     RewriteEngine On
     RewriteRule ^(robots\.txt|v1/[a-z0-9-]+\.json)$ - [L]
+    # Webová verze: kořen, index.html, ikona a soubory sestavení s hashem ve jménu. Obrazovky
+    # jedou přes #/…, takže žádné přepisování cest na index.html není potřeba.
+    RewriteRule ^(|index\.html|favicon\.ico|(main|chunk|styles|polyfills)-[A-Za-z0-9_-]+\.(js|css))$ - [L]
     # Cron hostingu umí jen zavolat URL (docs/backend.md, „Gigaserver“). Soubor s tajným jménem
     # leží jen na serveru a odkazuje do bin/cron.php mimo docroot. Jméno, které neexistuje,
     # dostane 403 stejně jako všechno ostatní.
@@ -30,7 +36,7 @@ DirectoryIndex disabled
 </IfModule>
 
 <IfModule mod_deflate.c>
-    AddOutputFilterByType DEFLATE text/plain
+    AddOutputFilterByType DEFLATE text/plain text/html text/css text/javascript application/javascript
 </IfModule>
 
 <IfModule mod_headers.c>
@@ -49,5 +55,21 @@ DirectoryIndex disabled
         Header unset Expires
         # Veřejná data; potřeba pro vývoj aplikace v prohlížeči.
         Header set Access-Control-Allow-Origin "*"
+    </FilesMatch>
+
+    # Webová verze. Všechno jen z vlastní domény: žádné cizí skripty, písma ani analytika,
+    # dotazy jen na /v1/. Styly 'unsafe-inline', protože Angular vkládá styly komponent
+    # jako <style>; skripty inline nejsou (sestavení web má vypnuté vkládání kritického CSS).
+    <FilesMatch "^index\.html$">
+        Header set Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+        Header set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+        Header set X-Frame-Options "DENY"
+        # index.html odkazuje na soubory s hashem, takže se musí pokaždé ověřit.
+        Header set Cache-Control "no-cache"
+        Header unset Expires
+    </FilesMatch>
+    <FilesMatch "^(main|chunk|styles|polyfills)-[A-Za-z0-9_-]+\.(js|css)$">
+        # Hash ve jménu se mění s obsahem, takže se smějí držet natrvalo.
+        Header set Cache-Control "public, max-age=31536000, immutable"
     </FilesMatch>
 </IfModule>

@@ -436,6 +436,47 @@ Adresu si uschovat mimo repozitář (správce hesel). Když unikne, vyrobit nov�
 smazat a cron přenastavit. Po prvních bězích stáhnout `var/tik.log` a v manifestu zkontrolovat
 `kontrola.posledniDotaz`.
 
+### Webová verze
+
+Na `https://kontrolatiketu.petrf22.cz/` běží webová kontrola tiketu (od 11. 12. 2026): ruční
+zadání čísel a kontrola bez uložení přímo v prohlížeči. Je to tatáž aplikace z `mobil/`, sestavená
+s `--configuration web` (`mobil/src/app/data/rezim.ts`). Výsledky stahuje z `/v1/` stejně jako
+telefon — všechny, pro všechny stejně; čísla tiketu na server nikdy nejdou.
+
+Backend ji jen servíruje: `.htaccess` pouští ven kořen, `index.html`, `favicon.ico` a soubory
+sestavení s hashem ve jménu (`main-…`, `chunk-…`, `styles-…`), k `index.html` posílá přísnou CSP
+(skripty a dotazy jen z vlastní domény). Obrazovky jedou přes `#/…`, takže se žádné cesty
+nepřepisují. Hlídá to `HtaccessTest`.
+
+Nahrání (přihlášení a ověření certifikátu jako výše):
+
+```bash
+cd mobil && npx ng build --configuration web      # výstup dist/web/browser, mimo webDir Capacitoru
+lftp -f - <<'KONEC'
+set ftp:ssl-force true
+set ssl:ca-file ~/.local/share/petrf22-ftp-ca.pem
+set ssl:check-hostname/ftp.petrf22.cz no
+open ftp.petrf22.cz
+mirror -R --exclude-glob index.html dist/web/browser/ /kontrolatiketu.petrf22.cz/
+put dist/web/browser/index.html -o /kontrolatiketu.petrf22.cz/index.html
+bye
+KONEC
+```
+
+`index.html` jde až poslední, aby nikdy neodkazoval na soubory, které ještě nejsou nahoře. Staré
+`chunk-*.js` na serveru nevadí (stránka je nenačte); `mirror` ani tady **nikdy s `--delete`** —
+smazal by `v1/`, `robots.txt` i spouštěč cronu. Kontrola po nahrání:
+
+```bash
+curl -sI https://kontrolatiketu.petrf22.cz/ | grep -iE 'content-security|cache-control|set-cookie'
+curl -sI https://kontrolatiketu.petrf22.cz/v1/manifest.json | grep -i content-type   # dál text/plain
+curl -so /dev/null -w '%{http_code}\n' https://kontrolatiketu.petrf22.cz/v1/          # 403
+```
+
+Lokálně se webová verze zkouší přes `cd mobil && npx ng serve --configuration web`; ostrá adresa
+backendu posílá `Access-Control-Allow-Origin: *`, takže výsledky dojdou i na localhost. CSP to
+neověří — tu jen nasazení a konzole prohlížeče.
+
 ### Záloha
 
 `var/` (archiv a databáze) patří do domácí zálohy — v gitu není. Databáze se dá z archivu

@@ -31,6 +31,47 @@ final class HtaccessTest extends TestCase
         self::assertStringContainsString('Options -Indexes', self::htaccess());
     }
 
+    public function testWebovaVerzePoustiJenIndexASouborySHashem(): void
+    {
+        $pravidla = self::htaccess();
+        self::assertStringContainsString('DirectoryIndex index.html', $pravidla);
+        if (preg_match('/^\s*RewriteRule (\^\(\|index\S*) - \[L\]$/m', $pravidla, $shoda) !== 1) {
+            self::fail('pravidlo pro webovou verzi chybí');
+        }
+        $vzor = '#' . $shoda[1] . '#';
+
+        foreach (['', 'index.html', 'favicon.ico', 'main-SSH72D3B.js', 'chunk-C-Fsdvsj.js', 'styles-D7GLIGOD.css'] as $cesta) {
+            self::assertSame(1, preg_match($vzor, $cesta), "„{$cesta}“ má jít ven");
+        }
+        foreach (['index.php', 'main.js', 'chunk-abc.js.map', '../config/x.js', 'var/tik.log', 'cron/', 'jiny-abc.js', 'v1/', 'v1/index.html'] as $cesta) {
+            self::assertSame(0, preg_match($vzor, $cesta), "„{$cesta}“ ven nesmí");
+        }
+    }
+
+    public function testWebovaVerzeMaPrisnouCsp(): void
+    {
+        if (preg_match('/<FilesMatch "\^index\\\\\.html\$">(.*?)<\/FilesMatch>/s', self::htaccess(), $blok) !== 1) {
+            self::fail('hlavičky pro index.html chybí');
+        }
+        if (preg_match('/Content-Security-Policy "([^"]+)"/', $blok[1], $csp) !== 1) {
+            self::fail('CSP chybí');
+        }
+        $smernice = [];
+        foreach (explode(';', $csp[1]) as $s) {
+            $casti = preg_split('/\s+/', trim($s)) ?: [];
+            $smernice[(string) array_shift($casti)] = $casti;
+        }
+        // Skripty a dotazy jen z vlastní domény: čísla tiketu nemá kam odejít a cizí kód nenaběhne.
+        self::assertSame(["'none'"], $smernice['default-src'] ?? null);
+        self::assertSame(["'self'"], $smernice['script-src'] ?? null);
+        self::assertSame(["'self'"], $smernice['connect-src'] ?? null);
+        self::assertSame(["'none'"], $smernice['form-action'] ?? null);
+        self::assertSame(["'none'"], $smernice['frame-ancestors'] ?? null);
+        self::assertStringNotContainsString('http', $csp[1]);
+        self::assertStringContainsString('Header set Cache-Control "no-cache"', $blok[1]);
+        self::assertStringContainsString('camera=()', $blok[1]);
+    }
+
     public function testJedinePhpJeSpoustecCronuPodTajnymJmenem(): void
     {
         $pravidla = self::htaccess();

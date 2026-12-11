@@ -13,10 +13,22 @@ export interface Vydani {
   readonly sekce: readonly SekceZmen[];
 }
 
-export const VERZE = '1.3.0';
+export const VERZE = '1.3.1';
 
 /** Nejnovější vydání první. */
 export const HISTORIE: readonly Vydani[] = [
+  {
+    verze: '1.3.1',
+    datum: '2026-12-11',
+    sekce: [
+      {
+        nazev: 'Opraveno',
+        polozky: [
+          'Čísla sloupce jde oddělit i čárkou, tečkou nebo pomlčkou — číselná klávesnice Samsungu nemá mezeru, takže tikety na ní nešly zadat ani opravit',
+        ],
+      },
+    ],
+  },
   {
     verze: '1.3.0',
     datum: '2026-11-29',

@@ -15,7 +15,7 @@ import {
   type Sloupec,
   type Tiket,
 } from '@kontrola-tiketu/jadro';
-import { prectiZadanaCisla, vsazeneDny, type VysledekCteni } from '@kontrola-tiketu/ocr';
+import { prectiZadanaCisla, upravZadanaCisla, vsazeneDny, type VysledekCteni } from '@kontrola-tiketu/ocr';
 import {
   cenaZaSlosovaniZPapiru,
   konecPodlePapiru,
@@ -85,6 +85,20 @@ interface Radek {
    * odebrání sloupce posunul s ním.
    */
   dotceno: Record<PoleSloupce, boolean>;
+}
+
+/**
+ * Nečíselné znaky v poli čísel sloupce hned ukáže jako mezeru (`upravZadanaCisla`) a vrátí
+ * upravený text. Do pole zapisuje přímo: když `,` za `1 ` dá zase `1 `, signál se nezmění,
+ * Angular pole nepřepíše a čárka by v něm zůstala. Kurzor zůstává na svém místě.
+ */
+function upravPoleCisel(pole: HTMLInputElement): string {
+  const { text, kurzor } = upravZadanaCisla(pole.value, pole.selectionStart ?? pole.value.length);
+  if (text !== pole.value) {
+    pole.value = text;
+    pole.setSelectionRange(kurzor, kurzor);
+  }
+  return text;
 }
 
 const PRAZDNY_RADEK: Radek = { cisla: '', druheOsudi: '', dotceno: { cisla: false, druhe: false } };
@@ -291,12 +305,12 @@ function stejneDny(a: readonly Den[] | null, b: readonly Den[] | null): boolean 
             [attr.aria-invalid]="chybyPole('sloupce[' + $index + '].cisla').length > 0"
             [attr.aria-describedby]="'chyby-sloupce-' + $index" [attr.aria-label]="'Čísla sloupce ' + ($index + 1)"
             [placeholder]="napoveda().cisla"
-            (input)="zmenCisla($index, $any($event.target).value)"
+            (input)="zmenCisla($index, $any($event.target))"
             (blur)="dotkni($index, 'cisla')" />
           @if (napoveda().druheOsudi; as druhe) {
             <input type="text" inputmode="numeric" class="euro" [value]="radek.druheOsudi" [attr.data-cesta]="'sloupce[' + $index + '].' + (hra() === 'eurojackpot' ? 'eurocisla' : 'druheOsudi')"
               [attr.aria-invalid]="chybyPole('sloupce[' + $index + '].' + (hra() === 'eurojackpot' ? 'eurocisla' : 'druheOsudi')).length > 0" [attr.aria-describedby]="'chyby-sloupce-' + $index" [attr.aria-label]="napoveda().druheOsudiNazev" [placeholder]="druhe"
-              (input)="zmenDruheOsudi($index, $any($event.target).value)"
+              (input)="zmenDruheOsudi($index, $any($event.target))"
               (blur)="dotkni($index, 'druhe')" />
           }
           @if (radek.chybiNaFotce && radek.cisla.trim() === '') {
@@ -1008,11 +1022,13 @@ export class NovyTiket {
     );
   }
 
-  protected zmenCisla(index: number, hodnota: string): void {
+  protected zmenCisla(index: number, pole: HTMLInputElement): void {
+    const hodnota = upravPoleCisel(pole);
     this.radky.update((r) => r.map((radek, i) => (i === index ? { ...radek, cisla: hodnota } : radek)));
   }
 
-  protected zmenDruheOsudi(index: number, hodnota: string): void {
+  protected zmenDruheOsudi(index: number, pole: HTMLInputElement): void {
+    const hodnota = upravPoleCisel(pole);
     this.radky.update((r) =>
       r.map((radek, i) => (i === index ? { ...radek, druheOsudi: hodnota } : radek)),
     );

@@ -22,6 +22,9 @@ pro uživatele nic není, se v aplikaci neukáže vůbec.
 - Webová verze na kontrolatiketu.petrf22.cz: ruční zadání čísel a kontrola bez uložení přímo v prohlížeči, bez focení a bez ukládání tiketů (build)
 - Server vydává z kořene domény webovou verzi s přísnou CSP — skripty a dotazy jen z vlastní domény (backend)
 
+### Změněno
+- Čárka, tečka nebo pomlčka mezi čísly sloupce se při psaní rovnou změní na mezeru, takže je vidět, že čísla oddělila (aplikace)
+
 ## [1.3.2] – 2026-12-11
 
 ### Opraveno

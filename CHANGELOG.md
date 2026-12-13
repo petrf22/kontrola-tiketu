@@ -16,7 +16,7 @@ dostanou jen položky označené `aplikace` — uživatele mobilu nezajímá, co
 ani v sestavování. Vydání, ve kterém
 pro uživatele nic není, se v aplikaci neukáže vůbec.
 
-## [Nezveřejněno]
+## [1.3.3] – 2026-12-13
 
 ### Přidáno
 - Webová verze na kontrolatiketu.petrf22.cz: ruční zadání čísel a kontrola bez uložení přímo v prohlížeči, bez focení a bez ukládání tiketů (build)

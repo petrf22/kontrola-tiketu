@@ -13,10 +13,22 @@ export interface Vydani {
   readonly sekce: readonly SekceZmen[];
 }
 
-export const VERZE = '1.3.2';
+export const VERZE = '1.3.3';
 
 /** Nejnovější vydání první. */
 export const HISTORIE: readonly Vydani[] = [
+  {
+    verze: '1.3.3',
+    datum: '2026-12-13',
+    sekce: [
+      {
+        nazev: 'Změněno',
+        polozky: [
+          'Čárka, tečka nebo pomlčka mezi čísly sloupce se při psaní rovnou změní na mezeru, takže je vidět, že čísla oddělila',
+        ],
+      },
+    ],
+  },
   {
     verze: '1.3.2',
     datum: '2026-12-11',

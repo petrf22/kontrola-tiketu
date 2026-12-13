@@ -91,8 +91,14 @@ interface Radek {
  * Nečíselné znaky v poli čísel sloupce hned ukáže jako mezeru (`upravZadanaCisla`) a vrátí
  * upravený text. Do pole zapisuje přímo: když `,` za `1 ` dá zase `1 `, signál se nezmění,
  * Angular pole nepřepíše a čárka by v něm zůstala. Kurzor zůstává na svém místě.
+ *
+ * Během skládání textu klávesnicí (`isComposing`, např. Samsung s prediktivním textem) pole
+ * nepřepisuje: klávesnice by po potvrzení zapsala svůj buffer zpět a číslice by se zdvojily
+ * nebo ztratily. Úprava pak proběhne na `compositionend`.
  */
-function upravPoleCisel(pole: HTMLInputElement): string {
+function upravPoleCisel(udalost: Event): string {
+  const pole = udalost.target as HTMLInputElement;
+  if ((udalost as InputEvent).isComposing === true) return pole.value;
   const { text, kurzor } = upravZadanaCisla(pole.value, pole.selectionStart ?? pole.value.length);
   if (text !== pole.value) {
     pole.value = text;
@@ -305,12 +311,12 @@ function stejneDny(a: readonly Den[] | null, b: readonly Den[] | null): boolean 
             [attr.aria-invalid]="chybyPole('sloupce[' + $index + '].cisla').length > 0"
             [attr.aria-describedby]="'chyby-sloupce-' + $index" [attr.aria-label]="'Čísla sloupce ' + ($index + 1)"
             [placeholder]="napoveda().cisla"
-            (input)="zmenCisla($index, $any($event.target))"
+            (input)="zmenCisla($index, $event)" (compositionend)="zmenCisla($index, $event)"
             (blur)="dotkni($index, 'cisla')" />
           @if (napoveda().druheOsudi; as druhe) {
             <input type="text" inputmode="numeric" class="euro" [value]="radek.druheOsudi" [attr.data-cesta]="'sloupce[' + $index + '].' + (hra() === 'eurojackpot' ? 'eurocisla' : 'druheOsudi')"
               [attr.aria-invalid]="chybyPole('sloupce[' + $index + '].' + (hra() === 'eurojackpot' ? 'eurocisla' : 'druheOsudi')).length > 0" [attr.aria-describedby]="'chyby-sloupce-' + $index" [attr.aria-label]="napoveda().druheOsudiNazev" [placeholder]="druhe"
-              (input)="zmenDruheOsudi($index, $any($event.target))"
+              (input)="zmenDruheOsudi($index, $event)" (compositionend)="zmenDruheOsudi($index, $event)"
               (blur)="dotkni($index, 'druhe')" />
           }
           @if (radek.chybiNaFotce && radek.cisla.trim() === '') {
@@ -1022,13 +1028,13 @@ export class NovyTiket {
     );
   }
 
-  protected zmenCisla(index: number, pole: HTMLInputElement): void {
-    const hodnota = upravPoleCisel(pole);
+  protected zmenCisla(index: number, udalost: Event): void {
+    const hodnota = upravPoleCisel(udalost);
     this.radky.update((r) => r.map((radek, i) => (i === index ? { ...radek, cisla: hodnota } : radek)));
   }
 
-  protected zmenDruheOsudi(index: number, pole: HTMLInputElement): void {
-    const hodnota = upravPoleCisel(pole);
+  protected zmenDruheOsudi(index: number, udalost: Event): void {
+    const hodnota = upravPoleCisel(udalost);
     this.radky.update((r) =>
       r.map((radek, i) => (i === index ? { ...radek, druheOsudi: hodnota } : radek)),
     );

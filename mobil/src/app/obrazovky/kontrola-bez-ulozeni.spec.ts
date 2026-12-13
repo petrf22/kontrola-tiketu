@@ -94,6 +94,18 @@ describe('Kontrola bez uložení', () => {
     expect(TestBed.inject(DocasnyTiket).tiket()?.sloupce[0]).toEqual(tiket.sloupce[0]);
   });
 
+  it('během skládání textu klávesnicí pole nepřepisuje, oddělovače upraví až po něm', async () => {
+    const f = await formular('2026-09-08', 1);
+    const pole = (f.nativeElement as HTMLElement).querySelector('.sloupec input:not(.euro)') as HTMLInputElement;
+    // Samsung s prediktivním textem: přepis uprostřed skládání by klávesnice přepsala zpět
+    // a číslice by se zdvojily.
+    pole.value = '47,14';
+    pole.dispatchEvent(new InputEvent('input', { bubbles: true, isComposing: true }));
+    expect(pole.value).toBe('47,14');
+    pole.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true }));
+    expect(pole.value).toBe('47 14');
+  });
+
   it('tiket před slosováním nezkontroluje a upozorní, že by se zapomněl', async () => {
     const f = await formular('2026-09-22', 1);
     expect(f.nativeElement.querySelector('.nelze-zkontrolovat').textContent).toContain('ještě nebyl slosován');

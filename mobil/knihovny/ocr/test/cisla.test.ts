@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { prectiCislaSloupce, prectiCislo, prectiCisla, prectiZadanaCisla } from '../src/index.js';
+import { prectiCislaSloupce, prectiCislo, prectiCisla, prectiZadanaCisla, upravZadanaCisla } from '../src/index.js';
 
 describe('prectiCislo', () => {
   it('přečte jedno- i dvouciferné číslo', () => {
@@ -89,6 +89,33 @@ describe('prectiZadanaCisla — ruční zadání, číselná klávesnice Samsung
   it('prázdné pole ani samé oddělovače nedají číslo', () => {
     expect(hodnoty('')).toEqual([]);
     expect(hodnoty(' .,- ')).toEqual([]);
+  });
+});
+
+describe('upravZadanaCisla — nečíselný znak se při psaní změní na mezeru', () => {
+  const text = (t: string) => upravZadanaCisla(t, t.length).text;
+
+  it('čárka, tečka i pomlčka se ukážou jako mezera, i na konci', () => {
+    expect(text('1,')).toBe('1 ');
+    expect(text('1.-7,')).toBe('1 7 ');
+    expect(text('47.14,27-34.1')).toBe('47 14 27 34 1');
+  });
+
+  it('víc oddělovačů za sebou dá jednu mezeru, oddělovač na začátku zmizí', () => {
+    expect(text('5  12')).toBe('5 12');
+    expect(text(', 5')).toBe('5');
+    expect(text(' .,- ')).toBe('');
+  });
+
+  it('písmena se berou jako oddělovač', () => {
+    expect(text('1a2')).toBe('1 2');
+  });
+
+  it('kurzor zůstane na stejném místě, i když se před ním text zkrátí', () => {
+    expect(upravZadanaCisla('1,2', 2)).toEqual({ text: '1 2', kurzor: 2 });
+    expect(upravZadanaCisla('1 ,2', 3)).toEqual({ text: '1 2', kurzor: 2 });
+    expect(upravZadanaCisla(',5 7', 0)).toEqual({ text: '5 7', kurzor: 0 });
+    expect(upravZadanaCisla('5 7', 2)).toEqual({ text: '5 7', kurzor: 2 });
   });
 });
 

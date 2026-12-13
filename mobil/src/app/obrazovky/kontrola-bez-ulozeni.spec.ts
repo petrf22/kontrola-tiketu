@@ -85,6 +85,10 @@ describe('Kontrola bez uložení', () => {
     const f = await formular('2026-09-08', 1);
     vypln(f, '.sloupec input:not(.euro)', '47.14,27-34.1');
     vypln(f, '.sloupec .euro', '4.-1,');
+    // V poli se oddělovače hned ukážou jako mezery, aby bylo vidět, že čísla oddělily.
+    const pole = (s: string) => (f.nativeElement as HTMLElement).querySelector(s) as HTMLInputElement;
+    expect(pole('.sloupec input:not(.euro)').value).toBe('47 14 27 34 1');
+    expect(pole('.sloupec .euro').value).toBe('4 1 ');
     await klikni(f, 'Zkontrolovat tiket');
     expect(f.nativeElement.querySelector('[aria-invalid=true]')).toBeNull();
     expect(TestBed.inject(DocasnyTiket).tiket()?.sloupce[0]).toEqual(tiket.sloupce[0]);

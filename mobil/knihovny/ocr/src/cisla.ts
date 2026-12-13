@@ -83,12 +83,37 @@ export function prectiCisla(text: string): NactenaHodnota[] {
  *
  * Pro text z rozpoznávače se nehodí: tam tečka čísla nedělí, jinak by se datum
  * `08.09.2026` z hlavičky přečetlo jako tři čísla.
+ *
+ * Formulář text už při psaní upraví přes {@link upravZadanaCisla}, takže oddělovačem je tam
+ * vždy mezera; tolerance k ostatním znakům zůstává pro jistotu (vložený text, starší data).
  */
 export function prectiZadanaCisla(text: string): NactenaHodnota[] {
   return text
     .split(/[^\p{L}\p{N}|]+/u)
     .map(prectiCislo)
     .filter((c): c is NactenaHodnota => c !== null);
+}
+
+/** Text pole čísel po úpravě a kam v něm patří kurzor. */
+export interface UpraveneZadani {
+  readonly text: string;
+  readonly kurzor: number;
+}
+
+/**
+ * Upraví text, který uživatel právě píše do pole čísel sloupce: každý úsek znaků mimo
+ * číslice (čárka, tečka, pomlčka, písmeno, víc mezer) se změní na jednu mezeru a oddělovač
+ * na začátku zmizí. Mezera na konci zůstává — uživatel právě odděluje další číslo.
+ *
+ * Číselná klávesnice Samsungu mezeru nemá; když se `,` v poli hned ukáže jako mezera,
+ * uživatel vidí, že čísla oddělila, a nemusí hádat, jestli čárka „projde“ (13. 12. 2026).
+ *
+ * `kurzor` je pozice kurzoru v původním textu; vrácená pozice ukazuje na totéž místo
+ * v upraveném, aby oprava uprostřed řádku kurzor neposlala na konec.
+ */
+export function upravZadanaCisla(text: string, kurzor: number): UpraveneZadani {
+  const uprav = (s: string) => s.replace(/[^0-9]+/g, ' ').replace(/^ /, '');
+  return { text: uprav(text), kurzor: uprav(text.slice(0, kurzor)).length };
 }
 
 /**

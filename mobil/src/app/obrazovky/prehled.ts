@@ -7,6 +7,7 @@ import { semaforBilance, semaforVyhry } from '../data/zobrazeniTiketu.js';
 import { Kolac } from './kolac.js';
 import { odpovidaNazvu, seskupPodleNazvu } from '../data/nazvyTiketu.js';
 import { FiltrNazvu } from './filtr-nazvu.js';
+import { NejblizsiVyhry } from './nejblizsi-vyhry.js';
 
 /** `1 tiket`, `3 tikety`, `5 tiketů`. */
 function pocetTiketu(pocet: number): string {
@@ -28,9 +29,10 @@ function uTiketu(pocet: number): string {
  */
 @Component({
   selector: 'app-prehled',
-  imports: [Kolac, RouterLink, FiltrNazvu],
+  imports: [Kolac, RouterLink, FiltrNazvu, NejblizsiVyhry],
   template: `
     <h2>Přehled</h2>
+    <app-nejblizsi-vyhry />
     <app-filtr-nazvu [hodnota]="nazev()" (zmena)="nazev.set($event)" />
     @if (souhrn().celkem.tiketu === 0) {
       <p class="prazdno">

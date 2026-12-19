@@ -4,14 +4,16 @@ import { Stav } from '../data/stav.js';
 import { popisPoslednihoTahu, vetaOChybejicich } from '../data/stavVysledku.js';
 import { RouterLink } from '@angular/router';
 import { Tahy } from './tahy.js';
+import { NejblizsiVyhry } from './nejblizsi-vyhry.js';
 import { WEB } from '../data/rezim.js';
 
 @Component({
   selector: 'app-import-vysledku',
-  imports: [RouterLink, Tahy],
+  imports: [RouterLink, Tahy, NejblizsiVyhry],
   template: `
     @if (!web) { <a class="zpet" routerLink="/dalsi">← Další</a> }
     <h2>Výsledky losování</h2>
+    <app-nejblizsi-vyhry />
     <div class="karty" (keydown)="klavesaKarty($event)" role="tablist" aria-label="Výsledky losování">
       <button type="button" id="karta-prehled" role="tab" [attr.aria-controls]="karta() === 'prehled' ? 'panel-prehled' : null" [attr.tabindex]="karta() === 'prehled' ? 0 : -1" [attr.aria-selected]="karta() === 'prehled'" (click)="karta.set('prehled')">Přehled</button>
       <button type="button" id="karta-sprava" role="tab" [attr.aria-controls]="karta() === 'sprava' ? 'panel-sprava' : null" [attr.tabindex]="karta() === 'sprava' ? 0 : -1" [attr.aria-selected]="karta() === 'sprava'" (click)="karta.set('sprava')">Správa</button>

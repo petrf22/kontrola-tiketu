@@ -16,6 +16,11 @@ dostanou jen položky označené `aplikace` — uživatele mobilu nezajímá, co
 ani v sestavování. Vydání, ve kterém
 pro uživatele nic není, se v aplikaci neukáže vůbec.
 
+## [Nezveřejněno]
+
+### Přidáno
+- Přehled a Výsledky losování ukazují, o kolik se hraje na nejbližším slosování — jackpot Eurojackpotu a Euromilionů, u Sportky jackpot 1. pořadí a Superjackpot; částky jsou z výherní listiny posledního staženého slosování, takže fungují i bez internetu, a ve webové verzi jsou na Výsledcích losování (aplikace)
+
 ## [1.3.3] – 2026-12-13
 
 ### Přidáno

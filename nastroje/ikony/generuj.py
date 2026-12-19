@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Generátor ikony, splash screenu a grafiky pro Google Play.
 
-Spouští se ručně: `python3 nastroje/ikony/generuj.py` (potřebuje Pillow).
+Spouští se ručně: `python3 nastroje/ikony/generuj.py` (potřebuje Pillow). Bez argumentu vyrobí
+všechno, jinak jen vyjmenované části: `ikony`, `splash`, `play`, `favicon` — třeba
+`generuj.py favicon` přegeneruje jen ikonu webové verze a Android zdroje nechá být.
 
 Motiv je vykreslený kódem, ne exportovaný z editoru — díky tomu jde kdykoli změnit barva
 nebo proporce a znovu rozgenerovat všechny velikosti, aniž by se hledal zdrojový soubor.
@@ -191,8 +193,38 @@ def play() -> None:
     uloz(feature, zde / "play-feature-1024x500.png")
 
 
+# --- Ikona webové verze -----------------------------------------------------------------
+
+FAVICON = KOREN / "mobil/public/favicon.ico"
+
+
+def favicon() -> None:
+    """Ikona záložky webové verze — tatáž jako ic_launcher v aplikaci.
+
+    Každá velikost se kreslí zvlášť: zmenšená 48px ikona by na 16 px rozmazala symbol.
+    Jméno zůstává `favicon.ico`, protože ho pouští ven `.htaccess` backendu a hlídá HtaccessTest.
+    """
+    print("Webová verze:")
+    obrazy = [na_pozadi(velikost, 0.68) for velikost in (48, 32, 16)]
+    obrazy[0].save(
+        FAVICON,
+        format="ICO",
+        sizes=[o.size for o in obrazy],
+        append_images=obrazy[1:],
+    )
+    print(f"  {FAVICON.relative_to(KOREN)}  " + ", ".join(f"{o.size[0]}×{o.size[1]}" for o in obrazy))
+
+
+CASTI = {"ikony": ikony, "splash": splashe, "play": play, "favicon": favicon}
+
+
 if __name__ == "__main__":
-    ikony()
-    splashe()
-    play()
+    import sys
+
+    vybrane = sys.argv[1:] or list(CASTI)
+    nezname = [nazev for nazev in vybrane if nazev not in CASTI]
+    if nezname:
+        sys.exit(f"Neznámá část: {', '.join(nezname)}. Možnosti: {', '.join(CASTI)}.")
+    for nazev in vybrane:
+        CASTI[nazev]()
     print("\nHotovo. Ikonu i splash si prohlédni na zařízení — na 48 px vypadá všechno jinak.")

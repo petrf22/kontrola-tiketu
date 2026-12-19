@@ -61,8 +61,8 @@ a **backend se stahováním výsledků do aplikace** (10.–11. 9. 2026).
 a sedm skutečných tiketů uživatele sedí na výhru vyplacenou prodejnou
 (`mobil/test/tiketyUzivatele.test.ts`, 4. 10. 2026).
 
-**Aplikace je v Google Play v produkci od verze 1.0.0** (14. 10. 2026), aktuální je 1.1.4
-(21. 10. 2026). Backend je nasazený na `kontrolatiketu.petrf22.cz` (13. 9. 2026; Gigaserver,
+**Aplikace je v Google Play v produkci od verze 1.0.0** (14. 10. 2026), aktuální je 1.4.0
+(19. 12. 2026). Backend je nasazený na `kontrolatiketu.petrf22.cz` (13. 9. 2026; Gigaserver,
 jen FTP — viz `backend/docs/backend.md`). Na zařízení je ověřené stažení všech výsledků přes
 allowlist s prázdnými `<trust-anchors />` i fotka a čárový kód bez odstraněného
 `datatransport` (0.2.0, 14. 9. 2026). Že spojení na jinou doménu selže, ověřuje instrumentační

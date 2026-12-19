@@ -13,10 +13,22 @@ export interface Vydani {
   readonly sekce: readonly SekceZmen[];
 }
 
-export const VERZE = '1.3.3';
+export const VERZE = '1.4.0';
 
 /** Nejnovější vydání první. */
 export const HISTORIE: readonly Vydani[] = [
+  {
+    verze: '1.4.0',
+    datum: '2026-12-19',
+    sekce: [
+      {
+        nazev: 'Přidáno',
+        polozky: [
+          'Přehled a Výsledky losování ukazují, o kolik se hraje na nejbližším slosování — jackpot Eurojackpotu a Euromilionů, u Sportky jackpot 1. pořadí a Superjackpot; částky jsou z výherní listiny posledního staženého slosování, takže fungují i bez internetu, a ve webové verzi jsou na Výsledcích losování',
+        ],
+      },
+    ],
+  },
   {
     verze: '1.3.3',
     datum: '2026-12-13',

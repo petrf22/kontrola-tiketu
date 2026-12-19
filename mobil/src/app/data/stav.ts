@@ -31,6 +31,7 @@ import { klicNazvu, nactenaSkupiny, platnyPocetClenu, seskupPodleNazvu, upravNaz
 import { nactenyFiltrSeznamu, VYCHOZI_FILTR_SEZNAMU, type FiltrSeznamu } from './zobrazeniTiketu.js';
 import { Oznameni } from './oznameni.js';
 import { stavVysledku, type StavVysledkuHry } from './stavVysledku.js';
+import { nejblizsiVyhry, type NejblizsiSlosovani } from './nejblizsiSlosovani.js';
 
 const KLIC_FILTRU_SEZNAMU = 'filtrSeznamu';
 const KLIC_SKUPIN = 'skupiny';
@@ -147,6 +148,11 @@ export class Stav {
    */
   readonly vysledkyHer = computed<readonly StavVysledkuHry[]>(() =>
     stavVysledku(this.tahy(), this.ted(), this.chybejici()),
+  );
+
+  /** Výhry ohlášené na nejbližší slosování každé hry, z listiny posledního staženého tahu. */
+  readonly nejblizsiVyhry = computed<readonly NejblizsiSlosovani[]>(() =>
+    nejblizsiVyhry(this.tahy(), this.ted(), this.chybejici()),
   );
 
   /** Do kdy má aplikace výsledky. Uživatel tak ví, jestli má smysl něco doimportovat. */

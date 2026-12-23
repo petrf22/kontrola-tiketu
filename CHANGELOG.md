@@ -16,6 +16,14 @@ dostanou jen položky označené `aplikace` — uživatele mobilu nezajímá, co
 ani v sestavování. Vydání, ve kterém
 pro uživatele nic není, se v aplikaci neukáže vůbec.
 
+## [1.4.1] – 2026-12-23
+
+### Změněno
+- Tikety se v seznamu řadí podle data slosování místo data uložení: nahoře jsou ty, které na slosování teprve čekají, od nejbližšího, pod nimi odlosované od nejnovějšího — tiket koupený dopředu tak nezapadne; při seskupení podle názvu platí pořadí uvnitř skupin (aplikace)
+- Částky na nejbližší slosování jsou na Přehledu a Výsledcích losování barevně zvýrazněné (aplikace)
+- Webová verze má v prohlížeči ikonu aplikace (build)
+- Aktualizace knihoven Angular, Capacitor a dalších (build)
+
 ## [1.4.0] – 2026-12-19
 
 ### Přidáno

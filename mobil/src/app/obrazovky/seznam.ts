@@ -198,12 +198,15 @@ export class Seznam {
     return spolecnyPocetClenu(radky.map(r => r.tiket));
   }
 
+  /** Ze signálu, který se obnoví po návratu do aplikace — jinak by pořadí po půlnoci zůstalo včerejší. */
+  private readonly dnes = computed(() => dnesniDatum(this.stav.ted()));
+
   protected readonly radky = computed<RadekSeznamu[]>(() =>
     seradPodleSlosovani(
       this.stav.tikety().filter(t => !!t.archivovany === this.archiv())
         .filter(t => this.typ() === 'vsechny' || (this.typ() === 'virtualni' ? !!t.kontrola : !t.kontrola))
         .filter(t => odpovidaNazvu(t, this.nazev())),
-      this.stav.tahy(), this.stav.chybejici(), dnesniDatum(),
+      this.stav.tahy(), this.stav.chybejici(), this.dnes(),
     ).map((tiket) => {
       const vysledek = this.stav.vysledky().get(tiket.id) ?? this.stav.vyhodnot(tiket);
       return {
@@ -215,7 +218,7 @@ export class Seznam {
         dosudJisty: dosudJisty(vysledek),
         chybi: vysledek.chybejicichSlosovani,
         pokracuje: vysledek.pokracuje,
-        cekani: cekaniNaSlosovani(tiket, vysledek, dnesniDatum()),
+        cekani: cekaniNaSlosovani(tiket, vysledek, this.dnes()),
         duplicitni: this.stav.prekryvy().has(tiket.id),
       };
     }),

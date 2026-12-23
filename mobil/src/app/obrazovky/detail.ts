@@ -745,7 +745,7 @@ export class Detail {
   /** Tiket bez jediného vyhodnoceného slosování — místo nulové výhry a záporné bilance se čeká. */
   protected readonly cekani = computed(() => {
     const t = this.tiket(), v = this.vysledek();
-    return t === undefined || v === null ? null : cekaniNaSlosovani(t, v, dnesniDatum());
+    return t === undefined || v === null ? null : cekaniNaSlosovani(t, v, dnesniDatum(this.stav.ted()));
   });
 
   /** Dosavadní výsledek je konečný — rozhoduje o barvě částek stejně jako v seznamu. */

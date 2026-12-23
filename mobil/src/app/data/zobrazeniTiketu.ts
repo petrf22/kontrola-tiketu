@@ -1,4 +1,4 @@
-import { datumPoslednihoSlosovani, type ChybejiciTah, type Datum, type Tah, type Tiket, type VysledekSlosovani, type VysledekTiketu } from '@kontrola-tiketu/jadro';
+import { datumPoslednihoSlosovani, terminyTiketu, type ChybejiciTah, type Datum, type Tah, type Tiket, type VysledekSlosovani, type VysledekTiketu } from '@kontrola-tiketu/jadro';
 import { formatujDatum } from './format.js';
 
 export type FiltrHistorie = 'vsechna' | 'vyherni' | 'neuplna';
@@ -51,6 +51,31 @@ export function popisTerminu(tiket: Tiket, tahy: readonly Tah[], chybejici: read
     : datumPoslednihoSlosovani(tiket.hra, tiket.slosovani, tahy, chybejici);
   if (doData === null) return `${formatujDatum(od)} – …`;
   return doData === od ? formatujDatum(od) : `${formatujDatum(od)} – ${formatujDatum(doData)}`;
+}
+
+/**
+ * Pořadí seznamu: nahoře tikety, které čekají na slosování, od nejbližšího; pod nimi odlosované
+ * od nejnovějšího. Při shodě je výš později vložený.
+ */
+export function seradPodleSlosovani(
+  tikety: readonly Tiket[],
+  tahy: readonly Tah[],
+  chybejici: readonly ChybejiciTah[],
+  dnes: Datum,
+): Tiket[] {
+  return tikety
+    .map((tiket) => {
+      const { pristi, posledni } = terminyTiketu(tiket, tahy, chybejici, dnes);
+      return { tiket, pristi, posledni: posledni ?? tiket.kontrola?.od ?? tiket.slosovani.prvni };
+    })
+    .sort((a, b) => {
+      const podleVlozeni = b.tiket.vlozeno.localeCompare(a.tiket.vlozeno);
+      if (a.pristi !== null && b.pristi !== null) return a.pristi.localeCompare(b.pristi) || podleVlozeni;
+      if (a.pristi !== null) return -1;
+      if (b.pristi !== null) return 1;
+      return b.posledni.localeCompare(a.posledni) || podleVlozeni;
+    })
+    .map(({ tiket }) => tiket);
 }
 
 /**

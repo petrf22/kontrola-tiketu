@@ -151,6 +151,36 @@ export function slosovaniKVyhodnoceni(
   return [...slosovaniPodleRozvrhu(tiket.hra, kontrola.od, slosovani.dny, tahy, chybejici, konec)];
 }
 
+export interface TerminyTiketu {
+  /** Nejbližší slosování ode dneška, které ještě nemá výsledek; `null`, když už žádné nezbývá. */
+  readonly pristi: Datum | null;
+  /** Poslední slosování tiketu; `null` u kontroly bez konce a u rozsahu, ve kterém se nelosuje. */
+  readonly posledni: Datum | null;
+}
+
+/**
+ * Na co tiket čeká a kdy skončí — pro řazení seznamu. Dnešní slosování se počítá jako příští,
+ * dokud k němu není tah. Díra od backendu už proběhla, takže se na ni nečeká.
+ */
+export function terminyTiketu(
+  tiket: Tiket,
+  tahy: readonly Tah[],
+  chybejici: readonly ChybejiciTah[],
+  dnes: Datum,
+): TerminyTiketu {
+  const probehlo = (datum: Datum) =>
+    datum < dnes || [...tahy, ...chybejici].some((t) => t.hra === tiket.hra && t.datum === datum);
+  const plan = planovanaSlosovani(tiket, tahy, chybejici);
+  if (plan !== null) return { pristi: plan.find((d) => !probehlo(d)) ?? null, posledni: plan.at(-1) ?? null };
+
+  const zacatek = tiket.kontrola!.od;
+  const od = zacatek > dnes ? zacatek : dnes;
+  for (const datum of slosovaniPodleRozvrhu(tiket.hra, od, tiket.slosovani.dny, tahy, chybejici)) {
+    if (!probehlo(datum)) return { pristi: datum, posledni: null };
+  }
+  return { pristi: null, posledni: null };
+}
+
 /** Porovnatelný zápis sloupce: čísla bez ohledu na pořadí, v jakém jsou na tiketu. */
 function klicSloupce(sloupec: Sloupec): string {
   const serazene = (cisla: readonly number[]) => [...cisla].sort((a, b) => a - b).join('.');

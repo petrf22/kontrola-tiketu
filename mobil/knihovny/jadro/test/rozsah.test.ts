@@ -6,6 +6,7 @@ import {
   duplicity,
   prekryvy,
   stejneSloupce,
+  terminyTiketu,
   type Tah,
   type Tiket,
 } from '../src/index.js';
@@ -201,5 +202,38 @@ describe('prekryvy', () => {
     const virtualni = tiket({ id: 'v', kontrola: { od: '2026-09-01', do: '2026-09-04', cenaZaSlosovaniKc: 400 } });
     const jina = tiket({ id: 'j', sloupce: tiket().sloupce.slice(1), kontrola: { od: '2026-09-01', do: null, cenaZaSlosovaniKc: null } });
     expect(prekryvy([virtualni, tiket({ id: 'p' }), jina], TAHY_EJ).size).toBe(0);
+  });
+});
+
+describe('terminyTiketu', () => {
+  const ctyri = tiket({ slosovani: { prvni: '2026-09-08', pocet: 4, dny: null } });
+  const virtualni = (od: string, doData: string | null) =>
+    tiket({ kontrola: { od, do: doData, cenaZaSlosovaniKc: null } });
+
+  it('tiket uprostřed běhu čeká na nejbližší slosování, ne na první', () => {
+    expect(terminyTiketu(ctyri, TAHY_EJ, [], '2026-09-12')).toEqual({ pristi: '2026-09-15', posledni: '2026-09-18' });
+    expect(terminyTiketu(ctyri, TAHY_EJ, [], '2026-09-19')).toEqual({ pristi: null, posledni: '2026-09-18' });
+  });
+
+  it('na dnešní slosování se čeká, dokud k němu není tah nebo díra', () => {
+    const bezTahu = TAHY_EJ.filter((t) => t.datum !== '2026-09-08');
+    expect(terminyTiketu(tiket(), bezTahu, [], '2026-09-08').pristi).toBe('2026-09-08');
+    expect(terminyTiketu(tiket(), TAHY_EJ, [], '2026-09-08').pristi).toBeNull();
+    expect(terminyTiketu(tiket(), bezTahu, [{ hra: 'eurojackpot', datum: '2026-09-08' }], '2026-09-08').pristi).toBeNull();
+  });
+
+  it('zrušené losování přeskočí', () => {
+    const zrusene = [{ hra: 'eurojackpot', datum: '2026-09-11', zruseno: true }] as const;
+    expect(terminyTiketu(virtualni('2026-09-01', null), TAHY_EJ, zrusene, '2026-09-09').pristi).toBe('2026-09-15');
+  });
+
+  it('virtuální tiket s koncem, bez konce a s rozsahem v budoucnu', () => {
+    expect(terminyTiketu(virtualni('2026-09-01', '2026-09-16'), TAHY_EJ, [], '2026-09-09')).toEqual({ pristi: '2026-09-11', posledni: '2026-09-15' });
+    expect(terminyTiketu(virtualni('2026-09-01', null), TAHY_EJ, [], '2026-09-08')).toEqual({ pristi: '2026-09-11', posledni: null });
+    expect(terminyTiketu(virtualni('2026-09-16', null), TAHY_EJ, [], '2026-09-09')).toEqual({ pristi: '2026-09-18', posledni: null });
+  });
+
+  it('rozsah, ve kterém se nelosuje, nemá žádný termín', () => {
+    expect(terminyTiketu(virtualni('2026-09-12', '2026-09-13'), TAHY_EJ, [], '2026-09-09')).toEqual({ pristi: null, posledni: null });
   });
 });

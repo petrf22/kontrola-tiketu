@@ -191,25 +191,28 @@ describe('Správa tiketů', () => {
   });
 
   it('seznam řadí podle slosování, ne podle uložení — i uvnitř skupiny', async () => {
-    vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(new Date('2026-09-20T12:00:00+02:00'));
-    try {
-      const dalsi = (id: string, prvni: string, cislo: number, vlozeno: string, nazev: string | null): Tiket => ({
-        ...tiket, id, nazev, vlozeno, slosovani: { prvni, pocet: 1, dny: null },
-        sloupce: [{ hra: 'eurojackpot', cisla: [2, 3, 5, 6, cislo], eurocisla: [1, 2] }],
-      });
-      await stav.ulozTiket(dalsi('pozdejsi', '2026-09-25', 8, '2026-09-02T12:00:00Z', null));
-      await stav.ulozTiket(dalsi('nejblizsi', '2026-09-22', 9, '2026-09-01T12:00:00Z', null));
-      await stav.ulozTiket(dalsi('pojmenovany', '2026-09-29', 10, '2026-09-03T12:00:00Z', 'Práce'));
-      const f = TestBed.createComponent(Seznam);
-      await f.whenStable();
-      const poradi = () => [...(f.nativeElement as HTMLElement).querySelectorAll('.tikety a')].map(a => a.getAttribute('href'));
-      expect(poradi()).toEqual(['/tiket/pojmenovany', '/tiket/nejblizsi', '/tiket/pozdejsi', '/tiket/test']);
-      await klikni(f, 'Podle data');
-      expect(poradi()).toEqual(['/tiket/nejblizsi', '/tiket/pozdejsi', '/tiket/pojmenovany', '/tiket/test']);
-    } finally {
-      vi.useRealTimers();
-    }
+    stav.ted.set(new Date('2026-09-20T12:00:00+02:00'));
+    const dalsi = (id: string, prvni: string, cislo: number, vlozeno: string, nazev: string | null): Tiket => ({
+      ...tiket, id, nazev, vlozeno, slosovani: { prvni, pocet: 1, dny: null },
+      sloupce: [{ hra: 'eurojackpot', cisla: [2, 3, 5, 6, cislo], eurocisla: [1, 2] }],
+    });
+    await stav.ulozTiket(dalsi('pozdejsi', '2026-09-25', 8, '2026-09-02T12:00:00Z', null));
+    await stav.ulozTiket(dalsi('nejblizsi', '2026-09-22', 9, '2026-09-01T12:00:00Z', null));
+    await stav.ulozTiket(dalsi('pojmenovany', '2026-09-29', 10, '2026-09-03T12:00:00Z', 'Práce'));
+    const f = TestBed.createComponent(Seznam);
+    await f.whenStable();
+    const poradi = () => [...(f.nativeElement as HTMLElement).querySelectorAll('.tikety a')].map(a => a.getAttribute('href'));
+    expect(poradi()).toEqual(['/tiket/pojmenovany', '/tiket/nejblizsi', '/tiket/pozdejsi', '/tiket/test']);
+    await klikni(f, 'Podle data');
+    expect(poradi()).toEqual(['/tiket/nejblizsi', '/tiket/pozdejsi', '/tiket/pojmenovany', '/tiket/test']);
+
+    // Seznam zůstal otevřený přes noc: návrat do aplikace obnoví `ted` i bez nových tahů.
+    const poznamka = () => f.nativeElement.querySelector('.tikety a[href="/tiket/nejblizsi"] .poznamka').textContent.trim();
+    expect(poznamka()).toBe(`Slosování od ${formatujDatum('2026-09-22')}`);
+    stav.ted.set(new Date('2026-09-23T08:00:00+02:00'));
+    await f.whenStable();
+    expect(poradi()).toEqual(['/tiket/pozdejsi', '/tiket/pojmenovany', '/tiket/nejblizsi', '/tiket/test']);
+    expect(poznamka()).toBe(`Slosování ${formatujDatum('2026-09-22')}`);
   });
 
   it('seznam si pamatuje typ, název i seskupení, archiv ne', async () => {
@@ -244,6 +247,7 @@ describe('Správa tiketů', () => {
   it('tiket před slosováním ukazuje místo výhry a bilance „--- Kč“ a vsazená čísla bez rámečku', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-09-11T12:00:00+02:00'));
+    stav.ted.set(new Date());
     try {
       await stav.ulozTiket({ ...tiket, cenaKc: 400, slosovani: { ...tiket.slosovani, prvni: '2026-09-12' } });
       const f = await detail();

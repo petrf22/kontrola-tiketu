@@ -8,7 +8,7 @@ souboru (importem). Společná pravidla repozitáře jsou v kořenovém `CLAUDE.
 
 ```bash
 npm install          # po instalaci je potřeba npm approve-scripts esbuild
-npm test             # vitest, 756 testů (jádro, OCR, soukromí aplikace, síť, tok dat, web)
+npm test             # vitest, 757 testů (jádro, OCR, soukromí aplikace, síť, tok dat, web)
 npm run test:angular -- --watch=false   # 141 testů obrazovek (seznam, detail, formulář, výsledky)
 npm run typecheck    # tsc strict nad knihovnami a testy
 npx ng serve         # vývoj v prohlížeči
@@ -115,6 +115,8 @@ Rozsah shodný s papírem se neukládá (`sestavKontrolu` v `data/kontrola.ts`).
 Tikety se řadí podle slosování, ne podle uložení (`seradPodleSlosovani` v `data/zobrazeniTiketu.ts`):
 nahoře čekající od nejbližšího příštího slosování, pod nimi odlosované od nejnovějšího. Dnešní
 slosování čeká, dokud k němu není tah. Při seskupení podle názvu platí pořadí uvnitř skupin.
+Dnešek se bere ze signálu `Stav.ted`, který se obnoví po návratu do aplikace — `dnesniDatum()` bez
+něj by v `computed` zůstal včerejší.
 
 ## Nejbližší slosování
 

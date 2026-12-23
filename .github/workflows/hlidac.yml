@@ -20,14 +20,50 @@ concurrency:
   group: hlidac
   cancel-in-progress: false
 
+# Od 16. 12. 2026 se část runnerů (regiony us-west-2 a us-east-1) na server nepřipojí, ostatní
+# ano. Když se spojení nepodaří (kód 3), zkusí to proto další job na novém runneru a selže až
+# třetí. Problém ve výsledcích (kód 1) shodí hned kterýkoli job.
 jobs:
-  hlidac:
+  pokus1:
     name: Výsledky na serveru
     runs-on: ubuntu-24.04
     timeout-minutes: 10
-    steps:
+    outputs: &vystupy
+      nedostupny: ${{ steps.hlidac.outputs.nedostupny }}
+    steps: &kroky
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: '24'
-      - run: node nastroje/hlidac/hlidac.mjs
+      - id: hlidac
+        env:
+          POSLEDNI_POKUS: ${{ github.job == 'pokus3' }}
+        run: |
+          kod=0
+          node nastroje/hlidac/hlidac.mjs || kod=$?
+          if [ "$kod" -eq 3 ] && [ "$POSLEDNI_POKUS" != true ]; then
+            echo "nedostupny=true" >> "$GITHUB_OUTPUT"
+            echo "::warning::Server není z tohoto runneru dostupný, zkusí to další."
+            exit 0
+          fi
+          if [ "$kod" -eq 3 ]; then
+            echo "::error::Server není dostupný ze tří runnerů po sobě."
+          fi
+          exit "$kod"
+
+  pokus2:
+    name: Druhý runner
+    needs: pokus1
+    if: needs.pokus1.outputs.nedostupny == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs: *vystupy
+    steps: *kroky
+
+  pokus3:
+    name: Třetí runner
+    needs: pokus2
+    if: needs.pokus2.outputs.nedostupny == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps: *kroky

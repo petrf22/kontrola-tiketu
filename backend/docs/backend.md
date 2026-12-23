@@ -228,6 +228,14 @@ Dny losování má hlídač proto vlastní, ne převzaté z konfigurace backendu
 
 - **E-mail** pošle GitHub o neúspěšném plánovaném běhu tomu, kdo workflow naposledy změnil
   (Settings → Notifications → Actions). Důvod je v logu běhu jako anotace `::error::`.
+- **Nedostupný server se hlásí až po třech runnerech.** Když se hlídač nepřipojí (kód 3),
+  workflow to zkusí na novém runneru a selže až třetí pokus. Problém ve výsledcích, chyba HTTP
+  nebo vadný certifikát (kód 1) shodí běh hned. Důvod: od 16. 12. 2026 se runnery v regionech
+  `us-west-2` a `us-east-1` (názvy regionů AWS) většinou nepřipojí — do 23. 12. selhalo
+  6 běhů z 8, kdežto ze 17 běhů jinde žádný. Nejspíš část adres AWS blokuje hosting nebo síť
+  po cestě; potvrdit to může jen Gigaserver. Region je v logu jobu, „Set up job“.
+- Při poplachu „Server není dostupný ze tří runnerů po sobě“ nejdřív pustit hlídač lokálně.
+  Projde-li, jde nejspíš o tohle blokování, ne o výpadek.
 - Ručně: `gh workflow run hlidac.yml`, lokálně `node nastroje/hlidac/hlidac.mjs`
   (`--ted 2026-12-05T23:30:00+01:00` vyzkouší jiný čas).
 - **GitHub plánované workflow vypne po 60 dnech bez aktivity v repozitáři** a pošle o tom

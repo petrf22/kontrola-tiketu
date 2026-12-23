@@ -4,7 +4,7 @@ import { EJ_2026_09_08 } from '../knihovny/jadro/test/fixtures/eurojackpot.js';
 import { dnesniDatum, formatujDatum } from '../src/app/data/format.js';
 import {
   cekaniNaSlosovani, dosudJisty, historieTiketu, nactenyFiltrSeznamu, neuplneSlosovani, popisTerminu,
-  semaforBilance, semaforVyhry, sUpravenouCenou, VYCHOZI_FILTR_SEZNAMU,
+  semaforBilance, semaforVyhry, seradPodleSlosovani, sUpravenouCenou, VYCHOZI_FILTR_SEZNAMU,
 } from '../src/app/data/zobrazeniTiketu.js';
 
 const tiket: Tiket = {
@@ -122,3 +122,33 @@ describe('semafor částek', () => {
   });
 });
 
+
+describe('řazení seznamu podle slosování', () => {
+  const t = (id: string, prvni: string, vlozeno: string, pocet = 1): Tiket =>
+    ({ ...tiket, id, vlozeno, slosovani: { prvni, pocet, dny: null } });
+  const poradi = (tikety: Tiket[], dnes = '2026-09-10') =>
+    seradPodleSlosovani(tikety, [EJ_2026_09_08], [], dnes).map(x => x.id);
+
+  it('předplacený tiket je nad odlosovaným, i když byl uložený dřív', () => {
+    expect(poradi([t('odlosovany', '2026-09-08', '2026-09-08'), t('predplaceny', '2026-09-25', '2026-09-01')]))
+      .toEqual(['predplaceny', 'odlosovany']);
+  });
+  it('čekající od nejbližšího slosování, odlosované od nejnovějšího', () => {
+    const tikety = [
+      t('starsi', '2026-09-01', '2026-09-09'), t('pozdeji', '2026-09-15', '2026-09-09'),
+      t('novejsi', '2026-09-08', '2026-09-01'), t('bezi', '2026-09-08', '2026-09-01', 2),
+    ];
+    const puvodni = [...tikety];
+    expect(poradi(tikety)).toEqual(['bezi', 'pozdeji', 'novejsi', 'starsi']);
+    expect(tikety).toEqual(puvodni);
+  });
+  it('při stejném slosování je výš později vložený', () => {
+    expect(poradi([t('a', '2026-09-11', '2026-09-01'), t('b', '2026-09-11', '2026-09-02')])).toEqual(['b', 'a']);
+    expect(poradi([t('a', '2026-09-08', '2026-09-01'), t('b', '2026-09-08', '2026-09-02')])).toEqual(['b', 'a']);
+  });
+  it('rozsah bez slosování se řadí podle svého začátku', () => {
+    const prazdny = { ...t('prazdny', '2026-09-08', '2026-09-09'), kontrola: { od: '2026-09-06', do: '2026-09-07', cenaZaSlosovaniKc: null } };
+    expect(poradi([prazdny, t('starsi', '2026-09-04', '2026-09-09'), t('novejsi', '2026-09-08', '2026-09-01')]))
+      .toEqual(['novejsi', 'prazdny', 'starsi']);
+  });
+});

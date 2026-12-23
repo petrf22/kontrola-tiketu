@@ -3,7 +3,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { dnesniDatum, formatujDatum, formatujKc, nazevHry } from '../data/format.js';
 import { Stav } from '../data/stav.js';
 import { odpovidaNazvu, seskupPodleNazvu } from '../data/nazvyTiketu.js';
-import { cekaniNaSlosovani, dosudJisty, popisTerminu, semaforVyhry, type Cekani, type FiltrSeznamu } from '../data/zobrazeniTiketu.js';
+import { cekaniNaSlosovani, dosudJisty, popisTerminu, semaforVyhry, seradPodleSlosovani, type Cekani, type FiltrSeznamu } from '../data/zobrazeniTiketu.js';
 import { FiltrNazvu } from './filtr-nazvu.js';
 import { clenuTiketu, spolecnyPocetClenu, type Tiket } from '@kontrola-tiketu/jadro';
 
@@ -199,10 +199,12 @@ export class Seznam {
   }
 
   protected readonly radky = computed<RadekSeznamu[]>(() =>
-    [...this.stav.tikety()].filter(t => !!t.archivovany === this.archiv())
-      .filter(t => this.typ() === 'vsechny' || (this.typ() === 'virtualni' ? !!t.kontrola : !t.kontrola))
-      .filter(t => odpovidaNazvu(t, this.nazev()))
-      .sort((a, b) => b.vlozeno.localeCompare(a.vlozeno)).map((tiket) => {
+    seradPodleSlosovani(
+      this.stav.tikety().filter(t => !!t.archivovany === this.archiv())
+        .filter(t => this.typ() === 'vsechny' || (this.typ() === 'virtualni' ? !!t.kontrola : !t.kontrola))
+        .filter(t => odpovidaNazvu(t, this.nazev())),
+      this.stav.tahy(), this.stav.chybejici(), dnesniDatum(),
+    ).map((tiket) => {
       const vysledek = this.stav.vysledky().get(tiket.id) ?? this.stav.vyhodnot(tiket);
       return {
         tiket,

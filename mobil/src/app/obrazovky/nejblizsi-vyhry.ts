@@ -42,7 +42,7 @@ import { Stav } from '../data/stav.js';
     dl { margin: .25rem 0 0; }
     dl div { display: flex; justify-content: space-between; gap: 1rem; }
     dt, dd { margin: 0; }
-    dd { font-weight: 600; font-variant-numeric: tabular-nums; }
+    dd { color: var(--barva-duraz); font-weight: 600; font-variant-numeric: tabular-nums; }
     .tlumene { margin: .25rem 0 0; color: var(--barva-text-tlumeny); }
     .poznamka { margin: .75rem 0 0; font-size: 0.8rem; color: var(--barva-text-tlumeny); }
   `,

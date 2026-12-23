@@ -2,7 +2,7 @@
 // Hlídač backendu: dorazily výsledky každého losování včas, celé a bez děr?
 //
 // Pouští ho GitHub Actions (.github/workflows/hlidac.yml) každé tři hodiny. Když najde
-// problém, skončí s kódem 1 — a GitHub o neúspěšném plánovaném běhu pošle e-mail. Tak se
+// problém, skončí nenulovým kódem — a GitHub o neúspěšném plánovaném běhu pošle e-mail. Tak se
 // provozovatel dozví, že backend přestal zpracovávat listiny, dřív než uživatel u přepážky.
 //
 // Hlídá výstup, ne proces: zastavený cron, spadlý hosting, změněná listina, kterou parser
@@ -13,6 +13,9 @@
 // Z backendu čte jediný soubor: ověřená zrušená losování (`backend/config/bez-losovani.json`).
 //
 //   node nastroje/hlidac/hlidac.mjs [--ted 2026-11-28T10:00:00+01:00]
+//
+// Návratové kódy: 0 v pořádku, 1 problém s výsledky nebo chybná odpověď serveru,
+// 3 se serverem se nepodařilo spojit — to může být i síť runneru, workflow proto zkusí jiný.
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -150,6 +153,17 @@ export function platneJmeno(soubor) {
   return typeof soubor === 'string' && JMENO_BALIKU.test(soubor);
 }
 
+/** Návratový kód, když se se serverem nepodařilo spojit. */
+export const KOD_NEDOSTUPNY = 3;
+
+const nestazenyBalik = (soubor) => `${soubor}: balík se nepodařilo stáhnout.`;
+
+/** Kód 3 jen tehdy, když jsou všechny problémy balíky, ke kterým se nešlo připojit; jinak 1. */
+export function kodProblemu(problemy, nedostupne) {
+  const zeSite = new Set(nedostupne.map(nestazenyBalik));
+  return problemy.every((p) => zeSite.has(p)) ? KOD_NEDOSTUPNY : 1;
+}
+
 /**
  * Najde problémy. Čistá funkce: manifest, texty balíků podle jména souboru a čas.
  *
@@ -201,7 +215,7 @@ export function zkontroluj(manifest, baliky, ted, bezLosovani = new Set()) {
     }
     const text = baliky.get(polozka.soubor);
     if (text === undefined) {
-      problemy.push(`${polozka.soubor}: balík se nepodařilo stáhnout.`);
+      problemy.push(nestazenyBalik(polozka.soubor));
       balikyVPoradku = false;
       continue;
     }
@@ -253,6 +267,48 @@ export function zkontroluj(manifest, baliky, ted, bezLosovani = new Set()) {
   return problemy;
 }
 
+/** Kódy chyb, při kterých spojení nevzniklo nebo se přerušilo. */
+const KODY_SPOJENI = new Set([
+  'UND_ERR_CONNECT_TIMEOUT',
+  'UND_ERR_HEADERS_TIMEOUT',
+  'UND_ERR_BODY_TIMEOUT',
+  'UND_ERR_SOCKET',
+  'ECONNREFUSED',
+  'ECONNRESET',
+  'EHOSTUNREACH',
+  'ENETUNREACH',
+  'ETIMEDOUT',
+  'EPIPE',
+  'ENOTFOUND',
+  'EAI_AGAIN',
+]);
+
+/**
+ * Popis chyby stahování a to, zda jde o nedostupnost. `fetch` hlásí jen „fetch failed“,
+ * skutečný důvod je v `cause`. Chyba HTTP, přesměrování ani vadný certifikát nedostupnost
+ * nejsou: server odpověděl a z jiného runneru by to dopadlo stejně.
+ *
+ * @returns {{ popis: string, nedostupny: boolean }}
+ */
+export function rozeberChybu(chyba) {
+  if (!(chyba instanceof Error)) return { popis: String(chyba), nedostupny: false };
+  const kod = chyba.cause?.code;
+  const duvod = [kod, chyba.cause?.message].filter(Boolean).join(': ');
+  return {
+    popis: duvod ? `${chyba.message} (${duvod})` : chyba.message,
+    nedostupny: chyba.name === 'TimeoutError' || KODY_SPOJENI.has(kod),
+  };
+}
+
+/** Chyba stahování; `nedostupny` říká, že se se serverem nepodařilo spojit. */
+class ChybaStahovani extends Error {
+  constructor(url, chyba) {
+    const { popis, nedostupny } = rozeberChybu(chyba);
+    super(`${url}: ${popis}`);
+    this.nedostupny = nedostupny;
+  }
+}
+
 async function stahni(soubor) {
   const url = new URL(soubor, ZAKLADNI_URL);
   let posledniChyba;
@@ -272,7 +328,7 @@ async function stahni(soubor) {
       posledniChyba = chyba;
     }
   }
-  throw new Error(`${url}: ${posledniChyba instanceof Error ? posledniChyba.message : posledniChyba}`);
+  throw new ChybaStahovani(url, posledniChyba);
 }
 
 function prectiTed(argv) {
@@ -285,33 +341,35 @@ function prectiTed(argv) {
 
 async function hlavni() {
   const ted = prectiTed(process.argv.slice(2));
-  const ohlas = (problemy) => {
-    const predpona = process.env.GITHUB_ACTIONS ? '::error::' : '';
+  const ohlas = (problemy, kod = 1) => {
+    const predpona = process.env.GITHUB_ACTIONS ? (kod === KOD_NEDOSTUPNY ? '::warning::' : '::error::') : '';
     for (const p of problemy) console.log(`${predpona}${p}`);
-    process.exitCode = 1;
+    process.exitCode = kod;
   };
 
   let text;
   try {
     text = await stahni('manifest.json');
   } catch (chyba) {
-    return ohlas([`Manifest se nepodařilo stáhnout: ${chyba.message}`]);
+    return ohlas([`Manifest se nepodařilo stáhnout: ${chyba.message}`], chyba.nedostupny ? KOD_NEDOSTUPNY : 1);
   }
   const { manifest, problem } = prectiManifest(text);
   if (problem) return ohlas([problem]);
 
   const baliky = new Map();
+  const nedostupne = [];
   for (const polozka of balikyKKontrole(manifest, ted)) {
     if (!platneJmeno(polozka.soubor)) continue; // zkontroluj() ho ohlásí
     try {
       baliky.set(polozka.soubor, await stahni(polozka.soubor));
     } catch (chyba) {
       console.log(`Balík ${polozka.soubor}: ${chyba.message}`);
+      if (chyba.nedostupny) nedostupne.push(polozka.soubor);
     }
   }
 
   const problemy = zkontroluj(manifest, baliky, ted, nactiBezLosovani());
-  if (problemy.length > 0) return ohlas(problemy);
+  if (problemy.length > 0) return ohlas(problemy, kodProblemu(problemy, nedostupne));
 
   const hry = Object.keys(DNY_LOSOVANI)
     .map((hra) => `${hra} ${manifest.kontrola[hra].posledniTah}`)

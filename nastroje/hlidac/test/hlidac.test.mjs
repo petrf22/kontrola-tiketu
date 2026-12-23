@@ -4,10 +4,12 @@ import { describe, it } from 'node:test';
 import {
   DNY_LOSOVANI,
   jeUplny,
+  kodProblemu,
   nactiBezLosovani,
   posledniSplatne,
   prectiManifest,
   prazskyCas,
+  rozeberChybu,
   splatnaLosovani,
   zkontroluj,
 } from '../hlidac.mjs';
@@ -224,5 +226,35 @@ describe('prectiManifest', () => {
     assert.ok(prectiManifest('<html>').problem);
     assert.ok(prectiManifest('{"baliky": []}').problem);
     assert.ok(prectiManifest('{"baliky": [], "kontrola": {}}').manifest);
+  });
+});
+
+describe('nedostupný server', () => {
+  const fetchFailed = (cause) => new TypeError('fetch failed', { cause });
+
+  it('nenavázané spojení je nedostupnost a hláška nese skutečnou příčinu', () => {
+    const cause = Object.assign(new Error('Connect Timeout Error'), { code: 'UND_ERR_CONNECT_TIMEOUT' });
+    assert.deepEqual(rozeberChybu(fetchFailed(cause)), {
+      popis: 'fetch failed (UND_ERR_CONNECT_TIMEOUT: Connect Timeout Error)',
+      nedostupny: true,
+    });
+  });
+
+  it('vypršení celkového limitu je nedostupnost', () => {
+    assert.equal(rozeberChybu(new DOMException('timeout', 'TimeoutError')).nedostupny, true);
+  });
+
+  it('chyba HTTP, přesměrování ani vadný certifikát nedostupnost nejsou', () => {
+    const certifikat = Object.assign(new Error('certificate has expired'), { code: 'CERT_HAS_EXPIRED' });
+    assert.deepEqual(rozeberChybu(new Error('HTTP 500')), { popis: 'HTTP 500', nedostupny: false });
+    assert.equal(rozeberChybu(fetchFailed(new Error('unexpected redirect'))).nedostupny, false);
+    assert.equal(rozeberChybu(fetchFailed(certifikat)).nedostupny, false);
+  });
+
+  it('kód 3 platí jen bez jiného problému', () => {
+    const nestazeny = '2026.json: balík se nepodařilo stáhnout.';
+    assert.equal(kodProblemu([nestazeny], ['2026.json']), 3);
+    assert.equal(kodProblemu([nestazeny], []), 1);
+    assert.equal(kodProblemu([nestazeny, 'sportka: manifest o hře nic neříká.'], ['2026.json']), 1);
   });
 });

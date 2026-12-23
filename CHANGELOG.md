@@ -16,6 +16,12 @@ dostanou jen položky označené `aplikace` — uživatele mobilu nezajímá, co
 ani v sestavování. Vydání, ve kterém
 pro uživatele nic není, se v aplikaci neukáže vůbec.
 
+## [1.4.2] – 2026-12-23
+
+### Opraveno
+- Seznam tiketů otevřený přes noc se po návratu do aplikace přeřadí podle nového dne — včerejší tiket už nezůstane nad těmi, které na slosování teprve čekají; podle nového dne se v seznamu i v detailu řídí také text o čekání na slosování (aplikace)
+- Virtuální tiket s koncem kontroly v daleké budoucnosti, třeba po překlepu v roce, už nezdržuje řazení seznamu (aplikace)
+
 ## [1.4.1] – 2026-12-23
 
 ### Změněno

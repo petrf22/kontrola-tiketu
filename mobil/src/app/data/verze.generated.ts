@@ -13,10 +13,23 @@ export interface Vydani {
   readonly sekce: readonly SekceZmen[];
 }
 
-export const VERZE = '1.4.1';
+export const VERZE = '1.4.2';
 
 /** Nejnovější vydání první. */
 export const HISTORIE: readonly Vydani[] = [
+  {
+    verze: '1.4.2',
+    datum: '2026-12-23',
+    sekce: [
+      {
+        nazev: 'Opraveno',
+        polozky: [
+          'Seznam tiketů otevřený přes noc se po návratu do aplikace přeřadí podle nového dne — včerejší tiket už nezůstane nad těmi, které na slosování teprve čekají; podle nového dne se v seznamu i v detailu řídí také text o čekání na slosování',
+          'Virtuální tiket s koncem kontroly v daleké budoucnosti, třeba po překlepu v roce, už nezdržuje řazení seznamu',
+        ],
+      },
+    ],
+  },
   {
     verze: '1.4.1',
     datum: '2026-12-23',

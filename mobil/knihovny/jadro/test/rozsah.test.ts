@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   datumPoslednihoSlosovani,
   denVTydnu,
@@ -231,6 +231,18 @@ describe('terminyTiketu', () => {
     expect(terminyTiketu(virtualni('2026-09-01', '2026-09-16'), TAHY_EJ, [], '2026-09-09')).toEqual({ pristi: '2026-09-11', posledni: '2026-09-15' });
     expect(terminyTiketu(virtualni('2026-09-01', null), TAHY_EJ, [], '2026-09-08')).toEqual({ pristi: '2026-09-11', posledni: null });
     expect(terminyTiketu(virtualni('2026-09-16', null), TAHY_EJ, [], '2026-09-09')).toEqual({ pristi: '2026-09-18', posledni: null });
+  });
+
+  it('konec v roce 9999 neprochází celý rozsah', () => {
+    const daleko = virtualni('2026-09-01', '9999-12-31');
+    // Každý prošlý den se převádí na datum, takže počet převodů říká, kolik dnů se prošlo.
+    const prevod = vi.spyOn(Date.prototype, 'toISOString');
+    try {
+      expect(terminyTiketu(daleko, TAHY_EJ, [], '2026-09-09')).toEqual({ pristi: '2026-09-11', posledni: '9999-12-31' });
+      expect(prevod.mock.calls.length).toBeLessThan(30);
+    } finally {
+      prevod.mockRestore();
+    }
   });
 
   it('rozsah, ve kterém se nelosuje, nemá žádný termín', () => {

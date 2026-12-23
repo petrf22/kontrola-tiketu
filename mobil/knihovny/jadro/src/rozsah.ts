@@ -50,8 +50,11 @@ function pokryteUseky(znama: readonly Datum[]): readonly (readonly [Datum, Datum
   return useky;
 }
 
+/** Bez konce rozsahu se nehledá dál než deset let — pojistka proti nekonečné smyčce. */
+const NEJVYS_HLEDAT_MS = 3660 * DEN_MS;
+
 /**
- * Data slosování hry od `od` dál (nejvýš do `doData` včetně), na která tiket se dny `dny` platí.
+ * Kalendář slosování hry: platí tiket se dny `dny` v daný den?
  *
  * Kde aplikace tahy hry má souvisle, řídí se jimi, takže sedí i losování mimo rozvrh
  * a historické rozvrhy. Mimo tyto úseky — před prvním, za posledním známým tahem i v mezeře
@@ -61,14 +64,12 @@ function pokryteUseky(znama: readonly Datum[]): readonly (readonly [Datum, Datum
  *
  * Chybějící tah (díra od backendu) je losování, které proběhlo — jen k němu nejsou výsledky.
  */
-function* slosovaniPodleRozvrhu(
+function kalendarSlosovani(
   hra: Hra,
-  od: Datum,
   dny: readonly Den[] | null,
   tahy: readonly Tah[],
-  chybejici: readonly ChybejiciTah[] = [],
-  doData?: Datum,
-): Generator<Datum> {
+  chybejici: readonly ChybejiciTah[],
+): (datum: Datum) => boolean {
   const hry = <T extends { readonly hra: Hra; readonly datum: Datum }>(x: readonly T[]) =>
     x.filter((t) => t.hra === hra).map((t) => t.datum);
   // Zrušené losování data pokrývá, ale losováním není.
@@ -77,16 +78,26 @@ function* slosovaniPodleRozvrhu(
 
   const znameTahy = new Set([...hry(tahy), ...hry(chybejici.filter((c) => c.zruseno !== true))]);
   const vRozvrhu = dny ?? DNY_LOSOVANI[hra];
+  return (datum) => znamy(datum)
+    ? znameTahy.has(datum) && (dny === null || dny.includes(denVTydnu(datum)))
+    : vRozvrhu.includes(denVTydnu(datum));
+}
 
+/** Data slosování hry od `od` dál (nejvýš do `doData` včetně) podle `kalendarSlosovani`. */
+function* slosovaniPodleRozvrhu(
+  hra: Hra,
+  od: Datum,
+  dny: readonly Den[] | null,
+  tahy: readonly Tah[],
+  chybejici: readonly ChybejiciTah[] = [],
+  doData?: Datum,
+): Generator<Datum> {
+  const losuje = kalendarSlosovani(hra, dny, tahy, chybejici);
   let ms = naMs(od);
-  // Pojistka proti nekonečné smyčce při nesmyslném vstupu: bez konce víc než deset let dopředu nehledá.
-  const mez = doData === undefined ? ms + 3660 * DEN_MS : naMs(doData);
+  const mez = doData === undefined ? ms + NEJVYS_HLEDAT_MS : naMs(doData);
   for (; ms <= mez; ms += DEN_MS) {
     const datum = zMs(ms);
-    const losuje = znamy(datum)
-      ? znameTahy.has(datum) && (dny === null || dny.includes(denVTydnu(datum)))
-      : vRozvrhu.includes(denVTydnu(datum));
-    if (losuje) yield datum;
+    if (losuje(datum)) yield datum;
   }
 }
 
@@ -161,6 +172,9 @@ export interface TerminyTiketu {
 /**
  * Na co tiket čeká a kdy skončí — pro řazení seznamu. Dnešní slosování se počítá jako příští,
  * dokud k němu není tah. Díra od backendu už proběhla, takže se na ni nečeká.
+ *
+ * Rozsah virtuálního tiketu se neprochází celý: konec může být omylem i v roce 9999 a řazení
+ * běží při každém přepočtu seznamu. Příští slosování se hledá ode dneška, poslední od konce.
  */
 export function terminyTiketu(
   tiket: Tiket,
@@ -170,15 +184,28 @@ export function terminyTiketu(
 ): TerminyTiketu {
   const probehlo = (datum: Datum) =>
     datum < dnes || [...tahy, ...chybejici].some((t) => t.hra === tiket.hra && t.datum === datum);
-  const plan = planovanaSlosovani(tiket, tahy, chybejici);
-  if (plan !== null) return { pristi: plan.find((d) => !probehlo(d)) ?? null, posledni: plan.at(-1) ?? null };
-
-  const zacatek = tiket.kontrola!.od;
-  const od = zacatek > dnes ? zacatek : dnes;
-  for (const datum of slosovaniPodleRozvrhu(tiket.hra, od, tiket.slosovani.dny, tahy, chybejici)) {
-    if (!probehlo(datum)) return { pristi: datum, posledni: null };
+  const { kontrola } = tiket;
+  if (kontrola === undefined) {
+    const plan = planovanaSlosovani(tiket, tahy, chybejici) ?? [];
+    return { pristi: plan.find((d) => !probehlo(d)) ?? null, posledni: plan.at(-1) ?? null };
   }
-  return { pristi: null, posledni: null };
+
+  const losuje = kalendarSlosovani(tiket.hra, tiket.slosovani.dny, tahy, chybejici);
+  const najdi = (od: number, krok: 1 | -1, mez: number, plati: (datum: Datum) => boolean): Datum | null => {
+    for (let ms = od; krok === 1 ? ms <= mez : ms >= mez; ms += krok * DEN_MS) {
+      const datum = zMs(ms);
+      if (plati(datum)) return datum;
+    }
+    return null;
+  };
+  const zacatek = naMs(kontrola.od);
+  const odDneska = Math.max(zacatek, naMs(dnes));
+  const konec = kontrola.do === null ? null : naMs(kontrola.do);
+  const mezDopredu = Math.min(konec ?? Infinity, odDneska + NEJVYS_HLEDAT_MS);
+  return {
+    pristi: najdi(odDneska, 1, mezDopredu, (d) => losuje(d) && !probehlo(d)),
+    posledni: konec === null ? null : najdi(konec, -1, Math.max(zacatek, konec - NEJVYS_HLEDAT_MS), losuje),
+  };
 }
 
 /** Porovnatelný zápis sloupce: čísla bez ohledu na pořadí, v jakém jsou na tiketu. */

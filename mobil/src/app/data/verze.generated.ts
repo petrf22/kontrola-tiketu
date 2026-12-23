@@ -13,10 +13,23 @@ export interface Vydani {
   readonly sekce: readonly SekceZmen[];
 }
 
-export const VERZE = '1.4.0';
+export const VERZE = '1.4.1';
 
 /** Nejnovější vydání první. */
 export const HISTORIE: readonly Vydani[] = [
+  {
+    verze: '1.4.1',
+    datum: '2026-12-23',
+    sekce: [
+      {
+        nazev: 'Změněno',
+        polozky: [
+          'Tikety se v seznamu řadí podle data slosování místo data uložení: nahoře jsou ty, které na slosování teprve čekají, od nejbližšího, pod nimi odlosované od nejnovějšího — tiket koupený dopředu tak nezapadne; při seskupení podle názvu platí pořadí uvnitř skupin',
+          'Částky na nejbližší slosování jsou na Přehledu a Výsledcích losování barevně zvýrazněné',
+        ],
+      },
+    ],
+  },
   {
     verze: '1.4.0',
     datum: '2026-12-19',

@@ -16,13 +16,17 @@ dostanou jen položky označené `aplikace` — uživatele mobilu nezajímá, co
 ani v sestavování. Vydání, ve kterém
 pro uživatele nic není, se v aplikaci neukáže vůbec.
 
-## [Unreleased]
+## [1.4.3] – 2026-12-26
 
 ### Opraveno
 - Tiket vsazený na mimořádné slosování Sportky (Štědrý den, Silvestr) čeká na svůj den, i když výsledek ještě není — dřív ho aplikace do té doby ukazovala na nejbližší pravidelné slosování; formulář u něj místo výběru dnů napíše, že platí jen na tento den (aplikace)
 - Mimořádné slosování se nezapočítá běžnému tiketu na víc slosování ani virtuálnímu tiketu, protože se na ně sází zvlášť; tiketům přes 24. 12. 2026 se výsledek přepočítá (aplikace)
 - Fotka tiketu s dnem `(ČT)` v hlavičce už nebrání rozpoznání hry (aplikace)
 - Backend se na mimořádná losování (Štědrý den, Silvestr) ptá týž večer: vede je `config/mimoradna-losovani.json`, publikují se v balíku jako `mimoradnaLosovani` a hlídač je vyžaduje jako pravidelná — tah Sportky z 24. 12. 2026 dorazil až s pátečním dotazem (backend)
+- Výpadek serveru výsledků hlásí hlídač až po třech neúspěšných pokusech z různých strojů, ne po prvním (build)
+
+### Změněno
+- Aktualizace knihoven Angular a Prettier (build)
 
 ## [1.4.2] – 2026-12-23
 

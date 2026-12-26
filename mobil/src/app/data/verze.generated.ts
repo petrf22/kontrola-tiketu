@@ -13,10 +13,24 @@ export interface Vydani {
   readonly sekce: readonly SekceZmen[];
 }
 
-export const VERZE = '1.4.2';
+export const VERZE = '1.4.3';
 
 /** Nejnovější vydání první. */
 export const HISTORIE: readonly Vydani[] = [
+  {
+    verze: '1.4.3',
+    datum: '2026-12-26',
+    sekce: [
+      {
+        nazev: 'Opraveno',
+        polozky: [
+          'Tiket vsazený na mimořádné slosování Sportky (Štědrý den, Silvestr) čeká na svůj den, i když výsledek ještě není — dřív ho aplikace do té doby ukazovala na nejbližší pravidelné slosování; formulář u něj místo výběru dnů napíše, že platí jen na tento den',
+          'Mimořádné slosování se nezapočítá běžnému tiketu na víc slosování ani virtuálnímu tiketu, protože se na ně sází zvlášť; tiketům přes 24. 12. 2026 se výsledek přepočítá',
+          'Fotka tiketu s dnem `(ČT)` v hlavičce už nebrání rozpoznání hry',
+        ],
+      },
+    ],
+  },
   {
     verze: '1.4.2',
     datum: '2026-12-23',

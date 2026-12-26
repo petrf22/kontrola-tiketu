@@ -1,0 +1,8 @@
+{
+  "popis": "Losování mimo pravidelné dny hry (config/konfigurace.php), na která se sází zvlášť. Backend se v ten den ptá jako v den losování a aplikace takové slosování započítá jen tiketu, jehož první slosování je právě tento den. Zapsat předem, jakmile ho Allwyn oznámí, ke každému důvod; když se nekoná, položku smazat. Losování v pravidelný den hry sem nepatří.",
+  "mimoradnaLosovani": [
+    { "hra": "sportka", "datum": "2024-12-24", "duvod": "Štědrý den 2024 (úterý), tah je na výherní listině." },
+    { "hra": "sportka", "datum": "2026-12-24", "duvod": "Štědrý den 2026 (čtvrtek), tah je na výherní listině." },
+    { "hra": "sportka", "datum": "2026-12-31", "duvod": "Silvestr 2026 (čtvrtek), ohlášeno předem; zdroj loterie-tikety.cz, na webu Allwynu neověřeno (26. 12. 2026)." }
+  ]
+}

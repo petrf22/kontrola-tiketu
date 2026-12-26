@@ -12,7 +12,7 @@ Zdroj dat a jeho pasti: `docs/data-source.md`.
 
 ```bash
 composer install
-composer test        # PHPUnit, 113 testů
+composer test        # PHPUnit, 116 testů
 composer phpstan     # statická analýza, level max
 
 php bin/vyherka stav
@@ -35,7 +35,8 @@ src/                   Rozvrh.php, Tik.php, Archiv.php, Publikace.php, Vystup.ph
 src/Cli/               Cli.php (bin/vyherka), Cron.php (spouštěč cronu voláním URL)
 config/                konfigurace.php, sazby-extra6.json a sazby-eurosance.json (pevné výhry
                        doplňkových her — listina je nepublikuje), ceny.json (ceník sázek, ručně),
-                       bez-losovani.json (zrušená losování, aby nebyla dírou v chybejiciTahy)
+                       bez-losovani.json (zrušená losování, aby nebyla dírou v chybejiciTahy),
+                       mimoradna-losovani.json (losování mimo rozvrh, na která se sází zvlášť)
 public/                document root: .htaccess, robots.txt, v1/ (generované, mimo git)
 var/                   archiv/ (surové listiny), stav.sqlite — mimo git, patří do zálohy
 tests/fixtures/        skutečné listiny v .html.gz + ukázkový balík — regresní korpus parseru

@@ -76,13 +76,14 @@ final class RozvrhTest extends TestCase
     /**
      * @param array<string, bool> $tahy
      * @param array<string, \DateTimeImmutable> $stazeno
+     * @param list<array{hra: string, datum: string}> $mimoradna
      * @return list<string> Úkoly jako `hra týden: důvod`, ať se v chybě čtou.
      */
-    private static function ukoly(string $ted, array $tahy, array $stazeno = [], int $neuspechu = 0): array
+    private static function ukoly(string $ted, array $tahy, array $stazeno = [], int $neuspechu = 0, array $mimoradna = []): array
     {
         return array_map(
             static fn (array $u): string => sprintf('%s %d-%02d: %s', $u['hra'], $u['rok'], $u['tyden'], $u['duvod']),
-            Rozvrh::coStahnout(self::cas($ted), $tahy, $stazeno + self::uzavreneTydny(), $neuspechu, self::konfigurace()),
+            Rozvrh::coStahnout(self::cas($ted), $tahy, $stazeno + self::uzavreneTydny(), $neuspechu, self::konfigurace(), $mimoradna),
         );
     }
 
@@ -96,6 +97,17 @@ final class RozvrhTest extends TestCase
     {
         self::assertSame([], self::ukoly('2026-09-08 22:05', self::hotoveTahy()));
         self::assertSame([], self::ukoly('2026-09-10 15:00', self::hotoveTahy()));
+    }
+
+    public function testMimoradneLosovaniSeBereJakoPlanovane(): void
+    {
+        // Čtvrtek 10. 9. 2026: Sportka podle rozvrhu nelosuje, se zápisem se na ni ptá.
+        $mimoradna = [['hra' => 'sportka', 'datum' => '2026-09-10']];
+        self::assertSame([], self::ukoly('2026-09-10 21:05', self::hotoveTahy()));
+        self::assertSame([], self::ukoly('2026-09-10 20:30', self::hotoveTahy(), mimoradna: $mimoradna));
+        self::assertSame(['sportka 2026-37: losování 2026-09-10'], self::ukoly('2026-09-10 21:05', self::hotoveTahy(), mimoradna: $mimoradna));
+        self::assertSame(['sportka 2026-37: dohánění 2026-09-10'], self::ukoly('2026-09-11 10:05', self::hotoveTahy(), mimoradna: $mimoradna));
+        self::assertSame([], self::ukoly('2026-09-10 22:05', [...self::hotoveTahy(), 'sportka|2026-09-10' => true], mimoradna: $mimoradna));
     }
 
     public function testVDenLosovaniPredPrvnimDotazemCeka(): void

@@ -27,12 +27,15 @@ return (static function (): array {
         'ceny' => "{$koren}/config/ceny.json",
         // Losování, která se podle rozvrhu měla konat, ale nekonala — bez nich by to byla díra.
         'bezLosovani' => "{$koren}/config/bez-losovani.json",
+        // Losování mimo dny z rozvrhu, na která se sází zvlášť (Štědrý den, Silvestr).
+        'mimoradnaLosovani' => "{$koren}/config/mimoradna-losovani.json",
         // Aplikace dostává výsledky od roku 2021; starší tahy zůstávají jen v databázi a archivu.
         'odRoku' => 2021,
 
         /*
          * Dny losování zjištěné z archivu (1190 tahů 2021–2026). Nejsou dogma: jeden tah Sportky
-         * se v archivu losoval v úterý. Takové výjimky chytá uzavírání týdne.
+         * se v archivu losoval v úterý. Ohlášené výjimky patří do mimoradna-losovani.json,
+         * neohlášené chytá uzavírání týdne.
          *
          * Časy prvního dotazu jsou odhad, ne ověřený údaj. Nevadí to, rozvrh se v okně ptá každou
          * hodinu, dokud výsledek nemá. Databáze si u tahu zapisuje, kdy byl poprvé úplný — podle

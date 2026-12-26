@@ -16,6 +16,11 @@ dostanou jen položky označené `aplikace` — uživatele mobilu nezajímá, co
 ani v sestavování. Vydání, ve kterém
 pro uživatele nic není, se v aplikaci neukáže vůbec.
 
+## [Unreleased]
+
+### Opraveno
+- Backend se na mimořádná losování (Štědrý den, Silvestr) ptá týž večer: vede je `config/mimoradna-losovani.json`, publikují se v balíku jako `mimoradnaLosovani` a hlídač je vyžaduje jako pravidelná — tah Sportky z 24. 12. 2026 dorazil až s pátečním dotazem (backend)
+
 ## [1.4.2] – 2026-12-23
 
 ### Opraveno

@@ -65,6 +65,11 @@ final class Publikace
         foreach (ChybejiciTahy::serad($bezLosovani) as $z) {
             $zrusena[substr($z['datum'], 0, 4)][] = $z;
         }
+        // Mimořádná losování taky, i ta budoucí — aplikace pak ví, na co tiket čeká.
+        $mimoradna = [];
+        foreach (ChybejiciTahy::serad(ChybejiciTahy::nactiMimoradna($k->mimoradnaLosovani)) as $m) {
+            $mimoradna[substr($m['datum'], 0, 4)][] = $m;
+        }
 
         $baliky = [];
         foreach ($roky as $rok => ['tahy' => $tahy, 'zmeneno' => $zmeneno]) {
@@ -79,6 +84,7 @@ final class Publikace
                 new \DateTimeImmutable($zmeneno),
                 $diry[$rok] ?? [],
                 $zrusena[$rok] ?? [],
+                $mimoradna[$rok] ?? [],
             ));
             $soubor = "{$rok}.json";
             $hash = 'sha256:' . hash('sha256', $text);

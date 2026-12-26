@@ -472,7 +472,12 @@ sestavení s hashem ve jménu (`main-…`, `chunk-…`, `styles-…`), k `index.
 (skripty a dotazy jen z vlastní domény). Obrazovky jedou přes `#/…`, takže se žádné cesty
 nepřepisují. Hlídá to `HtaccessTest`.
 
-Nahrání (přihlášení a ověření certifikátu jako výše), z kořene repozitáře. Nahraje se i
+**Nahrává se při každém vydání aplikace** skriptem `nastroje/web/nasad.sh <worktree s tagem>`
+(volá ho `/release-kontrola-tiketu`): sestaví web, ověří certifikát, nahraje ho v pořadí popsaném níž
+a porovná každý soubor na serveru se sestavením. `--nanecisto` jen vypíše, co by se nahrálo. Poprvé
+takhle 26. 12. 2026 (1.4.3). Když hosting změní jméno stroje, předat ho v `FTP_STROJ`.
+
+Totéž ručně (přihlášení a ověření certifikátu jako výše), z kořene repozitáře. Nahraje se i
 `backend/public/.htaccess` — **při prvním nasazení webu je to nutné**: původní `.htaccess` měl
 `DirectoryIndex disabled` a `index.html` ani JS ven nepouštěl, takže web by vracel 403. Data
 v `v1/` se znovu nahrávat nemusí.

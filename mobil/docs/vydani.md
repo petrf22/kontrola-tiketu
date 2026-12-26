@@ -500,7 +500,9 @@ Vydání proto vzniká ve vlastní větvi a **tag se dává až po sloučení**,
    git push origin vX.Y.Z
    ```
 8. Sestavit AAB z tagu (níž) a nahrát do Play Console.
-9. Sepsat poznámky k vydání pro Play (níž) a uložit je vedle AAB.
+9. Ze stejného tagu nahrát webovou verzi: `nastroje/web/nasad.sh "$WORKDIR"` (součást každého
+   vydání od 1.4.3; podrobnosti v `backend/docs/backend.md`, „Webová verze“).
+10. Sepsat poznámky k vydání pro Play (níž) a uložit je vedle AAB.
 
 ### Poznámky k vydání pro Google Play
 
@@ -573,7 +575,8 @@ cp app/build/outputs/bundle/release/app-release.aab ~/releases/kontrola-tiketu/v
 cp app/build/outputs/apk/release/app-arm64-v8a-release.apk ~/releases/kontrola-tiketu/vX.Y.Z/
 ```
 
-Uklidit: `git worktree remove "$WORKDIR"`.
+Webová verze ze stejného worktree, z kořene repozitáře: `nastroje/web/nasad.sh "$WORKDIR"`.
+Teprve pak uklidit: `git worktree remove "$WORKDIR"`.
 
 ### Hotfix už vydané verze
 

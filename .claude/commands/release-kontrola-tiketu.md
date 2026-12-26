@@ -1,5 +1,5 @@
 ---
-description: Vydat novou verzi — povýšit VERSION a CHANGELOG, sloučit přes PR, otagovat a sestavit podepsaný AAB pro Google Play
+description: Vydat novou verzi — povýšit VERSION a CHANGELOG, sloučit přes PR, otagovat a sestavit podepsaný AAB pro Google Play a nahrát webovou verzi
 argument-hint: [X.Y.Z|major|minor|patch]
 arguments: [bump]
 ---
@@ -142,8 +142,22 @@ Artefakt ulož mimo worktree a worktree ukliď:
 mkdir -p ~/releases/kontrola-tiketu/vX.Y.Z
 cp "$WORKDIR/mobil/android/app/build/outputs/bundle/release/app-release.aab" ~/releases/kontrola-tiketu/vX.Y.Z/
 cp "$WORKDIR/mobil/android/app/build/outputs/apk/release/app-arm64-v8a-release.apk" ~/releases/kontrola-tiketu/vX.Y.Z/
+```
+
+Worktree ještě nech, staví se z něj i web.
+
+### Webová verze
+
+Hned po AAB nahraj webovou verzi ze stejného tagu — **automaticky, bez dalšího ptaní**; uživatel
+to tak chce (26. 12. 2026) a platí to jen pro web a jen při vydání:
+
+```bash
+nastroje/web/nasad.sh "$WORKDIR"    # z kořene repozitáře; sestaví, ověří certifikát, nahraje, zkontroluje
 git worktree remove "$WORKDIR"
 ```
+
+Když skript selže, nic neobcházej (hlavně ne ověření certifikátu), napiš, co selhalo a co na serveru
+zůstalo, a pokračuj dalším krokem. AAB na webu nezávisí.
 
 ## Krok 8: Poznámky k vydání pro Google Play
 
@@ -154,7 +168,7 @@ Ulož ho do `~/releases/kontrola-tiketu/vX.Y.Z/poznamky-k-vydani.txt`.
 
 ## Krok 9: Shrnutí
 
-Vypiš verzi, `versionCode`, cestu k `.aab`, **celé poznámky k vydání v bloku kódu** (ať jdou
+Vypiš verzi, `versionCode`, cestu k `.aab`, jestli se nahrála webová verze, **celé poznámky k vydání v bloku kódu** (ať jdou
 zkopírovat) s počtem znaků a od které verze počítají, a připomeň, co musí udělat člověk ručně:
 
 - projít kontrolní seznam v `mobil/docs/vydani.md`,

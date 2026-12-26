@@ -15,7 +15,7 @@ než v ní začneš pracovat.
 ```
 backend/     PHP pro sdílený hosting — jediný zdroj výsledků pro aplikaci   → backend/CLAUDE.md
 mobil/       Angular + Capacitor, jádro a OCR v mobil/knihovny/             → mobil/CLAUDE.md
-nastroje/    podpůrné skripty: generátor verze, hlídač backendu, ikony, screenshoty (bez vlivu na chod)
+nastroje/    podpůrné skripty: generátor verze, hlídač backendu, ikony, screenshoty, nahrání webu (bez vlivu na chod)
 VERSION, CHANGELOG.md, README.md, zadani-kontrola-tiketu.md, .claude/   společné
 ```
 
@@ -133,6 +133,6 @@ v `mobil/android/app/build.gradle`, `mobil/src/app/data/verze.generated.ts` pro 
 versionCode, než naposledy nahraný — proto ten vzorec a proto skript padá při přetečení.
 
 Vydání dělá projektový příkaz **`/release-kontrola-tiketu`**; celý postup a rozhodnutí kolem Play jsou
-v `mobil/docs/vydani.md`. Jde přes větev `vydani-X.Y.Z` a PR sloučený **merge commitem**; tag se dává
+v `mobil/docs/vydani.md`. Součástí je i nahrání webové verze (`nastroje/web/nasad.sh`). Jde přes větev `vydani-X.Y.Z` a PR sloučený **merge commitem**; tag se dává
 až po sloučení na commit „Vydat X.Y.Z“. Globální `/release-gitlab` na tenhle projekt nesedí (hledá
 `ClientApp/package.json` a `*.csproj`) — nepoužívej ho.

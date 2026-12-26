@@ -158,6 +158,12 @@ Kořen `https://kontrolatiketu.petrf22.cz/v1/`. Jen `GET`, bez parametrů, bez c
   pro aplikaci chybějícími daty a tiket by na výsledek čekal, viz `slosovaniPodleRozvrhu`
   v `mobil/knihovny/jadro/src/rozsah.ts`.
 
+- **`mimoradnaLosovani`** (26. 12. 2026) nese losování mimo pravidelné dny hry, na která se sází
+  zvlášť (Štědrý den, Silvestr), ve stejném tvaru, v balíku jejich roku a **i předem**, než tah
+  existuje. Zapisují se ručně do `config/mimoradna-losovani.json`. Tiket na ně platí, jen když
+  je to datum jeho prvního slosování; ostatní tikety je přeskočí. Klíč je jen u neprázdného
+  seznamu a verzi formátu nemění, starší aplikace ho přeskočí.
+
 `public/.htaccess` pouští ven jen `v1/*.json`, `robots.txt` (`Disallow: /`) a existující
 `cron/<32 hex>.php` (viz Výjimka výše), zakazuje výpis
 adresářů a soubory s tečkou na začátku (dočasné soubory publikace), posílá HSTS, `nosniff`,
@@ -177,11 +183,12 @@ Implementace `src/Rozvrh.php`, testy na kalendáři září 2026 v `tests/Rozvrh
 
 1. **Okno po losování.** V plánovaný den od `prvniDotaz` po `oknoHodin` hodin se týden stahuje
    každou hodinu, dokud tah není úplný (i s tabulkou výher, u Sportky i se Šancí).
+   Losování z `config/mimoradna-losovani.json` se bere stejně jako plánované.
 2. **Denní dohánění.** Plánovaný tah z posledních 7 dní, který pořád není úplný, se zkusí jednou
    denně od `denniDohaneni`.
 3. **Uzavření týdne.** Každý ze 4 posledních dokončených týdnů se jednou stáhne po svém konci
-   (v pondělí od `denniDohaneni`). Tak se chytí losování mimo rozvrh — archiv obsahuje Sportku
-   v úterý — a opravené listiny. Pak se týden z webu už nestahuje.
+   (v pondělí od `denniDohaneni`). Tak se chytí opravené listiny a losování mimo rozvrh, které
+   nikdo nezapsal. Pak se týden z webu už nestahuje.
 4. **Pojistky.** Týden se znovu stáhne nejdřív za 55 minut, takže nezáleží, jak často hosting
    cron pouští. Po třech neúspěšných bězích v řadě se hodinové okno vynechá (zbude jeden pokus
    denně). Nejvýš `maxDotazuNaBeh` dotazů na běh včetně robots.txt, který se čte nejvýš jednou
@@ -189,6 +196,12 @@ Implementace `src/Rozvrh.php`, testy na kalendáři září 2026 v `tests/Rozvrh
 
 Jeden dotaz vrací celý týden jedné hry. V běžném týdnu tak backend udělá zhruba jeden až dva
 dotazy na každé losování a dva v pondělí. **V den bez losování nevznikne žádný.**
+
+**Nové mimořádné losování:** jakmile ho Allwyn oznámí, přidat do `config/mimoradna-losovani.json`
+hru, datum a důvod a soubor nahrát na server; do balíku se dostane s nejbližším během, který se ptá
+Allwynu, nebo po `publikuj`. Bez zápisu výsledek dorazí až s dalším pravidelným losováním — tah
+Sportky z 24. 12. 2026 (čtvrtek) takhle přišel až v pátek 25. 12. ve 21:00. Když se losování nakonec
+nekoná, položku smazat, jinak ho hlídač bude hlásit jako chybějící.
 
 Úplný tah se nikdy nepřepíše neúplným a plná listina v archivu se nepřepíše prázdnou.
 Od 29. 11. 2026 ani nečitelnou nebo chudší (chybí v ní tah, z úplného tahu zmizela tabulka):
@@ -219,8 +232,8 @@ posledních 10 týdnů, a selže, když:
    hlásí i podle `kontrola.<hra>` v manifestu,
 3. balík obsahuje `chybejiciTahy`.
 
-Losování zapsaná v `config/bez-losovani.json` hlídač nevyžaduje — je to jediný soubor, který
-z backendu čte.
+Losování zapsaná v `config/bez-losovani.json` hlídač nevyžaduje a losování
+z `config/mimoradna-losovani.json` vyžaduje jako pravidelná. Jiné soubory z backendu nečte.
 
 Hlídá se výstup, ne proces, takže stejně selže při zastaveném cronu, spadlém hostingu,
 listině, kterou parser čte jako prázdnou (`tik` pak skončí „ok“), i při chybě v `Rozvrh.php`.

@@ -25,7 +25,8 @@ use KontrolaTiketu\Zdroj\AllwynVyherka;
  *     ceny: list<CenikHry>,
  *     tahy: list<Tah>,
  *     chybejiciTahy?: list<ChybejiciTah>,
- *     zrusenaLosovani?: list<ChybejiciTah>
+ *     zrusenaLosovani?: list<ChybejiciTah>,
+ *     mimoradnaLosovani?: list<ChybejiciTah>
  * }
  */
 final class Vystup
@@ -47,6 +48,9 @@ final class Vystup
      *     nekonala (`config/bez-losovani.json`). Aplikace podle nich ví, že mezera v tazích je
      *     zrušené losování, ne chybějící data. Klíč se zapíše, jen když nějaké je; verzi formátu
      *     nemění — starší aplikace neznámý klíč přeskočí a nic se pro ni nezhorší.
+     * @param list<ChybejiciTah> $mimoradnaLosovani Losování mimo pravidelné dny, na která se sází
+     *     zvlášť (`config/mimoradna-losovani.json`), i budoucí. Klíč se zapíše, jen když nějaké je,
+     *     a verzi formátu nemění.
      * @return VystupniSoubor
      */
     public static function sestav(
@@ -58,6 +62,7 @@ final class Vystup
         \DateTimeImmutable $vygenerovano,
         array $chybejiciTahy = [],
         array $zrusenaLosovani = [],
+        array $mimoradnaLosovani = [],
     ): array {
         $vystup = [
             'verzeFormatu' => $chybejiciTahy === [] ? Model::VERZE_FORMATU : Model::VERZE_FORMATU_S_DIRAMI,
@@ -76,6 +81,9 @@ final class Vystup
         }
         if ($zrusenaLosovani !== []) {
             $vystup['zrusenaLosovani'] = $zrusenaLosovani;
+        }
+        if ($mimoradnaLosovani !== []) {
+            $vystup['mimoradnaLosovani'] = $mimoradnaLosovani;
         }
         return $vystup;
     }

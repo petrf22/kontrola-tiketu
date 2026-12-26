@@ -23,6 +23,7 @@ final class Konfigurace
      * @param string $sazbyEurosance Soubor se sazbami Eurošance.
      * @param string $ceny Soubor s ceníkem sázek.
      * @param string $bezLosovani Soubor s losováními, která se nekonala (`ChybejiciTahy`).
+     * @param string $mimoradnaLosovani Soubor s losováními mimo dny z rozvrhu.
      * @param int $odRoku Od kterého roku se výsledky publikují.
      * @param array<string, array{dny: list<string>, platiOd: string, prvniDotaz: string, oknoHodin: int}> $rozvrh Dny losování, odkdy platí, čas prvního dotazu a délka hodinového okna podle hry.
      * @param string $denniDohaneni Kdy se jednou denně projdou otevřené týdny.
@@ -36,6 +37,7 @@ final class Konfigurace
         public readonly string $sazbyEurosance,
         public readonly string $ceny,
         public readonly string $bezLosovani,
+        public readonly string $mimoradnaLosovani,
         public readonly int $odRoku,
         public readonly array $rozvrh,
         public readonly string $denniDohaneni,
@@ -84,6 +86,7 @@ final class Konfigurace
             sazbyEurosance: self::retezec($d['sazbyEurosance'] ?? null),
             ceny: self::retezec($d['ceny'] ?? null),
             bezLosovani: self::retezec($d['bezLosovani'] ?? null),
+            mimoradnaLosovani: self::retezec($d['mimoradnaLosovani'] ?? null),
             odRoku: self::cislo($d['odRoku'] ?? null),
             rozvrh: $vycisteny,
             denniDohaneni: self::retezec($d['denniDohaneni'] ?? null),

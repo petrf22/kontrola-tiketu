@@ -21,6 +21,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const BEZ_LOSOVANI = new URL('../../backend/config/bez-losovani.json', import.meta.url);
+const MIMORADNA = new URL('../../backend/config/mimoradna-losovani.json', import.meta.url);
 
 export const ZAKLADNI_URL = process.env.HLIDAC_URL ?? 'https://kontrolatiketu.petrf22.cz/v1/';
 const USER_AGENT = 'kontrola-tiketu-hlidac';
@@ -79,20 +80,30 @@ export function prazskyCas(ted) {
  * nesmí vyžadovat, jinak by po zápisu do souboru hlásil poplach dál.
  */
 export function nactiBezLosovani(cesta = BEZ_LOSOVANI) {
+  return nactiLosovani(cesta, 'bezLosovani');
+}
+
+/** Losování mimo pravidelné dny (Štědrý den, Silvestr) jako množina `hra|datum`. */
+export function nactiMimoradna(cesta = MIMORADNA) {
+  return nactiLosovani(cesta, 'mimoradnaLosovani');
+}
+
+function nactiLosovani(cesta, klic) {
   const obsah = JSON.parse(readFileSync(cesta, 'utf8'));
-  if (!Array.isArray(obsah.bezLosovani)) throw new Error(`${cesta}: chybí pole „bezLosovani“.`);
-  return new Set(obsah.bezLosovani.map((z) => `${z.hra}|${z.datum}`));
+  if (!Array.isArray(obsah[klic])) throw new Error(`${cesta}: chybí pole „${klic}“.`);
+  return new Set(obsah[klic].map((z) => `${z.hra}|${z.datum}`));
 }
 
 /** Losování hry za posledních `dni` dní, kterým už uplynula lhůta, od nejnovějšího. */
-export function splatnaLosovani(hra, ted, bezLosovani = new Set(), dni = KONTROLA_DNU_ZPET) {
+export function splatnaLosovani(hra, ted, bezLosovani = new Set(), dni = KONTROLA_DNU_ZPET, mimoradna = new Set()) {
   const { datum: dnes, hodina } = prazskyCas(ted);
   const vysledek = [];
   for (let zpet = 0; zpet < dni; zpet++) {
     const datum = posunDatum(dnes, -zpet);
     const druhyDen = posunDatum(datum, 1);
     const uplynula = dnes > druhyDen || (dnes === druhyDen && hodina >= LHUTA_HODIN);
-    if (uplynula && DNY_LOSOVANI[hra].includes(denVTydnu(datum)) && !bezLosovani.has(`${hra}|${datum}`)) {
+    const losuje = DNY_LOSOVANI[hra].includes(denVTydnu(datum)) || mimoradna.has(`${hra}|${datum}`);
+    if (uplynula && losuje && !bezLosovani.has(`${hra}|${datum}`)) {
       vysledek.push(datum);
     }
   }
@@ -100,8 +111,8 @@ export function splatnaLosovani(hra, ted, bezLosovani = new Set(), dni = KONTROL
 }
 
 /** Poslední losování hry, kterému už uplynula lhůta. */
-export function posledniSplatne(hra, ted, bezLosovani = new Set()) {
-  const datum = splatnaLosovani(hra, ted, bezLosovani, 14)[0];
+export function posledniSplatne(hra, ted, bezLosovani = new Set(), mimoradna = new Set()) {
+  const datum = splatnaLosovani(hra, ted, bezLosovani, 14, mimoradna)[0];
   if (datum === undefined) throw new Error(`Hra ${hra} nemá v posledních 14 dnech žádné losování.`);
   return datum;
 }
@@ -171,13 +182,14 @@ export function kodProblemu(problemy, nedostupne) {
  * @param {Map<string, string>} baliky soubor → text balíku (jen ty z `balikyKKontrole`)
  * @param {Date} ted
  * @param {Set<string>} bezLosovani ověřená zrušená losování `hra|datum`
+ * @param {Set<string>} mimoradna losování mimo pravidelné dny `hra|datum`
  * @returns {string[]} věty o problémech; prázdné pole = v pořádku
  */
-export function zkontroluj(manifest, baliky, ted, bezLosovani = new Set()) {
+export function zkontroluj(manifest, baliky, ted, bezLosovani = new Set(), mimoradna = new Set()) {
   const problemy = [];
 
   for (const hra of Object.keys(DNY_LOSOVANI)) {
-    const ocekavane = posledniSplatne(hra, ted, bezLosovani);
+    const ocekavane = posledniSplatne(hra, ted, bezLosovani, mimoradna);
     const stav = manifest.kontrola[hra];
     if (!jeObjekt(stav) || typeof stav.posledniTah !== 'string') {
       problemy.push(`${hra}: manifest o hře nic neříká.`);
@@ -197,7 +209,7 @@ export function zkontroluj(manifest, baliky, ted, bezLosovani = new Set()) {
   const soubory = new Set(manifest.baliky.map((b) => b.soubor));
   const rokySplatnych = new Map();
   for (const hra of Object.keys(DNY_LOSOVANI)) {
-    for (const datum of splatnaLosovani(hra, ted, bezLosovani)) {
+    for (const datum of splatnaLosovani(hra, ted, bezLosovani, KONTROLA_DNU_ZPET, mimoradna)) {
       const rok = datum.slice(0, 4);
       if (!rokySplatnych.has(rok) || datum > rokySplatnych.get(rok)) rokySplatnych.set(rok, datum);
     }
@@ -256,7 +268,7 @@ export function zkontroluj(manifest, baliky, ted, bezLosovani = new Set()) {
   // chybí nebo nesedí, už je to ohlášené a po jednotlivých datech by to jen šumělo.
   if (balikyVPoradku && kKontrole.length > 0) {
     for (const hra of Object.keys(DNY_LOSOVANI)) {
-      for (const datum of splatnaLosovani(hra, ted, bezLosovani).reverse()) {
+      for (const datum of splatnaLosovani(hra, ted, bezLosovani, KONTROLA_DNU_ZPET, mimoradna).reverse()) {
         const tah = tahy.get(`${hra}|${datum}`);
         if (tah === undefined) problemy.push(`${hra}: losování ${datum} ve zveřejněných balících chybí.`);
         else if (!jeUplny(tah)) problemy.push(`${hra}: losování ${datum} nemá ve zveřejněných balících tabulku výher.`);
@@ -368,7 +380,7 @@ async function hlavni() {
     }
   }
 
-  const problemy = zkontroluj(manifest, baliky, ted, nactiBezLosovani());
+  const problemy = zkontroluj(manifest, baliky, ted, nactiBezLosovani(), nactiMimoradna());
   if (problemy.length > 0) return ohlas(problemy, kodProblemu(problemy, nedostupne));
 
   const hry = Object.keys(DNY_LOSOVANI)

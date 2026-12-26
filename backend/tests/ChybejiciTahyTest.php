@@ -125,6 +125,18 @@ final class ChybejiciTahyTest extends TestCase
         ));
     }
 
+    public function testMimoradnaLosovaniVKonfiguraciJsouMimoRozvrh(): void
+    {
+        // Zápis pravidelného dne by ho běžným tiketům ubral.
+        $dny = [1 => 'po', 'ut', 'st', 'ct', 'pa', 'so', 'ne'];
+        $mimoradna = ChybejiciTahy::nactiMimoradna($this->konfigurace->mimoradnaLosovani);
+        self::assertNotSame([], $mimoradna);
+        foreach ($mimoradna as $m) {
+            $den = $dny[(int) (new \DateTimeImmutable($m['datum']))->format('N')];
+            self::assertNotContains($den, $this->konfigurace->rozvrh[$m['hra']]['dny'], "{$m['hra']} {$m['datum']}");
+        }
+    }
+
     public function testPublikaceDiruZapiseDoBalikuRoku(): void
     {
         $koren = $this->docasny();
@@ -153,14 +165,16 @@ final class ChybejiciTahyTest extends TestCase
     }
 
     /** @return array{0: Konfigurace, 1: Databaze, 2: string} */
-    private function publikace(string $bezLosovani = '[]'): array
+    private function publikace(string $bezLosovani = '[]', string $mimoradna = '[]'): array
     {
         $koren = $this->docasny();
         $vychozi = require Konfigurace::KOREN . '/config/konfigurace.php';
         self::assertIsArray($vychozi);
         file_put_contents("{$koren}/bez-losovani.json", "{\"bezLosovani\": {$bezLosovani}}");
+        file_put_contents("{$koren}/mimoradna-losovani.json", "{\"mimoradnaLosovani\": {$mimoradna}}");
         $k = Konfigurace::zPole([
             ...$vychozi,
+            'mimoradnaLosovani' => "{$koren}/mimoradna-losovani.json",
             'databaze' => "{$koren}/stav.sqlite",
             'verejne' => "{$koren}/v1",
             'bezLosovani' => "{$koren}/bez-losovani.json",
@@ -199,6 +213,19 @@ final class ChybejiciTahyTest extends TestCase
         self::assertArrayNotHasKey('chybejiciTahy', $balik);
         self::assertSame([['hra' => 'sportka', 'datum' => '2026-09-04']], $balik['zrusenaLosovani'] ?? null);
         // Zrušené losování verzi formátu nezvedá: starší aplikace klíč jen přeskočí.
+        self::assertSame(Model::VERZE_FORMATU, $balik['verzeFormatu']);
+    }
+
+    public function testMimoradneLosovaniJdeDoBalikuSvehoRokuIPredTahem(): void
+    {
+        [$k, $db, $koren] = $this->publikace('[]', '[{"hra": "sportka", "datum": "2026-12-31"}, {"hra": "sportka", "datum": "2024-12-24"}]');
+        $ted = new \DateTimeImmutable('2026-09-14 10:00');
+        $db->ulozTahy($this->tahy, $ted);
+        Publikace::publikuj($db, $k, $ted);
+        $balik = Json::cti((string) file_get_contents("{$koren}/v1/2026.json"));
+        self::assertIsArray($balik);
+        self::assertSame([['hra' => 'sportka', 'datum' => '2026-12-31']], $balik['mimoradnaLosovani'] ?? null);
+        self::assertArrayNotHasKey('chybejiciTahy', $balik);
         self::assertSame(Model::VERZE_FORMATU, $balik['verzeFormatu']);
     }
 }

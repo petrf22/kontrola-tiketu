@@ -91,16 +91,32 @@ final class ChybejiciTahy
      */
     public static function nactiBezLosovani(string $cesta): array
     {
+        return self::nactiLosovani($cesta, 'bezLosovani');
+    }
+
+    /**
+     * Načte `config/mimoradna-losovani.json` — losování mimo dny z rozvrhu, na která se sází zvlášť.
+     *
+     * @return list<ChybejiciTah>
+     */
+    public static function nactiMimoradna(string $cesta): array
+    {
+        return self::nactiLosovani($cesta, 'mimoradnaLosovani');
+    }
+
+    /** @return list<ChybejiciTah> */
+    private static function nactiLosovani(string $cesta, string $klic): array
+    {
         $text = file_get_contents($cesta);
         if ($text === false) {
             throw new \RuntimeException("Soubor {$cesta} nejde přečíst.");
         }
         $obsah = Json::cti($text);
-        if (!is_array($obsah) || !isset($obsah['bezLosovani']) || !is_array($obsah['bezLosovani'])) {
-            throw new \RuntimeException("Soubor {$cesta} nemá pole „bezLosovani“.");
+        if (!is_array($obsah) || !isset($obsah[$klic]) || !is_array($obsah[$klic])) {
+            throw new \RuntimeException("Soubor {$cesta} nemá pole „{$klic}“.");
         }
         $vysledek = [];
-        foreach ($obsah['bezLosovani'] as $z) {
+        foreach ($obsah[$klic] as $z) {
             if (
                 !is_array($z)
                 || !is_string($z['hra'] ?? null) || !in_array($z['hra'], Model::HRY, true)

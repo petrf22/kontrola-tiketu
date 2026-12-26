@@ -280,13 +280,15 @@ final class Cli
 
         $bezLosovani = ChybejiciTahy::nactiBezLosovani($this->konfigurace->bezLosovani);
         $diry = ChybejiciTahy::najdi(Vystup::serad($vysledek['tahy']), $this->konfigurace->rozvrh, $bezLosovani);
-        // Zrušená losování jen z rozsahu exportu a jeho her — soubor o jiném období nic neříká.
+        // Zrušená a mimořádná losování jen z rozsahu exportu a jeho her — soubor o jiném období nic neříká.
         $data = array_column($vysledek['tahy'], 'datum');
         $hry = array_column($vysledek['tahy'], 'hra');
-        $zrusena = $data === [] ? [] : array_values(array_filter(
-            ChybejiciTahy::serad($bezLosovani),
-            static fn (array $z): bool => in_array($z['hra'], $hry, true)
-                && $z['datum'] >= min($data) && $z['datum'] <= max($data),
+        $vRozsahu = static fn (array $z): bool => $data !== [] && in_array($z['hra'], $hry, true)
+            && $z['datum'] >= min($data) && $z['datum'] <= max($data);
+        $zrusena = array_values(array_filter(ChybejiciTahy::serad($bezLosovani), $vRozsahu));
+        $mimoradna = array_values(array_filter(
+            ChybejiciTahy::serad(ChybejiciTahy::nactiMimoradna($this->konfigurace->mimoradnaLosovani)),
+            $vRozsahu,
         ));
         foreach ($diry as $dira) {
             ($this->hlaseni)("Chybí tah {$dira['hra']} {$dira['datum']} — balík ho ponese v chybejiciTahy.");
@@ -301,6 +303,7 @@ final class Cli
             new \DateTimeImmutable(),
             $diry,
             $zrusena,
+            $mimoradna,
         );
         Soubory::zapisAtomicky($out, Json::zapis($sestaveny));
 

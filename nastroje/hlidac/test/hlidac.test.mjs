@@ -6,6 +6,7 @@ import {
   jeUplny,
   kodProblemu,
   nactiBezLosovani,
+  nactiMimoradna,
   posledniSplatne,
   prectiManifest,
   prazskyCas,
@@ -81,6 +82,28 @@ describe('splatná losování', () => {
 
   it('zrušená losování z backendu jdou přečíst', () => {
     assert.ok(nactiBezLosovani() instanceof Set);
+  });
+});
+
+describe('mimořádná losování', () => {
+  // Čtvrtek 26. 11. 2026 není den Sportky.
+  const mimoradna = new Set(['sportka|2026-11-26']);
+
+  it('jsou splatná jako pravidelná', () => {
+    assert.equal(posledniSplatne('sportka', SOBOTA_RANO, new Set(), mimoradna), '2026-11-26');
+    assert.equal(posledniSplatne('sportka', SOBOTA_RANO), '2026-11-25');
+  });
+
+  it('chybějící se ohlásí, stažené je v pořádku', () => {
+    const chybi = sestav(SOBOTA_RANO);
+    const problemy = zkontroluj(chybi.manifest, chybi.baliky, SOBOTA_RANO, new Set(), mimoradna);
+    assert.ok(problemy.some((p) => p.includes('sportka: chybí losování 2026-11-26')));
+    const je = sestav(SOBOTA_RANO, { navic: [tah('sportka', '2026-11-26')] });
+    assert.deepEqual(zkontroluj(je.manifest, je.baliky, SOBOTA_RANO, new Set(), mimoradna), []);
+  });
+
+  it('seznam z backendu jde přečíst', () => {
+    assert.ok(nactiMimoradna().has('sportka|2026-12-24'));
   });
 });
 

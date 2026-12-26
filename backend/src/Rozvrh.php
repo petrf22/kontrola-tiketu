@@ -15,11 +15,12 @@ namespace KontrolaTiketu;
  *
  * 1. **Okno po losování.** V plánovaný den losování od `prvniDotaz` po dobu `oknoHodin` se týden
  *    stahuje každou hodinu, dokud tah není v databázi úplný (i s tabulkou výher).
+ *    Mimořádné losování (`config/mimoradna-losovani.json`) se bere stejně jako plánované.
  * 2. **Denní dohánění.** Plánovaný tah z posledních sedmi dní, který pořád není úplný, se
  *    zkusí jednou denně od `denniDohaneni`. Chytá opožděné tabulky i výpadek serveru.
  * 3. **Uzavření týdne.** Každý z posledních čtyř dokončených týdnů se jednou stáhne po svém
- *    konci (v pondělí od `denniDohaneni`). Tím se chytí losování mimo rozvrh — archiv jedno
- *    takové obsahuje, Sportku v úterý — i opravené listiny. Pak je týden uzavřený a z webu se
+ *    konci (v pondělí od `denniDohaneni`). Tím se chytí losování mimo rozvrh, které nikdo
+ *    nezapsal mezi mimořádná, i opravené listiny. Pak je týden uzavřený a z webu se
  *    už nestahuje (pravidlo z docs/data-source.md).
  * 4. **Pojistky.** Týden se znovu stáhne nejdřív za {@see self::ODSTUP_MINUT} minut, ať cron
  *    pouštěný častěji než po hodině nevede k častějším dotazům. Po třech neúspěšných bězích
@@ -30,6 +31,7 @@ namespace KontrolaTiketu;
  * Pořadí úkolů odpovídá důležitosti — když volající kvůli pojistce udělá jen část, udělá tu
  * podstatnou.
  *
+ * @phpstan-import-type ChybejiciTah from ChybejiciTahy
  * @phpstan-type Ukol array{hra: string, rok: int, tyden: int, duvod: string}
  */
 final class Rozvrh
@@ -50,6 +52,7 @@ final class Rozvrh
      * @param array<string, bool> $tahy Úplnost tahů z databáze: `hra|RRRR-MM-DD` → úplný?
      * @param array<string, \DateTimeImmutable> $stazeno Kdy se listina naposledy stáhla: `hra|rok|týden` → čas.
      * @param int $neuspesnychVRade Kolik posledních běhů s dotazy skončilo chybou.
+     * @param list<ChybejiciTah> $mimoradna Losování mimo dny z rozvrhu.
      * @return list<Ukol>
      */
     public static function coStahnout(
@@ -58,7 +61,12 @@ final class Rozvrh
         array $stazeno,
         int $neuspesnychVRade,
         Konfigurace $konfigurace,
+        array $mimoradna = [],
     ): array {
+        $mimoRozvrh = [];
+        foreach ($mimoradna as $m) {
+            $mimoRozvrh["{$m['hra']}|{$m['datum']}"] = true;
+        }
         $zona = new \DateTimeZone('Europe/Prague');
         $ted = $ted->setTimezone($zona);
         $dnes = $ted->setTime(0, 0);
@@ -84,10 +92,13 @@ final class Rozvrh
         foreach ($konfigurace->rozvrh as $hra => $nastaveni) {
             for ($zpet = self::DNU_ZPETNE; $zpet >= 0; $zpet--) {
                 $den = $dnes->modify("-{$zpet} days");
-                if (!in_array(self::DNY[(int) $den->format('N') - 1], $nastaveni['dny'], true)) {
+                $datum = $den->format('Y-m-d');
+                if (
+                    !in_array(self::DNY[(int) $den->format('N') - 1], $nastaveni['dny'], true)
+                    && !isset($mimoRozvrh["{$hra}|{$datum}"])
+                ) {
                     continue;
                 }
-                $datum = $den->format('Y-m-d');
                 if (($tahy["{$hra}|{$datum}"] ?? false) === true) {
                     continue;
                 }

@@ -53,6 +53,7 @@ final class Tik
             $this->db->stazeniListin(),
             $this->db->neuspesnychVRade(),
             $this->konfigurace,
+            ChybejiciTahy::nactiMimoradna($this->konfigurace->mimoradnaLosovani),
         );
     }
 

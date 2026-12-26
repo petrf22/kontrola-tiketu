@@ -102,7 +102,7 @@ describe('Stav a díry v tazích', () => {
     await stav.importuj(balik([EJ_2026_09_01, EJ_2026_09_08], [dira]));
     await stav.importuj(balik([EJ_2026_09_01, EJ_2026_09_04, EJ_2026_09_08]));
     expect(stav.chybejici()).toEqual([]);
-    expect(await uloziste.nactiNastaveni('chybejiciTahy')).toEqual([]);
+    expect(await uloziste.nactiNastaveni('mezeryLosovani')).toEqual([]);
   });
 });
 
@@ -155,17 +155,32 @@ describe('Stav a díry ze serveru', () => {
     expect(stazeniBaliku).toBe(1);
   });
 
+  it('po přechodu z 1.4.2 stáhne nezměněné balíky znovu, aby znal mimořádná losování', async () => {
+    await uloziste.ulozTahy([EJ_2026_09_01, EJ_2026_09_08]);
+    await uloziste.ulozHash('2026.json', hash);
+    await uloziste.ulozHash('2025.json', 'sha256:stary');
+    await uloziste.ulozNastaveni('chybejiciTahy', [dira]);
+    const stav = await novyStav();
+    // Než se stáhne nový seznam, platí dosavadní díry.
+    expect(stav.chybejici()).toEqual([dira]);
+    await stav.stahniVysledky();
+    expect(stazeniBaliku).toBe(1);
+    expect([...(await uloziste.nactiHashe()).keys()]).toEqual(['2026.json']);
+    await (await novyStav()).stahniVysledky();
+    expect(stazeniBaliku).toBe(1);
+  });
+
   it('poškozený záznam děr se nebere jako „žádné díry“ a stažení ho obnoví', async () => {
     await uloziste.ulozHash('2026.json', hash);
-    await uloziste.ulozNastaveni('chybejiciTahy', 'nesmysl');
+    await uloziste.ulozNastaveni('mezeryLosovani', 'nesmysl');
     const stav = await novyStav();
     await stav.stahniVysledky();
     expect(stazeniBaliku).toBe(1);
-    expect(await uloziste.nactiNastaveni('chybejiciTahy')).toEqual([dira]);
+    expect(await uloziste.nactiNastaveni('mezeryLosovani')).toEqual([dira]);
   });
 
   it('balík se zapíše celý, nebo vůbec — po chybě zápisu zůstane stav i úložiště jako dřív (review 1.2.1, bod 8)', async () => {
-    await uloziste.ulozNastaveni('chybejiciTahy', []);
+    await uloziste.ulozNastaveni('mezeryLosovani', []);
     const stav = await novyStav();
     vi.spyOn(uloziste, 'ulozVysledky').mockRejectedValueOnce(new Error('disk'));
     expect((await stav.stahniVysledky()).uspech).toBe(false);

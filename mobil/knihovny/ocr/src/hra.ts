@@ -66,12 +66,11 @@ function najdiSignaly(radky: readonly string[], hraZKodu: Hra | null): Signal[] 
     if (radky.some((r) => vzor.test(r))) signaly.push({ popis: 'název v logu', kandidati: [hra] });
   }
 
-  // Každý den v závorce hlavičky vyřadí hry, které ten den nelosují.
+  // Každý den v závorce hlavičky vyřadí hry, které ten den nelosují. Den, kdy nelosuje žádná,
+  // je mimořádné slosování (Sportka na Štědrý den, `(ČT)`) a o hře nic neříká.
   for (const den of prectiHlavicku(radky).dny ?? []) {
-    signaly.push({
-      popis: 'dny v hlavičce',
-      kandidati: VSECHNY.filter((hra) => DNY_LOSOVANI[hra].includes(den)),
-    });
+    const kandidati = VSECHNY.filter((hra) => DNY_LOSOVANI[hra].includes(den));
+    if (kandidati.length > 0) signaly.push({ popis: 'dny v hlavičce', kandidati });
   }
 
   if (radky.some((r) => POMLCKA_VE_SLOUPCI.test(r))) {

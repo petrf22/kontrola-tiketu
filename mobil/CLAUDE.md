@@ -8,8 +8,8 @@ souboru (importem). Společná pravidla repozitáře jsou v kořenovém `CLAUDE.
 
 ```bash
 npm install          # po instalaci je potřeba npm approve-scripts esbuild
-npm test             # vitest, 757 testů (jádro, OCR, soukromí aplikace, síť, tok dat, web)
-npm run test:angular -- --watch=false   # 141 testů obrazovek (seznam, detail, formulář, výsledky)
+npm test             # vitest, 768 testů (jádro, OCR, soukromí aplikace, síť, tok dat, web)
+npm run test:angular -- --watch=false   # 143 testů obrazovek (seznam, detail, formulář, výsledky)
 npm run typecheck    # tsc strict nad knihovnami a testy
 npx ng serve         # vývoj v prohlížeči
 npx ng build         # aplikace do dist/ (webDir Capacitoru)
@@ -127,6 +127,16 @@ tahem uvádí, o kolik se hraje příště, a balík je už nese (`jackpotKc`, u
 stažený tah hry, podle `DNY_LOSOVANI` dopočítá další slosování (zrušená přeskočí) a označí ho
 `zastarale`, když už podle pražského času proběhlo (`LOSUJE_SE_OD_HODIN`) — pak se místo částky
 ukáže jen věta, že bude známa po stažení výsledků. Nic se kvůli tomu nestahuje navíc.
+
+## Mimořádná slosování
+
+Na losování mimo pravidelné dny (Sportka na Štědrý den a Silvestra) se sází zvlášť. Seznam posílá
+backend v balíku (`mimoradnaLosovani`), i předem; aplikace ho drží mezi mezerami v tazích jako
+`ChybejiciTah` s `mimoradne: true`. **Platí jen pro tiket, jehož `slosovani.prvni` je tento den**
+(`kalendarSlosovani` v `rozsah.ts`), ostatní papírové i virtuální tikety ho přeskočí. Na rozdíl od díry
+zůstává v seznamu i vedle svého tahu a pokrytí dat neprodlužuje — kdo prochází `chybejici`, musí
+s tím počítat. Tah mimo rozvrh, který v seznamu není, se započítá všem tiketům na všechny dny.
+Hlídá to `test/mimoradneSlosovani.test.ts` na skutečných tazích z Vánoc 2026.
 
 ## Skupinové sázení
 

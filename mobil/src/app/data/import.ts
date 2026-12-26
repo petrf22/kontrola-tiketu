@@ -30,7 +30,7 @@ export interface UspesnyImport {
   readonly sazbyEurosance: readonly SazbyEurosance[];
   /** Ceník sázek. Starší balík ho nemá, pak je prázdný. */
   readonly ceny: readonly CenikHry[];
-  /** Díry v tazích a zrušená losování (`zruseno`), jak je hlásí backend. Balík bez nich žádné nemá. */
+  /** Díry v tazích zrušená (`zruseno`) a mimořádná (`mimoradne`) losování, jak je hlásí backend. Balík bez nich žádné nemá. */
   readonly chybejiciTahy: readonly ChybejiciTah[];
   readonly vygenerovano: string | null;
   readonly obdobi: { readonly od: string; readonly do: string } | null;
@@ -275,7 +275,7 @@ export function nactiVysledky(text: string): VysledekImportu {
     if (problem !== null) return chyba(problem);
   }
 
-  const chybejiciTahy = prectiMezery(obsah['chybejiciTahy'], obsah['zrusenaLosovani']);
+  const chybejiciTahy = prectiMezery(obsah['chybejiciTahy'], obsah['zrusenaLosovani'], obsah['mimoradnaLosovani']);
   if (chybejiciTahy === null) {
     return chyba('Soubor má vadný seznam chybějících nebo zrušených losování. Stáhni aktuální balík ze serveru.');
   }

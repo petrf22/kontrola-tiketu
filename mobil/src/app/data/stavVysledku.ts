@@ -42,6 +42,7 @@ export function stavVysledku(
   ted: Date,
   chybejici: readonly ChybejiciTah[] = [],
 ): readonly StavVysledkuHry[] {
+  const zname = new Set(tahy.map((t) => `${t.hra}|${t.datum}`));
   const posledni = new Map<Hra, string>();
   for (const tah of tahy) {
     const drive = posledni.get(tah.hra);
@@ -62,10 +63,14 @@ export function stavVysledku(
   return HRY.flatMap((hra) => {
     const datum = posledni.get(hra);
     if (datum === undefined) return [];
-    const diry = chybejici.filter((c) => c.hra === hra && c.datum < datum && c.zruseno !== true).map((c) => c.datum);
+    // Mimořádné losování je v seznamu i se svým tahem; chybí, jen když tah není.
+    const diry = chybejici
+      .filter((c) => c.hra === hra && c.datum < datum && c.zruseno !== true && !zname.has(`${hra}|${c.datum}`))
+      .map((c) => c.datum);
     const zrusena = new Set(chybejici.filter((c) => c.hra === hra && c.zruseno === true).map((c) => c.datum));
+    const mimoradna = new Set(chybejici.filter((c) => c.hra === hra && c.mimoradne === true).map((c) => c.datum));
     const poPoslednim = dny
-      .filter((d) => d.datum > datum && DNY_LOSOVANI[hra].includes(d.den) && !zrusena.has(d.datum))
+      .filter((d) => d.datum > datum && (DNY_LOSOVANI[hra].includes(d.den) || mimoradna.has(d.datum)) && !zrusena.has(d.datum))
       .map((d) => d.datum);
     return [{ hra, posledni: datum, chybi: [...new Set([...diry, ...poPoslednim])].sort() }];
   });

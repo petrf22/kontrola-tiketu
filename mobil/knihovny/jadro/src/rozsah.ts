@@ -63,13 +63,21 @@ const NEJVYS_HLEDAT_MS = 3660 * DEN_MS;
  * nikdy nedostane výsledek losování, na které neplatí.
  *
  * Chybějící tah (díra od backendu) je losování, které proběhlo — jen k němu nejsou výsledky.
+ *
+ * Na mimořádné losování (`mimoradne`) se sází zvlášť: platí jen pro tiket, který jím začíná
+ * (`prvni`), a to bez ohledu na dny i na to, jestli už tah je. Losování mimo rozvrh, které
+ * backend jako mimořádné neuvádí, se řídí tahy v datech jako dosud.
  */
 function kalendarSlosovani(
   hra: Hra,
+  prvni: Datum,
   dny: readonly Den[] | null,
   tahy: readonly Tah[],
-  chybejici: readonly ChybejiciTah[],
+  vsechnyMezery: readonly ChybejiciTah[],
 ): (datum: Datum) => boolean {
+  const mimoradna = new Set(vsechnyMezery.filter((c) => c.hra === hra && c.mimoradne === true).map((c) => c.datum));
+  // Mimořádné losování může být až v budoucnu, o pokrytí dat nic neříká.
+  const chybejici = vsechnyMezery.filter((c) => c.mimoradne !== true);
   const hry = <T extends { readonly hra: Hra; readonly datum: Datum }>(x: readonly T[]) =>
     x.filter((t) => t.hra === hra).map((t) => t.datum);
   // Zrušené losování data pokrývá, ale losováním není.
@@ -78,21 +86,24 @@ function kalendarSlosovani(
 
   const znameTahy = new Set([...hry(tahy), ...hry(chybejici.filter((c) => c.zruseno !== true))]);
   const vRozvrhu = dny ?? DNY_LOSOVANI[hra];
-  return (datum) => znamy(datum)
-    ? znameTahy.has(datum) && (dny === null || dny.includes(denVTydnu(datum)))
-    : vRozvrhu.includes(denVTydnu(datum));
+  return (datum) => {
+    if (mimoradna.has(datum)) return datum === prvni;
+    return znamy(datum)
+      ? znameTahy.has(datum) && (dny === null || dny.includes(denVTydnu(datum)))
+      : vRozvrhu.includes(denVTydnu(datum));
+  };
 }
 
 /** Data slosování hry od `od` dál (nejvýš do `doData` včetně) podle `kalendarSlosovani`. */
 function* slosovaniPodleRozvrhu(
   hra: Hra,
   od: Datum,
-  dny: readonly Den[] | null,
+  { prvni, dny }: Pick<RozsahSlosovani, 'prvni' | 'dny'>,
   tahy: readonly Tah[],
   chybejici: readonly ChybejiciTah[] = [],
   doData?: Datum,
 ): Generator<Datum> {
-  const losuje = kalendarSlosovani(hra, dny, tahy, chybejici);
+  const losuje = kalendarSlosovani(hra, prvni, dny, tahy, chybejici);
   let ms = naMs(od);
   const mez = doData === undefined ? ms + NEJVYS_HLEDAT_MS : naMs(doData);
   for (; ms <= mez; ms += DEN_MS) {
@@ -111,10 +122,10 @@ export function datumPoslednihoSlosovani(
   tahy: readonly Tah[],
   chybejici: readonly ChybejiciTah[] = [],
 ): Datum {
-  const { prvni, pocet, dny } = slosovani;
+  const { prvni, pocet } = slosovani;
   let zbyva = Math.max(1, pocet);
   let posledni = prvni;
-  for (const datum of slosovaniPodleRozvrhu(hra, prvni, dny, tahy, chybejici)) {
+  for (const datum of slosovaniPodleRozvrhu(hra, prvni, slosovani, tahy, chybejici)) {
     posledni = datum;
     zbyva -= 1;
     if (zbyva === 0) break;
@@ -130,7 +141,7 @@ function planovanaSlosovani(tiket: Tiket, tahy: readonly Tah[], chybejici: reado
   const { kontrola, slosovani } = tiket;
   if (kontrola?.do === null) return null;
   const data: Datum[] = [];
-  for (const datum of slosovaniPodleRozvrhu(tiket.hra, kontrola?.od ?? slosovani.prvni, slosovani.dny, tahy, chybejici, kontrola?.do)) {
+  for (const datum of slosovaniPodleRozvrhu(tiket.hra, kontrola?.od ?? slosovani.prvni, slosovani, tahy, chybejici, kontrola?.do)) {
     if (kontrola === undefined ? data.length >= Math.max(1, slosovani.pocet) : datum > kontrola.do) break;
     data.push(datum);
   }
@@ -159,7 +170,7 @@ export function slosovaniKVyhodnoceni(
   if (posledni === null) return [];
   const konec = kontrola.do === null || kontrola.do > posledni ? posledni : kontrola.do;
   if (kontrola.od > konec) return [];
-  return [...slosovaniPodleRozvrhu(tiket.hra, kontrola.od, slosovani.dny, tahy, chybejici, konec)];
+  return [...slosovaniPodleRozvrhu(tiket.hra, kontrola.od, slosovani, tahy, chybejici, konec)];
 }
 
 export interface TerminyTiketu {
@@ -182,15 +193,16 @@ export function terminyTiketu(
   chybejici: readonly ChybejiciTah[],
   dnes: Datum,
 ): TerminyTiketu {
+  const znama = [...tahy, ...chybejici.filter((c) => c.mimoradne !== true)];
   const probehlo = (datum: Datum) =>
-    datum < dnes || [...tahy, ...chybejici].some((t) => t.hra === tiket.hra && t.datum === datum);
+    datum < dnes || znama.some((t) => t.hra === tiket.hra && t.datum === datum);
   const { kontrola } = tiket;
   if (kontrola === undefined) {
     const plan = planovanaSlosovani(tiket, tahy, chybejici) ?? [];
     return { pristi: plan.find((d) => !probehlo(d)) ?? null, posledni: plan.at(-1) ?? null };
   }
 
-  const losuje = kalendarSlosovani(tiket.hra, tiket.slosovani.dny, tahy, chybejici);
+  const losuje = kalendarSlosovani(tiket.hra, tiket.slosovani.prvni, tiket.slosovani.dny, tahy, chybejici);
   const najdi = (od: number, krok: 1 | -1, mez: number, plati: (datum: Datum) => boolean): Datum | null => {
     for (let ms = od; krok === 1 ? ms <= mez : ms >= mez; ms += krok * DEN_MS) {
       const datum = zMs(ms);
@@ -258,7 +270,7 @@ export function spolecnaSlosovani(a: Tiket, b: Tiket, tahy: readonly Tah[], chyb
   const posledniZnamy = tahy.reduce((max, t) => (t.hra === a.hra && t.datum > max ? t.datum : max), '');
   const doData = [zMs(naMs(od) + 13 * DEN_MS), posledniZnamy].sort()[1]!;
   const vysledek: Datum[] = [];
-  for (const datum of slosovaniPodleRozvrhu(a.hra, od, a.slosovani.dny, tahy, chybejici)) {
+  for (const datum of slosovaniPodleRozvrhu(a.hra, od, a.slosovani, tahy, chybejici)) {
     if (datum > doData) break;
     if (platiBezKonce(b, datum, tahy, chybejici)) vysledek.push(datum);
   }
@@ -269,7 +281,7 @@ export function spolecnaSlosovani(a: Tiket, b: Tiket, tahy: readonly Tah[], chyb
 function platiBezKonce(tiket: Tiket, datum: Datum, tahy: readonly Tah[], chybejici: readonly ChybejiciTah[]): boolean {
   const od = tiket.kontrola!.od;
   if (datum < od) return false;
-  return slosovaniPodleRozvrhu(tiket.hra, datum, tiket.slosovani.dny, tahy, chybejici).next().value === datum;
+  return slosovaniPodleRozvrhu(tiket.hra, datum, tiket.slosovani, tahy, chybejici).next().value === datum;
 }
 
 export interface Prekryv {

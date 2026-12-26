@@ -68,7 +68,7 @@ Repozitář má tři nezávislé části, každá s vlastními testy:
 ```
 backend/     PHP backend — jediný zdroj výsledků pro aplikaci
 mobil/       mobilní aplikace, vyhodnocovací jádro a čtení tiketu
-nastroje/    generátor verze, ikony a screenshoty pro Google Play
+nastroje/    generátor verze, ikony a screenshoty pro Google Play, nahrání webové verze
 ```
 
 - **Zdroj dat** — [`backend/docs/data-source.md`](backend/docs/data-source.md). Výsledky se čtou

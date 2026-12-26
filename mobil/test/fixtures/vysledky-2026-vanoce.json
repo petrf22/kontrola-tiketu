@@ -1,0 +1,825 @@
+{
+  "verzeFormatu": 2,
+  "vygenerovano": "2026-12-25T20:00:10.000Z",
+  "zdroj": "https://www.allwyn.cz/system/vyherka",
+  "obdobi": {
+    "od": "2026-51",
+    "do": "2026-52"
+  },
+  "sazbyExtra6": [
+    {
+      "platnostOd": "2014-10-10",
+      "sazkaKc": 40,
+      "nasobky": {
+        "sestecisli": 50000,
+        "peticisli": 5000,
+        "ctyrcisli": 500,
+        "trojcisli": 50,
+        "dvojcisli": 5,
+        "koncove-cislo": 3,
+        "sousedni-cislo": null
+      },
+      "zdroj": "Herní plán číselné loterie EUROJACKPOT účinný od 3. 10. 2014, Extra 6 bod 11 (https://web.archive.org/web/20141013225010/http://www.sazka.cz/userdata/files/herni-plany/hp-eurojackpot-ok.pdf; 10. 10. 2014 bylo první slosování v ČR). Stejné částky uvádějí plány loterií SAZKA z 8. 4. 2020, 8. 2. 2021, 7. 3. 2022, 8. 2. 2023, 21. 7. 2023, 12. 10. 2023 i 6. 12. 2023 (https://static.sazka.cz/kentico-media/sazka/media/content/herni-plany/herni-plan-sazka-6_12_2023-sazka.pdf, EUROJACKPOT bod 24). Sousední číslo tehdy nevyhrávalo — proto null."
+    },
+    {
+      "platnostOd": "2024-03-29",
+      "sazkaKc": 40,
+      "nasobky": {
+        "sestecisli": 25000,
+        "peticisli": 2500,
+        "ctyrcisli": 250,
+        "trojcisli": 25,
+        "dvojcisli": 2.5,
+        "koncove-cislo": 1.5,
+        "sousedni-cislo": 1.5
+      },
+      "zdroj": "Herní plán loterií SAZKA účinný od 17. 7. 2024, EUROJACKPOT bod 25 (https://static.sazka.cz/kentico-media/sazka/media/content/herni-plany/hp-sazka-od-17-7-24-komplet-sazka.pdf); stejné násobky uvádí i plán z 5. 9. 2025 (https://static.sazka.cz/kentico-media/sazka/media/content/herni-plany/hp-sazka-5-9-25-sazka.pdf). Od slosování 29. 3. 2024 vyhrává i sousední číslo (Centrum podpory Sazky, „Jak zjistit výhru v doplňkové hře Extra 6“, https://web.archive.org/web/20240420124223/https://www.sazka.cz/centrum-podpory/loterie-a-hry/loterie/eurojackpot/jak-zjistit-vyhru-v-doplnkove-hre-extra-6). Plán z 16. 2. 2024, který mezi 6. 12. 2023 a 17. 7. 2024 platil, se dohledat nepodařilo; nové částky se proto berou od téhož slosování jako sousední číslo."
+    }
+  ],
+  "sazbyEurosance": [
+    {
+      "platnostOd": "2013-06-16",
+      "sazkaKc": 30,
+      "vyhryKc": {
+        "peticisli": 500000,
+        "ctyrcisli": 20000,
+        "trojcisli": 2000,
+        "dvojcisli": 200,
+        "koncove-cislo": 50
+      },
+      "zdroj": "Herní plán číselných loterií a sázkových her účinný od 16. 6. 2013, Eurošance bod 11 — první plán s Eurošancí (https://web.archive.org/web/20130626222528/http://www.sazka.cz/userdata/files/herni-plany/113559-herni-plan-cis.-lot.-a-sazk.-her-2013-01.pdf). Stejné částky uvádějí plány z 8. 4. 2020, 6. 12. 2023, 17. 7. 2024 i 5. 9. 2025 (https://static.sazka.cz/kentico-media/sazka/media/content/herni-plany/hp-sazka-5-9-25-sazka.pdf, oddíl Euromiliony, body 10, 11 a 16)."
+    }
+  ],
+  "ceny": [
+    {
+      "hra": "sportka",
+      "platnostOd": "2012-05-23",
+      "sloupecKc": 16,
+      "doplnkovaHraKc": 10,
+      "zdroj": "Herní plán číselných loterií a sázkových her SAZKA, účinný od 23. 5. 2012: Sportka bod 11, Šance bod 7 (https://web.archive.org/web/20120602021322/http://www.sazka.cz/userdata/files/herni-plany/hp-ciselnych-loterii-a-sazkovych-her.pdf). Nejstarší dohledaný plán, cena platila už dřív."
+    },
+    {
+      "hra": "sportka",
+      "platnostOd": "2014-05-21",
+      "sloupecKc": 20,
+      "doplnkovaHraKc": 20,
+      "zdroj": "Herní plán číselných loterií, účinný od 19. 5. 2014: Sportka bod 11, Šance bod 7 (https://web.archive.org/web/20140630105116/http://www.sazka.cz/userdata/files/herni-plany/herni-plan-ciselnych-loterii-uprava-sportka-2014.pdf). První slosování za novou cenu byla středa 21. 5. 2014 (21. týden). Zdražení z 16 na 20 Kč po deseti letech."
+    },
+    {
+      "hra": "sportka",
+      "platnostOd": "2024-10-02",
+      "sloupecKc": 30,
+      "doplnkovaHraKc": 30,
+      "zdroj": "Herní plán loterií SAZKA ze 17. 7. 2024: Sportka ve verzi 2, bod 14; bod 21 verze 1 říká, že poslední slosování za starých pravidel je 29. 9. 2024 a první podle nových 2. 10. 2024 (https://static.sazka.cz/kentico-media/sazka/media/content/herni-plany/hp-loterie-17-07-24b-sazka.pdf). Zdražení z 20 na 30 Kč spolu s novou podobou Sportky."
+    },
+    {
+      "hra": "eurojackpot",
+      "platnostOd": "2014-10-10",
+      "sloupecKc": 60,
+      "doplnkovaHraKc": 40,
+      "zdroj": "Herní plán číselné loterie EUROJACKPOT, účinný od 3. 10. 2014: bod 9, Extra 6 bod 7 (https://web.archive.org/web/20141013225010/http://www.sazka.cz/userdata/files/herni-plany/hp-eurojackpot-ok.pdf). 10. 10. 2014 bylo první slosování v ČR. Stejné ceny uvádějí plány z 30. 4. 2015, 9. 9. 2019 i všechny od 16. 2. 2024 do 24. 8. 2026."
+    },
+    {
+      "hra": "euromiliony",
+      "platnostOd": "2012-05-23",
+      "sloupecKc": 30,
+      "doplnkovaHraKc": null,
+      "zdroj": "Herní plán číselných loterií a sázkových her SAZKA, účinný od 23. 5. 2012: Euromiliony bod 7 (https://web.archive.org/web/20120602021322/http://www.sazka.cz/userdata/files/herni-plany/hp-ciselnych-loterii-a-sazkovych-her.pdf). Nejstarší dohledaný plán, cena platila už dřív. Eurošanci tento plán ani plán z 1. 4. 2013 neznají."
+    },
+    {
+      "hra": "euromiliony",
+      "platnostOd": "2013-06-16",
+      "sloupecKc": 30,
+      "doplnkovaHraKc": 30,
+      "zdroj": "Herní plán číselných loterií a sázkových her, účinný od 16. 6. 2013: Euromiliony bod 8, Eurošance bod 7 (https://web.archive.org/web/20130626222528/http://www.sazka.cz/userdata/files/herni-plany/113559-herni-plan-cis.-lot.-a-sazk.-her-2013-01.pdf). Stejné ceny uvádějí plány z 13. 5. 2015, 9. 9. 2019 i všechny od 16. 2. 2024 do 24. 8. 2026."
+    }
+  ],
+  "tahy": [
+    {
+      "hra": "sportka",
+      "datum": "2026-12-20",
+      "den": "ne",
+      "sazkovyTyden": {
+        "rok": 2026,
+        "tyden": 51
+      },
+      "vsazenoKc": 79796220,
+      "naVyhryKc": 312048139,
+      "tahy": [
+        {
+          "poradiTahu": 1,
+          "cisla": [
+            43,
+            7,
+            22,
+            31,
+            44,
+            37
+          ],
+          "dodatkove": 21,
+          "poradi": [
+            {
+              "klic": "bonus",
+              "popis": "Bonus",
+              "pocetVyher": 0,
+              "vyseVyhryKc": 0
+            },
+            {
+              "klic": "I",
+              "popis": "6",
+              "pocetVyher": 0,
+              "vyseVyhryKc": 0
+            },
+            {
+              "klic": "II",
+              "popis": "5+dodatkové",
+              "pocetVyher": 4,
+              "vyseVyhryKc": 249363
+            },
+            {
+              "klic": "III",
+              "popis": "5",
+              "pocetVyher": 49,
+              "vyseVyhryKc": 28498
+            },
+            {
+              "klic": "IV",
+              "popis": "4",
+              "pocetVyher": 2693,
+              "vyseVyhryKc": 888
+            },
+            {
+              "klic": "V",
+              "popis": "3",
+              "pocetVyher": 48048,
+              "vyseVyhryKc": 171
+            }
+          ],
+          "prevod1PoradiKc": 12730609,
+          "jackpot1PoradiKc": 14400000,
+          "prevod2PoradiKc": 0,
+          "jackpot2PoradiKc": 500000
+        },
+        {
+          "poradiTahu": 2,
+          "cisla": [
+            3,
+            48,
+            34,
+            45,
+            40,
+            47
+          ],
+          "dodatkove": 16,
+          "poradi": [
+            {
+              "klic": "bonus",
+              "popis": "Bonus",
+              "pocetVyher": 0,
+              "vyseVyhryKc": 0
+            },
+            {
+              "klic": "I",
+              "popis": "6",
+              "pocetVyher": 0,
+              "vyseVyhryKc": 0
+            },
+            {
+              "klic": "II",
+              "popis": "5+dodatkové",
+              "pocetVyher": 0,
+              "vyseVyhryKc": 0
+            },
+            {
+              "klic": "III",
+              "popis": "5",
+              "pocetVyher": 40,
+              "vyseVyhryKc": 34910
+            },
+            {
+              "klic": "IV",
+              "popis": "4",
+              "pocetVyher": 2192,
+              "vyseVyhryKc": 1092
+            },
+            {
+              "klic": "V",
+              "popis": "3",
+              "pocetVyher": 42498,
+              "vyseVyhryKc": 194
+            }
+          ],
+          "prevod1PoradiKc": 48432067,
+          "jackpot1PoradiKc": 50100000,
+          "prevod2PoradiKc": 5767520,
+          "jackpot2PoradiKc": 1000000
+        }
+      ],
+      "sance": {
+        "datum": "2026-12-20",
+        "cislice": "008197",
+        "vsazenoKc": 10272150,
+        "poradi": [
+          {
+            "klic": "sestecisli",
+            "popis": "šestičíslí",
+            "vzor": "008197",
+            "pocetVyher": 0,
+            "vyseVyhryKc": 0
+          },
+          {
+            "klic": "peticisli",
+            "popis": "pětičíslí",
+            "vzor": "08197",
+            "pocetVyher": 4,
+            "vyseVyhryKc": 100000
+          },
+          {
+            "klic": "ctyrcisli",
+            "popis": "čtyřčíslí",
+            "vzor": "8197",
+            "pocetVyher": 34,
+            "vyseVyhryKc": 10000
+          },
+          {
+            "klic": "trojcisli",
+            "popis": "trojčíslí",
+            "vzor": "197",
+            "pocetVyher": 318,
+            "vyseVyhryKc": 1000
+          },
+          {
+            "klic": "dvojcisli",
+            "popis": "dvojčíslí",
+            "vzor": "97",
+            "pocetVyher": 3107,
+            "vyseVyhryKc": 100
+          },
+          {
+            "klic": "koncove-cislo",
+            "popis": "koncové číslo",
+            "vzor": "7",
+            "pocetVyher": 32754,
+            "vyseVyhryKc": 50
+          },
+          {
+            "klic": "sousedni-cislo",
+            "popis": "koncové číslo +/- 1",
+            "vzor": null,
+            "pocetVyher": 68778,
+            "vyseVyhryKc": 30
+          }
+        ]
+      },
+      "prevodBonusKc": 219064474,
+      "superJackpotKc": 272000000
+    },
+    {
+      "hra": "sportka",
+      "datum": "2026-12-23",
+      "den": "st",
+      "sazkovyTyden": {
+        "rok": 2026,
+        "tyden": 52
+      },
+      "vsazenoKc": 49508460,
+      "naVyhryKc": 310748900,
+      "tahy": [
+        {
+          "poradiTahu": 1,
+          "cisla": [
+            34,
+            5,
+            23,
+            11,
+            25,
+            28
+          ],
+          "dodatkove": 47,
+          "poradi": [
+            {
+              "klic": "bonus",
+              "popis": "Bonus",
+              "pocetVyher": 0,
+              "vyseVyhryKc": 0
+            },
+            {
+              "klic": "I",
+              "popis": "6",
+              "pocetVyher": 0,
+              "vyseVyhryKc": 0
+            },
+            {
+              "klic": "II",
+              "popis": "5+dodatkové",
+              "pocetVyher": 0,
+              "vyseVyhryKc": 0
+            },
+            {
+              "klic": "III",
+              "popis": "5",
+              "pocetVyher": 24,
+              "vyseVyhryKc": 36099
+            },
+            {
+              "klic": "IV",
+              "popis": "4",
+              "pocetVyher": 1714,
+              "vyseVyhryKc": 866
+            },
+            {
+              "klic": "V",
+              "popis": "3",
+              "pocetVyher": 30376,
+              "vyseVyhryKc": 168
+            }
+          ],
+          "prevod1PoradiKc": 14958489,
+          "jackpot1PoradiKc": 19200000,
+          "prevod2PoradiKc": 618855,
+          "jackpot2PoradiKc": 1000000
+        },
+        {
+          "poradiTahu": 2,
+          "cisla": [
+            19,
+            16,
+            22,
+            44,
+            7,
+            43
+          ],
+          "dodatkove": 21,
+          "poradi": [
+            {
+              "klic": "bonus",
+              "popis": "Bonus",
+              "pocetVyher": 0,
+              "vyseVyhryKc": 0
+            },
+            {
+              "klic": "I",
+              "popis": "6",
+              "pocetVyher": 0,
+              "vyseVyhryKc": 0
+            },
+            {
+              "klic": "II",
+              "popis": "5+dodatkové",
+              "pocetVyher": 0,
+              "vyseVyhryKc": 0
+            },
+            {
+              "klic": "III",
+              "popis": "5",
+              "pocetVyher": 26,
+              "vyseVyhryKc": 33323
+            },
+            {
+              "klic": "IV",
+              "popis": "4",
+              "pocetVyher": 1689,
+              "vyseVyhryKc": 879
+            },
+            {
+              "klic": "V",
+              "popis": "3",
+              "pocetVyher": 30437,
+              "vyseVyhryKc": 168
+            }
+          ],
+          "prevod1PoradiKc": 50659947,
+          "jackpot1PoradiKc": 54900000,
+          "prevod2PoradiKc": 6386375,
+          "jackpot2PoradiKc": 1000000
+        }
+      ],
+      "sance": {
+        "datum": "2026-12-23",
+        "cislice": "470850",
+        "vsazenoKc": 6570450,
+        "poradi": [
+          {
+            "klic": "sestecisli",
+            "popis": "šestičíslí",
+            "vzor": "470850",
+            "pocetVyher": 0,
+            "vyseVyhryKc": 0
+          },
+          {
+            "klic": "peticisli",
+            "popis": "pětičíslí",
+            "vzor": "70850",
+            "pocetVyher": 3,
+            "vyseVyhryKc": 100000
+          },
+          {
+            "klic": "ctyrcisli",
+            "popis": "čtyřčíslí",
+            "vzor": "0850",
+            "pocetVyher": 14,
+            "vyseVyhryKc": 10000
+          },
+          {
+            "klic": "trojcisli",
+            "popis": "trojčíslí",
+            "vzor": "850",
+            "pocetVyher": 168,
+            "vyseVyhryKc": 1000
+          },
+          {
+            "klic": "dvojcisli",
+            "popis": "dvojčíslí",
+            "vzor": "50",
+            "pocetVyher": 1789,
+            "vyseVyhryKc": 100
+          },
+          {
+            "klic": "koncove-cislo",
+            "popis": "koncové číslo",
+            "vzor": "0",
+            "pocetVyher": 18227,
+            "vyseVyhryKc": 50
+          },
+          {
+            "klic": "sousedni-cislo",
+            "popis": "koncové číslo +/- 1",
+            "vzor": null,
+            "pocetVyher": 42796,
+            "vyseVyhryKc": 30
+          }
+        ]
+      },
+      "prevodBonusKc": 222579574,
+      "superJackpotKc": 284000000
+    },
+    {
+      "hra": "sportka",
+      "datum": "2026-12-24",
+      "den": "ct",
+      "sazkovyTyden": {
+        "rok": 2026,
+        "tyden": 52
+      },
+      "vsazenoKc": 108555810,
+      "naVyhryKc": 349481145,
+      "tahy": [
+        {
+          "poradiTahu": 1,
+          "cisla": [
+            24,
+            38,
+            22,
+            44,
+            11,
+            18
+          ],
+          "dodatkove": 4,
+          "poradi": [
+            {
+              "klic": "bonus",
+              "popis": "Bonus",
+              "pocetVyher": 0,
+              "vyseVyhryKc": 0
+            },
+            {
+              "klic": "I",
+              "popis": "6",
+              "pocetVyher": 0,
+              "vyseVyhryKc": 0
+            },
+            {
+              "klic": "II",
+              "popis": "5+dodatkové",
+              "pocetVyher": 3,
+              "vyseVyhryKc": 658600
+            },
+            {
+              "klic": "III",
+              "popis": "5",
+              "pocetVyher": 67,
+              "vyseVyhryKc": 28354
+            },
+            {
+              "klic": "IV",
+              "popis": "4",
+              "pocetVyher": 3530,
+              "vyseVyhryKc": 922
+            },
+            {
+              "klic": "V",
+              "popis": "3",
+              "pocetVyher": 65094,
+              "vyseVyhryKc": 172
+            }
+          ],
+          "prevod1PoradiKc": 19843500,
+          "jackpot1PoradiKc": 21600000,
+          "prevod2PoradiKc": 0,
+          "jackpot2PoradiKc": 500000
+        },
+        {
+          "poradiTahu": 2,
+          "cisla": [
+            38,
+            43,
+            27,
+            33,
+            16,
+            15
+          ],
+          "dodatkove": 41,
+          "poradi": [
+            {
+              "klic": "bonus",
+              "popis": "Bonus",
+              "pocetVyher": 0,
+              "vyseVyhryKc": 0
+            },
+            {
+              "klic": "I",
+              "popis": "6",
+              "pocetVyher": 0,
+              "vyseVyhryKc": 0
+            },
+            {
+              "klic": "II",
+              "popis": "5+dodatkové",
+              "pocetVyher": 1,
+              "vyseVyhryKc": 1000000
+            },
+            {
+              "klic": "III",
+              "popis": "5",
+              "pocetVyher": 49,
+              "vyseVyhryKc": 38769
+            },
+            {
+              "klic": "IV",
+              "popis": "4",
+              "pocetVyher": 3430,
+              "vyseVyhryKc": 949
+            },
+            {
+              "klic": "V",
+              "popis": "3",
+              "pocetVyher": 62610,
+              "vyseVyhryKc": 179
+            }
+          ],
+          "prevod1PoradiKc": 55544958,
+          "jackpot1PoradiKc": 57300000,
+          "prevod2PoradiKc": 0,
+          "jackpot2PoradiKc": 500000
+        }
+      ],
+      "sance": {
+        "datum": "2026-12-24",
+        "cislice": "145946",
+        "vsazenoKc": 13632540,
+        "poradi": [
+          {
+            "klic": "sestecisli",
+            "popis": "šestičíslí",
+            "vzor": "145946",
+            "pocetVyher": 0,
+            "vyseVyhryKc": 0
+          },
+          {
+            "klic": "peticisli",
+            "popis": "pětičíslí",
+            "vzor": "45946",
+            "pocetVyher": 5,
+            "vyseVyhryKc": 100000
+          },
+          {
+            "klic": "ctyrcisli",
+            "popis": "čtyřčíslí",
+            "vzor": "5946",
+            "pocetVyher": 40,
+            "vyseVyhryKc": 10000
+          },
+          {
+            "klic": "trojcisli",
+            "popis": "trojčíslí",
+            "vzor": "946",
+            "pocetVyher": 383,
+            "vyseVyhryKc": 1000
+          },
+          {
+            "klic": "dvojcisli",
+            "popis": "dvojčíslí",
+            "vzor": "46",
+            "pocetVyher": 4058,
+            "vyseVyhryKc": 100
+          },
+          {
+            "klic": "koncove-cislo",
+            "popis": "koncové číslo",
+            "vzor": "6",
+            "pocetVyher": 40874,
+            "vyseVyhryKc": 50
+          },
+          {
+            "klic": "sousedni-cislo",
+            "popis": "koncové číslo +/- 1",
+            "vzor": null,
+            "pocetVyher": 92246,
+            "vyseVyhryKc": 30
+          }
+        ]
+      },
+      "prevodBonusKc": 230287036,
+      "superJackpotKc": 290000000
+    },
+    {
+      "hra": "sportka",
+      "datum": "2026-12-25",
+      "den": "pa",
+      "sazkovyTyden": {
+        "rok": 2026,
+        "tyden": 52
+      },
+      "vsazenoKc": 39455280,
+      "naVyhryKc": 325403134,
+      "tahy": [
+        {
+          "poradiTahu": 1,
+          "cisla": [
+            46,
+            24,
+            19,
+            27,
+            7,
+            45
+          ],
+          "dodatkove": 31,
+          "poradi": [
+            {
+              "klic": "bonus",
+              "popis": "Bonus",
+              "pocetVyher": 0,
+              "vyseVyhryKc": 0
+            },
+            {
+              "klic": "I",
+              "popis": "6",
+              "pocetVyher": 1,
+              "vyseVyhryKc": 21618987
+            },
+            {
+              "klic": "II",
+              "popis": "5+dodatkové",
+              "pocetVyher": 0,
+              "vyseVyhryKc": 0
+            },
+            {
+              "klic": "III",
+              "popis": "5",
+              "pocetVyher": 26,
+              "vyseVyhryKc": 26556
+            },
+            {
+              "klic": "IV",
+              "popis": "4",
+              "pocetVyher": 1227,
+              "vyseVyhryKc": 964
+            },
+            {
+              "klic": "V",
+              "popis": "3",
+              "pocetVyher": 24366,
+              "vyseVyhryKc": 167
+            }
+          ],
+          "prevod1PoradiKc": 0,
+          "jackpot1PoradiKc": 3000000,
+          "prevod2PoradiKc": 493191,
+          "jackpot2PoradiKc": 1000000
+        },
+        {
+          "poradiTahu": 2,
+          "cisla": [
+            43,
+            13,
+            34,
+            24,
+            21,
+            20
+          ],
+          "dodatkove": 18,
+          "poradi": [
+            {
+              "klic": "bonus",
+              "popis": "Bonus",
+              "pocetVyher": 0,
+              "vyseVyhryKc": 0
+            },
+            {
+              "klic": "I",
+              "popis": "6",
+              "pocetVyher": 0,
+              "vyseVyhryKc": 0
+            },
+            {
+              "klic": "II",
+              "popis": "5+dodatkové",
+              "pocetVyher": 0,
+              "vyseVyhryKc": 0
+            },
+            {
+              "klic": "III",
+              "popis": "5",
+              "pocetVyher": 22,
+              "vyseVyhryKc": 31384
+            },
+            {
+              "klic": "IV",
+              "popis": "4",
+              "pocetVyher": 1273,
+              "vyseVyhryKc": 929
+            },
+            {
+              "klic": "V",
+              "popis": "3",
+              "pocetVyher": 23026,
+              "vyseVyhryKc": 177
+            }
+          ],
+          "prevod1PoradiKc": 57320445,
+          "jackpot1PoradiKc": 59600000,
+          "prevod2PoradiKc": 493191,
+          "jackpot2PoradiKc": 1000000
+        }
+      ],
+      "sance": {
+        "datum": "2026-12-25",
+        "cislice": "466165",
+        "vsazenoKc": 5177970,
+        "poradi": [
+          {
+            "klic": "sestecisli",
+            "popis": "šestičíslí",
+            "vzor": "466165",
+            "pocetVyher": 0,
+            "vyseVyhryKc": 0
+          },
+          {
+            "klic": "peticisli",
+            "popis": "pětičíslí",
+            "vzor": "66165",
+            "pocetVyher": 1,
+            "vyseVyhryKc": 100000
+          },
+          {
+            "klic": "ctyrcisli",
+            "popis": "čtyřčíslí",
+            "vzor": "6165",
+            "pocetVyher": 21,
+            "vyseVyhryKc": 10000
+          },
+          {
+            "klic": "trojcisli",
+            "popis": "trojčíslí",
+            "vzor": "165",
+            "pocetVyher": 172,
+            "vyseVyhryKc": 1000
+          },
+          {
+            "klic": "dvojcisli",
+            "popis": "dvojčíslí",
+            "vzor": "65",
+            "pocetVyher": 1608,
+            "vyseVyhryKc": 100
+          },
+          {
+            "klic": "koncove-cislo",
+            "popis": "koncové číslo",
+            "vzor": "5",
+            "pocetVyher": 16053,
+            "vyseVyhryKc": 50
+          },
+          {
+            "klic": "sousedni-cislo",
+            "popis": "koncové číslo +/- 1",
+            "vzor": null,
+            "pocetVyher": 34803,
+            "vyseVyhryKc": 30
+          }
+        ]
+      },
+      "prevodBonusKc": 233088360,
+      "superJackpotKc": 296000000
+    }
+  ],
+  "mimoradnaLosovani": [
+    {
+      "hra": "sportka",
+      "datum": "2026-12-24"
+    },
+    {
+      "hra": "sportka",
+      "datum": "2026-12-31"
+    }
+  ]
+}

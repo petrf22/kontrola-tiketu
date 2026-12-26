@@ -19,3 +19,8 @@ formát (`verzeFormatu`), kopie se tady vymění.
 server výsledků (hash sedí na manifest): jen tahy od 15. do 29. 9. 2026, sazby a ceník
 beze změny. Slouží `test/tiketyUzivatele.test.ts` — skutečné tikety uživatele s výhrou, kterou
 potvrdila prodejna.
+
+`vysledky-2026-vanoce.json` je výřez z balíku `2026.json` staženého ze serveru 26. 12. 2026: jen
+Sportka od 20. do 25. 12. 2026, sazby a ceník beze změny. Klíč `mimoradnaLosovani` je doplněný
+podle `config/mimoradna-losovani.json`, protože server ho v té době ještě neposílal. Slouží
+`test/mimoradneSlosovani.test.ts`.

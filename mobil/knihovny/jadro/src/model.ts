@@ -158,6 +158,12 @@ export interface ChybejiciTah {
    * kalendář nebere jako chybějící data.
    */
   readonly zruseno?: true;
+  /**
+   * Losování mimo pravidelné dny hry, na které se sází zvlášť (`mimoradnaLosovani` v balíku) —
+   * Štědrý den, Silvestr. Není to díra: položka je tu i předem a zůstává i vedle svého tahu.
+   * Platí jen pro tiket, jehož první slosování je právě tento den; ostatní ho přeskočí.
+   */
+  readonly mimoradne?: true;
 }
 
 // ---------------------------------------------------------------------------

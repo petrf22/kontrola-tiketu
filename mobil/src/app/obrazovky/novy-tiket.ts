@@ -225,6 +225,9 @@ function stejneDny(a: readonly Den[] | null, b: readonly Den[] | null): boolean 
       -->
       <fieldset>
         <legend>Dny slosování</legend>
+        @if (mimoradne()) {
+          <p class="tlumene">Mimořádné slosování — tiket platí jen na tento den.</p>
+        } @else {
         @switch (puvodDnu()) {
           @case ('datum') {
             <p class="tlumene">Jedno slosování — den předvyplněný podle data.</p>
@@ -237,6 +240,7 @@ function stejneDny(a: readonly Den[] | null, b: readonly Den[] | null): boolean 
           <label><input data-cesta="slosovani.dny" [attr.aria-invalid]="chybyPole('slosovani.dny').length > 0" [attr.aria-describedby]="nepokryteProblemy().length > 0 ? 'problemy-tiketu' : null" type="checkbox" name="dny" [value]="den"
             [checked]="zaskrtnuteDny().includes(den)"
             (change)="prepniDen(den, $any($event.target).checked)" /> {{ nazevDne(den) }}</label>
+        }
         }
       </fieldset>
 
@@ -746,6 +750,13 @@ export class NovyTiket {
   );
   protected readonly puvodDnu = computed(() =>
     this.odvozeneDny() === null ? null : this.pocet() === 1 ? 'datum' : 'zavorka',
+  );
+  /** Tiket jen na mimořádné slosování (Štědrý den, Silvestr) — dny v týdnu u něj nic neznamenají. */
+  protected readonly mimoradne = computed(
+    () =>
+      this.pocet() === 1 &&
+      this.kontrola() === null &&
+      this.stav.chybejici().some((c) => c.mimoradne === true && c.hra === this.hra() && c.datum === this.prvni()),
   );
   protected readonly nabidkaDnu = computed(() => DNY_LOSOVANI[this.hra()]);
   protected readonly nazevDne = nazevDne;

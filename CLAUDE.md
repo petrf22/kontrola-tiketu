@@ -37,8 +37,8 @@ Ověřené příkazy:
 
 ```bash
 cd backend && composer test && composer phpstan      # PHPUnit 116 testů, PHPStan level max
-cd mobil && npm test && npm run typecheck            # vitest 757 testů, tsc strict
-cd mobil && npm run test:angular -- --watch=false    # obrazovky v prohlížeči, 141 testů
+cd mobil && npm test && npm run typecheck            # vitest 768 testů, tsc strict
+cd mobil && npm run test:angular -- --watch=false    # obrazovky v prohlížeči, 143 testů
 node --test 'nastroje/**/*.test.mjs'                 # generátor verze a hlídač, 59 testů
 node nastroje/verze/sync.mjs                         # přegeneruje verzi; musí projít bez změny souborů
 node nastroje/hlidac/hlidac.mjs                      # jsou výsledky na serveru včas a bez děr?

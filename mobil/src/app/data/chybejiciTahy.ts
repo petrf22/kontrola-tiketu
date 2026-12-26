@@ -22,23 +22,30 @@ export function prectiChybejici(hodnota: unknown): ChybejiciTah[] | null {
   const vysledek: ChybejiciTah[] = [];
   for (const polozka of hodnota) {
     if (typeof polozka !== 'object' || polozka === null) return null;
-    const { hra, datum, zruseno } = polozka as Record<string, unknown>;
+    const { hra, datum, zruseno, mimoradne } = polozka as Record<string, unknown>;
     if (typeof hra !== 'string' || typeof datum !== 'string' || !DATUM.test(datum)) return null;
     if (zruseno !== undefined && zruseno !== true) return null;
-    if (ZNAME_HRY.includes(hra as Hra)) vysledek.push({ hra: hra as Hra, datum, ...(zruseno ? { zruseno } : {}) });
+    if (mimoradne !== undefined && mimoradne !== true) return null;
+    if (!ZNAME_HRY.includes(hra as Hra)) continue;
+    vysledek.push({ hra: hra as Hra, datum, ...(zruseno ? { zruseno } : {}), ...(mimoradne ? { mimoradne } : {}) });
   }
   return vysledek;
 }
 
 /**
- * Díry i zrušená losování z balíku v jednom seznamu. Zrušené losování nese `zruseno` a díru
+ * Díry, zrušená a mimořádná losování z balíku v jednom seznamu. Zrušené losování nese `zruseno` a díru
  * na stejném místě při slučování nahradí — backend ho zapsal až po ověření na listině.
  */
-export function prectiMezery(diry: unknown, zrusena: unknown): ChybejiciTah[] | null {
+export function prectiMezery(diry: unknown, zrusena: unknown, mimoradna?: unknown): ChybejiciTah[] | null {
   const d = prectiChybejici(diry);
   const z = prectiChybejici(zrusena);
-  if (d === null || z === null) return null;
-  return serazene([...d, ...z.map((c) => ({ hra: c.hra, datum: c.datum, zruseno: true as const }))]);
+  const m = prectiChybejici(mimoradna);
+  if (d === null || z === null || m === null) return null;
+  return serazene([
+    ...d,
+    ...z.map((c) => ({ hra: c.hra, datum: c.datum, zruseno: true as const })),
+    ...m.map((c) => ({ hra: c.hra, datum: c.datum, mimoradne: true as const })),
+  ]);
 }
 
 const klic = (c: { readonly hra: Hra; readonly datum: string }) => `${c.datum}|${c.hra}`;
@@ -72,21 +79,21 @@ export function sloucChybejiciZeServeru(
 /**
  * Díry po ručním importu. Soubor nemusí pokrývat všechny hry ani celé období (`preparsuj --hra
  * sportka`), takže o dírách mimo to, co přinesl, nic neříká: hlášené přidá a zavře jen ty,
- * ke kterým soubor dodal tah.
+ * ke kterým soubor dodal tah. Mimořádné losování tahem nekončí — tikety se podle něj řídí dál.
  */
 export function sloucChybejiciZImportu(
   ulozene: readonly ChybejiciTah[],
   balik: { readonly tahy: readonly Tah[]; readonly chybejiciTahy: readonly ChybejiciTah[] },
 ): ChybejiciTah[] {
   const dodane = new Set(balik.tahy.map(klic));
-  return sjednotChybejici(ulozene, balik.chybejiciTahy).filter((c) => !dodane.has(klic(c)));
+  return sjednotChybejici(ulozene, balik.chybejiciTahy).filter((c) => c.mimoradne === true || !dodane.has(klic(c)));
 }
 
 /**
  * Díry, ke kterým aplikace tah pořád nemá, a zrušená losování. Doplněný tah (třeba ručním
- * importem) díru zavře.
+ * importem) díru zavře. Mimořádná losování zůstávají i se svým tahem.
  */
 export function platneChybejici(chybejici: readonly ChybejiciTah[], tahy: readonly Tah[]): ChybejiciTah[] {
   const zname = new Set(tahy.map((t) => `${t.hra}|${t.datum}`));
-  return chybejici.filter((c) => !zname.has(`${c.hra}|${c.datum}`));
+  return chybejici.filter((c) => c.mimoradne === true || !zname.has(`${c.hra}|${c.datum}`));
 }

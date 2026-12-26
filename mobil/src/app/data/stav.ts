@@ -36,7 +36,12 @@ import { nejblizsiVyhry, type NejblizsiSlosovani } from './nejblizsiSlosovani.js
 const KLIC_FILTRU_SEZNAMU = 'filtrSeznamu';
 const KLIC_SKUPIN = 'skupiny';
 /** Díry v tazích od backendu. V nastavení, ne v tabulce — je jich pár a schéma se nemění. */
-const KLIC_CHYBEJICICH = 'chybejiciTahy';
+const KLIC_CHYBEJICICH = 'mezeryLosovani';
+/**
+ * Záznam aplikace do 1.4.2. Mimořádná losování v něm nejsou, ačkoliv balík, ze kterého je,
+ * je mít mohl — proto se bere jen do prvního stažení, které projde všechny balíky znovu.
+ */
+const KLIC_CHYBEJICICH_STARY = 'chybejiciTahy';
 
 /** Co se z jednoho balíku zapíše a pak převezme do paměti. Sazby `undefined` = nechat. */
 interface NovyStavVysledku {
@@ -114,7 +119,7 @@ export class Stav {
   private readonly ulozeneChybejici = signal<readonly ChybejiciTah[]>([]);
   /**
    * Odpovídají uložené díry staženým balíkům? Ne, když záznam chybí (aplikace do 1.2.1 díry
-   * neukládala, ale hash balíku ano) nebo je poškozený. Pak se při stažení vezmou všechny
+   * neukládala, do 1.4.2 mimořádná losování, ale hash balíku ano) nebo je poškozený. Pak se při stažení vezmou všechny
    * balíky znovu, jinak by nezměněný balík s dírou zůstal přeskočený.
    */
   private chybejiciZname = false;
@@ -225,7 +230,7 @@ export class Stav {
   }
 
   private async prectiUlozene(): Promise<void> {
-    const [tikety, tahy, sazby, sazbyEurosance, ceny, filtr, skupiny, chybejici] = await Promise.all([
+    const [tikety, tahy, sazby, sazbyEurosance, ceny, filtr, skupiny, chybejici, chybejiciStare] = await Promise.all([
       this.uloziste.nactiTikety(),
       this.uloziste.nactiTahy(),
       this.uloziste.nactiSazby(),
@@ -234,6 +239,7 @@ export class Stav {
       this.uloziste.nactiNastaveni(KLIC_FILTRU_SEZNAMU),
       this.uloziste.nactiNastaveni(KLIC_SKUPIN),
       this.uloziste.nactiNastaveni(KLIC_CHYBEJICICH),
+      this.uloziste.nactiNastaveni(KLIC_CHYBEJICICH_STARY),
     ]);
     this.skupiny.set(nactenaSkupiny(skupiny));
     this.filtrSeznamu.set(nactenyFiltrSeznamu(filtr));
@@ -244,7 +250,7 @@ export class Stav {
     this.ceny.set(ceny);
     // Chybějící nebo poškozený záznam není totéž co „žádné díry“ — příští stažení ho obnoví.
     const prectene = chybejici === null ? null : prectiChybejici(chybejici);
-    this.ulozeneChybejici.set(prectene ?? []);
+    this.ulozeneChybejici.set(prectene ?? prectiChybejici(chybejiciStare) ?? []);
     this.chybejiciZname = prectene !== null;
     await this.oznameni.nacti(this.vysledky());
   }
@@ -367,7 +373,8 @@ export class Stav {
         };
         await this.uloziste.ulozVysledky({
           ...zapisZeStavu(novy),
-          smazatHashe: [...hashe.keys()].filter((soubor) => roky.has(soubor)),
+          // Zápis děr by je prohlásil za úplné; dokud nejsou, musí se stáhnout všechny balíky.
+          smazatHashe: [...hashe.keys()].filter((soubor) => !this.chybejiciZname || roky.has(soubor)),
         });
         this.prevezmi(novy);
         await this.oznameni.aktualizuj(pred, this.vysledky());
@@ -403,6 +410,9 @@ export class Stav {
         if (zpracovano.stav === 'chyba') return this.zapis({ uspech: false, zprava: zpracovano.duvod });
 
         const pred = this.vysledky();
+        // Bez úplných děr neplatí žádný starý hash. Zahodí se s prvním balíkem, aby přerušené
+        // stahování nenechalo zbylé ročníky přeskočené.
+        let neplatneHashe = this.chybejiciZname ? [] : [...(await this.uloziste.nactiHashe()).keys()];
         for (const balik of zpracovano.baliky) {
           // Balík ze serveru je autoritativní: díry svého roku nahradí, sazby a ceník taky
           // celé. Tahy, díry, sazby i hash jdou v jedné transakci, stav v paměti až po ní.
@@ -413,7 +423,12 @@ export class Stav {
             ...(balik.sazbyEurosance.length > 0 ? { sazbyEurosance: balik.sazbyEurosance } : {}),
             ...(balik.ceny.length > 0 ? { ceny: balik.ceny } : {}),
           };
-          await this.uloziste.ulozVysledky({ ...zapisZeStavu(novy), hash: { soubor: balik.soubor, hash: balik.hash } });
+          await this.uloziste.ulozVysledky({
+            ...zapisZeStavu(novy),
+            smazatHashe: neplatneHashe,
+            hash: { soubor: balik.soubor, hash: balik.hash },
+          });
+          neplatneHashe = [];
           this.prevezmi(novy);
         }
         if (!this.chybejiciZname) {

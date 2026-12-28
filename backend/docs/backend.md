@@ -247,6 +247,10 @@ Dny losování má hlídač proto vlastní, ne převzaté z konfigurace backendu
   `us-west-2` a `us-east-1` (názvy regionů AWS) většinou nepřipojí — do 23. 12. selhalo
   6 běhů z 8, kdežto ze 17 běhů jinde žádný. Nejspíš část adres AWS blokuje hosting nebo síť
   po cestě; potvrdit to může jen Gigaserver. Region je v logu jobu, „Set up job“.
+- Gigaserver potvrdil (12/2026), že jeho firewall IP adresy dočasně blokuje. Výjimku pro doménu
+  nastavit neumí, k dohledání chce konkrétní adresu a čas. Workflow je proto při každém
+  nepřipojení vypíše jako varování „Veřejná IP adresa runneru“. Každý runner má jinou, takže
+  odblokování jedné nestačí, je potřeba najít pravidlo.
 - Při poplachu „Server není dostupný ze tří runnerů po sobě“ nejdřív pustit hlídač lokálně.
   Projde-li, jde nejspíš o tohle blokování, ne o výpadek.
 - Ručně: `gh workflow run hlidac.yml`, lokálně `node nastroje/hlidac/hlidac.mjs`

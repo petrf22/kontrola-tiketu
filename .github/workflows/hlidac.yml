@@ -41,6 +41,11 @@ jobs:
         run: |
           kod=0
           node nastroje/hlidac/hlidac.mjs || kod=$?
+          if [ "$kod" -eq 3 ]; then
+            # Hosting k dohledání blokace ve firewallu potřebuje adresu, GitHub ji do logu nepíše.
+            ip=$(curl -4 -fsS --max-time 10 https://checkip.amazonaws.com) || ip=nezjištěna
+            echo "::warning::Veřejná IP adresa runneru: $ip ($(TZ=Europe/Prague date '+%F %T') pražského času)"
+          fi
           if [ "$kod" -eq 3 ] && [ "$POSLEDNI_POKUS" != true ]; then
             echo "nedostupny=true" >> "$GITHUB_OUTPUT"
             echo "::warning::Server není z tohoto runneru dostupný, zkusí to další."

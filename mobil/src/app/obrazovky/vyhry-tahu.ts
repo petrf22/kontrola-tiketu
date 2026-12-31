@@ -67,7 +67,6 @@ const POCET = new Intl.NumberFormat('cs-CZ');
     .nadpis { min-width: 3rem; }
     .doplnkova { display: block; margin-top: 0.4rem; }
     .doplnkova strong { color: var(--barva-text); font-variant-numeric: tabular-nums; letter-spacing: 0.05em; }
-    .kulicky { flex-wrap: wrap; }
     .poznamka { margin: 0.4rem 0; }
     table { width: 100%; border-collapse: collapse; margin-top: 0.75rem; font-size: 0.85rem; }
     caption { text-align: left; font-weight: 600; padding-bottom: 0.25rem; }

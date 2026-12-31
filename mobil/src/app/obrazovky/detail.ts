@@ -363,22 +363,34 @@ type Uprava = 'zadna' | 'ukonceni' | 'rozsah' | 'cena' | 'nazev';
         }
       }
 
-      <ng-template #vsazenaCisla let-t>
-        <ol class="sloupce vsazene">
-          @for (sloupec of t.sloupce; track $index) {
+      <!-- Řádek sloupce vypadá stejně před slosováním i po něm; po něm přibudou jen shody a pořadí. -->
+      <ng-template #radkySloupcu let-radky let-vsazene="vsazene">
+        <ol class="sloupce" [class.vsazene]="vsazene">
+          @for (radek of radky; track radek.index) {
             <li>
-              <span class="sloupec-cislo" [attr.aria-label]="'Sloupec ' + ($index + 1)">{{ $index + 1 }}</span>
-              <span class="kulicky">
-                @for (c of sloupec.cisla; track $index) { <span class="kulicka">{{ c }}</span> }
-              </span>
-              @if (druheOsudi(sloupec).length > 0) {
-                <span class="kulicky druhe-osudi">
-                  @for (c of druheOsudi(sloupec); track $index) { <span class="kulicka">{{ c }}</span> }
+              <span class="sloupec-cislo" [attr.aria-label]="'Sloupec ' + (radek.index + 1)">{{ radek.index + 1 }}</span>
+              <div class="obsah-sloupce">
+                <span class="kulicky">
+                  @for (c of radek.cisla; track $index) {
+                    <span class="kulicka" [class.shoda]="c.shoda">{{ c.hodnota }}</span>
+                  }
                 </span>
-              }
+                @if (radek.druheOsudi.length > 0) {
+                  <span class="kulicky druhe-osudi">
+                    @for (c of radek.druheOsudi; track $index) {
+                      <span class="kulicka" [class.shoda]="c.shoda">{{ c.hodnota }}</span>
+                    }
+                  </span>
+                }
+                @if (radek.popis !== null) { <span class="poradi">{{ radek.popis }}</span> }
+              </div>
             </li>
           }
         </ol>
+      </ng-template>
+
+      <ng-template #vsazenaCisla let-t>
+        <ng-container *ngTemplateOutlet="radkySloupcu; context: { $implicit: vsazeneRadky(t), vsazene: true }" />
         @if (t.kodDoplnkoveHry) { <p>{{ nazevDoplnkoveHry(t.hra) }}: {{ t.kodDoplnkoveHry }}</p> }
       </ng-template>
 
@@ -393,25 +405,7 @@ type Uprava = 'zadna' | 'ukonceni' | 'rozsah' | 'cena' | 'nazev';
           -->
           @for (skupina of sloupceKZobrazeni(slosovani); track skupina.tah) {
           @if (skupina.tah !== null) { <h3>{{ skupina.tah }}. tah</h3> }
-          <ol class="sloupce">
-            @for (radek of skupina.radky; track radek.index) {
-              <li>
-                <span class="kulicky">
-                  @for (c of radek.cisla; track $index) {
-                    <span class="kulicka" [class.shoda]="c.shoda">{{ c.hodnota }}</span>
-                  }
-                </span>
-                @if (radek.druheOsudi.length > 0) {
-                  <span class="kulicky druhe-osudi">
-                    @for (c of radek.druheOsudi; track $index) {
-                      <span class="kulicka" [class.shoda]="c.shoda">{{ c.hodnota }}</span>
-                    }
-                  </span>
-                }
-                <span class="poradi">{{ radek.popis }}</span>
-              </li>
-            }
-          </ol>
+          <ng-container *ngTemplateOutlet="radkySloupcu; context: { $implicit: skupina.radky }" />
           }
 
           @if (doplnkovaKZobrazeni(slosovani); as d) {
@@ -603,27 +597,29 @@ type Uprava = 'zadna' | 'ukonceni' | 'rozsah' | 'cena' | 'nazev';
     .bez-vyhry { margin: 0; color: var(--barva-text-tlumeny); font-size: 0.85rem; }
     .sloupce { list-style: none; margin: 0 0 0.75rem; padding: 0; }
     .sloupce li {
-      display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem;
+      display: flex; align-items: flex-start; gap: 0.5rem;
       padding: 0.3rem 0; border-bottom: 1px solid var(--barva-ram);
+    }
+    /* Co se nevejde na řádek, zalomí se pod čísla, ne pod číslo sloupce. */
+    .obsah-sloupce {
+      flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem;
     }
     .kulicka.shoda { background: var(--barva-duraz); color: var(--barva-pozadi); font-weight: 600; }
     /* Číslo sloupce nesmí vypadat jako vsazené číslo: menší, tlumené, bez dlaždice, za čarou. */
-    .vsazene li { flex-wrap: nowrap; align-items: flex-start; }
-    .vsazene .kulicky { flex-wrap: wrap; }
     .sloupec-cislo {
       flex: none; min-width: 1.4rem; padding: 0.2rem 0.5rem 0.2rem 0;
       border-right: 1px solid var(--barva-ram);
-      color: var(--barva-text-tlumeny); font-size: 0.75rem; text-align: right;
+      text-align: right;
       font-variant-numeric: tabular-nums;
     }
-    .sloupce .poradi { margin-left: auto; font-size: 0.8rem; color: var(--barva-text-tlumeny); }
+    .poradi { margin-left: auto; font-size: 0.8rem; color: var(--barva-text-tlumeny); }
     .doplnkova {
       display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.6rem;
       margin-bottom: 0.75rem; padding-bottom: 0.5rem;
       border-bottom: 1px solid var(--barva-ram);
     }
     .doplnkova .nazev { font-size: 0.85rem; color: var(--barva-text-tlumeny); }
-    .tazene { font-size: 0.75rem; color: var(--barva-text-tlumeny); }
+    .sloupec-cislo, .tazene, .vyhrada { font-size: 0.75rem; color: var(--barva-text-tlumeny); }
     .vyhry { list-style: none; margin: 0; padding: 0; }
     .vyhry li {
       display: grid; grid-template-columns: 1fr auto; gap: 0 1rem;
@@ -631,7 +627,7 @@ type Uprava = 'zadna' | 'ukonceni' | 'rozsah' | 'cena' | 'nazev';
     }
     .castka { font-variant-numeric: tabular-nums; }
     .tabulka-vyher { margin-top: .75rem; }
-    .vyhrada { grid-column: 1 / -1; color: var(--barva-text-tlumeny); font-size: 0.75rem; }
+    .vyhrada { grid-column: 1 / -1; }
     .poznamka { font-size: 0.8rem; color: var(--barva-text-tlumeny); }
     .serie { font-family: ui-monospace, monospace; letter-spacing: 0.04em; }
     .puvod {
@@ -772,7 +768,6 @@ export class Detail {
     return tahy;
   });
   protected readonly neuplne = neuplneSlosovani;
-  protected readonly druheOsudi = druheOsudiSloupce;
   protected zmenFiltr(filtr: FiltrHistorie): void {
     this.filtrHistorie.set(filtr);
     this.limitHistorie.set(20);
@@ -1038,6 +1033,17 @@ export class Detail {
     const tiket = this.tiket();
     if (tiket === undefined) return;
     if (await this.provedAkci(() => this.stav.ulozTiket(sRozsahem(tiket, null)))) this.uprava.set('zadna');
+  }
+
+  /** Vsazená čísla bez vztahu k slosování — řádky téhož tvaru jako `sloupceKZobrazeni`. */
+  protected vsazeneRadky(tiket: Tiket) {
+    const bezShody = (cisla: readonly number[]) => cisla.map((hodnota) => ({ hodnota, shoda: false }));
+    return tiket.sloupce.map((sloupec, index) => ({
+      index,
+      cisla: bezShody(sloupec.cisla),
+      druheOsudi: bezShody(druheOsudiSloupce(sloupec)),
+      popis: null,
+    }));
   }
 
   /**

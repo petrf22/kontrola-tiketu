@@ -30,12 +30,13 @@ it('detail Sportky ukazuje shody každého tahu zvlášť', async () => {
   const sekce = (f.nativeElement as HTMLElement).querySelector('section ol.sloupce:not(.vsazene)')!.closest('section')!;
   expect([...sekce.querySelectorAll('h3')].map(h => h.textContent?.trim())).toEqual(['1. tah', '2. tah']);
   const tahy = [...sekce.querySelectorAll('ol.sloupce')].map(ol => ({
+    sloupec: ol.querySelector('.sloupec-cislo')!.textContent,
     shody: [...ol.querySelectorAll('.kulicka.shoda')].map(k => Number(k.textContent)),
     poradi: ol.querySelector('.poradi')!.textContent?.trim(),
   }));
   expect(tahy).toEqual([
-    { shody: [21, 5, 37], poradi: 'pořadí V' },
-    { shody: [40, 15], poradi: '—' },
+    { sloupec: '1', shody: [21, 5, 37], poradi: 'pořadí V' },
+    { sloupec: '1', shody: [40, 15], poradi: '—' },
   ]);
 });
 

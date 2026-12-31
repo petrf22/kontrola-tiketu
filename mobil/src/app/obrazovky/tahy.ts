@@ -74,7 +74,6 @@ const STRANKA = 20;
     .nadpis { min-width: 3rem; }
     .doplnkova { display: block; margin-top: 0.4rem; }
     .doplnkova strong { color: var(--barva-text); font-variant-numeric: tabular-nums; letter-spacing: 0.05em; }
-    .kulicky { flex-wrap: wrap; }
     .rozbalit { margin-top: 0.75rem; width: 100%; }
   `,
 })

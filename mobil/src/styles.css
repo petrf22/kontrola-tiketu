@@ -98,7 +98,7 @@ button:disabled { opacity: .6; cursor: default; }
 :focus-visible { outline: 3px solid var(--barva-duraz); outline-offset: 3px; }
 .tlumene { color: var(--barva-text-tlumeny); }
 /* Vylosovaná a vsazená čísla jako dlaždice — detail tiketu i výsledky losování. */
-.kulicky { display: flex; gap: .25rem; }
+.kulicky { display: flex; flex-wrap: wrap; gap: .25rem; }
 .kulicky.druhe-osudi { padding-left: .5rem; border-left: 1px solid var(--barva-ram); }
 .kulicka { min-width: 1.9rem; padding: .15rem .3rem; border-radius: 4px; background: var(--barva-plocha); text-align: center; font-variant-numeric: tabular-nums; font-size: .9rem; }
 .zpet { display: inline-flex; align-items: center; }

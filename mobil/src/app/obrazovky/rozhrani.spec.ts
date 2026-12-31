@@ -259,6 +259,8 @@ describe('Správa tiketů', () => {
       expect(f.nativeElement.querySelector('.obsah-tiketu')).toBeNull();
       const vsazene = [...f.nativeElement.querySelectorAll('.vsazene .kulicka')].map(e => Number((e as HTMLElement).textContent));
       expect(vsazene).toEqual([47, 14, 27, 34, 1, 4, 1]);
+      expect(f.nativeElement.querySelector('.vsazene .sloupec-cislo').textContent).toBe('1');
+      expect(f.nativeElement.querySelector('.sloupce .poradi')).toBeNull();
       for (const skryte of ['Historie slosování', 'Průběžný výsledek', 'Chybí výsledky', 'Součet není úplný']) {
         expect(text).not.toContain(skryte);
       }
@@ -340,6 +342,8 @@ describe('Správa tiketů', () => {
     expect(el.textContent).not.toContain('Historie slosování');
     expect(el.textContent).toContain(`Slosování ${formatujDatum('2026-09-08')}`);
     expect(el.querySelectorAll('section .sloupce .kulicka.shoda').length).toBeGreaterThan(0);
+    // Číslo sloupce je u slosovaného tiketu stejně jako u čekajícího.
+    expect([...el.querySelectorAll('section .sloupce .sloupec-cislo')].map(e => e.textContent)).toEqual(['1']);
   });
 
   it('u víc slosování jsou vsazená čísla i tabulka výher v kartách až po kliknutí', async () => {

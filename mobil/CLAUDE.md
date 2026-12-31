@@ -120,7 +120,7 @@ něj by v `computed` zůstal včerejší.
 
 ## Nejbližší slosování
 
-Blok „Na nejbližší slosování“ (`obrazovky/nejblizsi-vyhry.ts`) je na Přehledu i na Výsledcích
+Blok „Příště se hraje o“ (`obrazovky/nejblizsi-vyhry.ts`) je na Přehledu i na Výsledcích
 losování — ty má i webová verze. Částky nejsou nový údaj ze serveru: výherní listina za každým
 tahem uvádí, o kolik se hraje příště, a balík je už nese (`jackpotKc`, u Sportky
 `tahy[0].jackpot1PoradiKc` a `superJackpotKc`). `data/nejblizsiSlosovani.ts` vezme poslední

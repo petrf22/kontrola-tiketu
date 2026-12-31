@@ -12,7 +12,7 @@ import { Stav } from '../data/stav.js';
   template: `
     @if (stav.nejblizsiVyhry().length > 0) {
       <section class="nejblizsi" aria-labelledby="nadpis-nejblizsi">
-        <h3 id="nadpis-nejblizsi">Na nejbližší slosování</h3>
+        <h3 id="nadpis-nejblizsi">Příště se hraje o</h3>
         <ul>
           @for (s of stav.nejblizsiVyhry(); track s.hra) {
             <li [attr.data-hra]="s.hra">

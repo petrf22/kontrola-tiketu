@@ -134,7 +134,7 @@ Kořen `https://kontrolatiketu.petrf22.cz/v1/`. Jen `GET`, bez parametrů, bez c
 - Jména balíků odpovídají `^[a-z0-9-]+\.json$`; klient jiná odmítne.
 - `jackpotKc` (Eurojackpot, Euromiliony), `jackpot1PoradiKc` a `superJackpotKc` (Sportka) jsou
   částky, které listina ohlašuje **na další slosování**. Aplikace je tak ukazuje
-  („Na nejbližší slosování“), takže tenhle význam klíčů je součástí smlouvy.
+  („Příště se hraje o“), takže tenhle význam klíčů je součástí smlouvy.
 - **`chybejiciTahy`** (28. 11. 2026) je v balíku, jen když nějaký tah chybí:
   `[{"hra": "eurojackpot", "datum": "2026-10-13"}]`. Je to losování podle rozvrhu
   (`rozvrh.*.dny`), ke kterému v databázi není tah, ačkoliv pozdější tah téže hry už je.

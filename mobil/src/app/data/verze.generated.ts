@@ -13,10 +13,25 @@ export interface Vydani {
   readonly sekce: readonly SekceZmen[];
 }
 
-export const VERZE = '1.4.3';
+export const VERZE = '1.4.4';
 
 /** Nejnovější vydání první. */
 export const HISTORIE: readonly Vydani[] = [
+  {
+    verze: '1.4.4',
+    datum: '2026-12-31',
+    sekce: [
+      {
+        nazev: 'Změněno',
+        polozky: [
+          'Přehled je kratší: místo karet jednotlivých názvů má jeden souhrn, který se řídí volbou „Název tiketu“ — „Vše“ ukáže společný součet, vybraný název jen své částky, podíl na člena, počet tiketů, grafy a odkaz na své tikety',
+          'Volba všech tiketů ve filtru názvu se jmenuje „Vše“, protože zahrnuje i tikety bez názvu',
+          'Blok s jackpoty na Přehledu a Výsledcích losování má nadpis „Příště se hraje o“',
+          'Sloupce v detailu tiketu vypadají po slosování stejně jako před ním včetně čísla sloupce, přibudou jen shody a pořadí výhry',
+        ],
+      },
+    ],
+  },
   {
     verze: '1.4.3',
     datum: '2026-12-26',

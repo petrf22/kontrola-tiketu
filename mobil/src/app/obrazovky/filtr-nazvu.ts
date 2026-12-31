@@ -6,7 +6,7 @@ import { Stav } from '../data/stav.js';
   template: `
     <label>Název tiketu
       <select name="filtr-nazvu" (change)="zmena.emit($any($event.target).value)">
-        <option value="*" [selected]="hodnota() === '*'">Všechny názvy</option>
+        <option value="*" [selected]="hodnota() === '*'">Vše</option>
         @for (skupina of stav.skupinyNazvu(); track skupina.klic) {
           <option [value]="skupina.klic" [selected]="skupina.klic === hodnota()">{{ skupina.nazev }}</option>
         }

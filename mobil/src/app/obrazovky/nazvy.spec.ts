@@ -137,7 +137,9 @@ describe('Pojmenování a skupiny tiketů', () => {
     await pridejSkupiny();
     const f = TestBed.createComponent(Prehled);
     await f.whenStable();
-    expect(f.nativeElement.querySelectorAll('.skupiny-nazvu section')).toHaveLength(3);
+    const pocet = () => f.nativeElement.querySelector('[data-test=pocet-tiketu]').textContent;
+    expect(pocet()).toBe(`${stav.tikety().length} tiketů, včetně archivovaných`);
+    expect(f.nativeElement.querySelector('[data-test=tikety-skupiny]')).toBeNull();
     expect(f.nativeElement.querySelector('.poznamky').textContent).toContain('se stejnou sázkou');
     await vypln(f, 'select[name=filtr-nazvu]', klicNazvu('práce'), 'change');
     const vybrane = ['ej', 'sp', 'em'].map(id => stav.vysledky().get(id)!);
@@ -146,13 +148,14 @@ describe('Pojmenování a skupiny tiketů', () => {
     const vyhrano = vybrane.reduce((s, v) => s + v.celkemKc, 0);
     expect(soucty).toEqual([formatujKc(vsazeno), formatujKc(vyhrano), formatujKc(vyhrano - vsazeno)]);
     expect(f.nativeElement.querySelectorAll('.hry section')).toHaveLength(3);
-    expect(f.nativeElement.querySelector('.skupiny-nazvu .pocet').textContent).toBe('3 tikety');
+    expect(pocet()).toBe('3 tikety, včetně archivovaných');
+    expect(f.nativeElement.querySelector('.varovani-akce')).toBeNull();
     await vypln(f, 'select[name=filtr-nazvu]', klicNazvu('kolega'), 'change');
     expect(f.nativeElement.querySelectorAll('.hry section')).toHaveLength(1);
     expect(f.nativeElement.querySelector('.poznamky').textContent).not.toContain('se stejnou sázkou');
     await stav.ulozTiket({ ...stav.tikety().find(t => t.id === 'kolega')!, cenaKc: null, slosovani: { prvni: '2010-01-01', pocet: 1, dny: null } });
     await f.whenStable();
-    expect(f.nativeElement.querySelector('.skupiny-nazvu').textContent).toContain('Neúplná bilance');
+    expect(f.nativeElement.querySelector('.varovani-akce').textContent).toContain('Přehled není úplný');
   });
 
   it('přehled odkazuje na tikety skupiny a seznam z odkazu převezme filtr', async () => {
@@ -161,15 +164,19 @@ describe('Pojmenování a skupiny tiketů', () => {
     await stav.nacti();
     const f = TestBed.createComponent(Prehled);
     await f.whenStable();
-    const odkazy = new Map([...(f.nativeElement as HTMLElement).querySelectorAll('.skupiny-nazvu section')]
-      .map(s => [s.querySelector('h4')!.textContent, s.querySelector<HTMLAnchorElement>('.akce-skupiny a')!]));
-    const parametry = (nazev: string) => new URL(odkazy.get(nazev)!.href).searchParams;
-    expect(parametry('práce').get('nazev')).toBe(klicNazvu('práce'));
-    expect(parametry('práce').has('archiv')).toBe(false);
-    expect(parametry('loni').get('archiv')).toBe('1');
-    expect(parametry('Bez názvu').get('nazev')).toBe('');
+    const odkaz = async (klic: string) => {
+      await vypln(f, 'select[name=filtr-nazvu]', klic, 'change');
+      return (f.nativeElement as HTMLElement).querySelector<HTMLAnchorElement>('[data-test=tikety-skupiny]')!.href;
+    };
+    const loni = new URL(await odkaz(klicNazvu('loni'))).searchParams;
+    expect(loni.get('nazev')).toBe(klicNazvu('loni'));
+    expect(loni.get('archiv')).toBe('1');
+    expect(new URL(await odkaz('')).searchParams.get('nazev')).toBe('');
+    const prace = new URL(await odkaz(klicNazvu('práce')));
+    expect(prace.searchParams.get('nazev')).toBe(klicNazvu('práce'));
+    expect(prace.searchParams.has('archiv')).toBe(false);
 
-    await TestBed.inject(Router).navigateByUrl(odkazy.get('práce')!.getAttribute('href')!);
+    await TestBed.inject(Router).navigateByUrl(prace.pathname + prace.search);
     const s = TestBed.createComponent(Seznam);
     await s.whenStable();
     expect(s.nativeElement.querySelectorAll('.tikety li')).toHaveLength(2);

@@ -52,9 +52,9 @@ Stejný název seskupuje tikety napříč hrami. Velikost písmen ani nadbytečn
 diakritika se rozlišuje. Seznam lze přepnout mezi seskupením podle názvu a řazením podle data;
 filtr názvu funguje současně s archivem a typem tiketu. Nepojmenované tikety jsou pod „Bez názvu“.
 
-Přehled ukazuje vsazené částky, výhry a bilanci za jednotlivé názvy včetně archivovaných
-tiketů. Výběr názvu omezí také celkový souhrn, grafy podle her a upozornění na překryvy.
-Odkaz „Zobrazit tikety skupiny“ otevře seznam vyfiltrovaný na daný název; skupinu, která je
+Přehled ukazuje vsazené částky, výhry a bilanci včetně archivovaných tiketů: při volbě „Vše“
+společný součet, po výběru názvu jen jeho tikety. Stejně se omezí grafy podle her a upozornění
+na překryvy. U vybraného názvu odkaz „Zobrazit tikety“ otevře seznam vyfiltrovaný na daný název; skupinu, která je
 celá v archivu, otevře rovnou v archivu.
 Částky jsou za celé tikety skupiny; název neurčuje počet sázejících ani jejich podíly.
 

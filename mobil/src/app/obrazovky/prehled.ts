@@ -5,7 +5,7 @@ import { HRY, nazevHry, formatujKc } from '../data/format.js';
 import { Stav } from '../data/stav.js';
 import { semaforBilance, semaforVyhry } from '../data/zobrazeniTiketu.js';
 import { Kolac } from './kolac.js';
-import { odpovidaNazvu, seskupPodleNazvu } from '../data/nazvyTiketu.js';
+import { odpovidaNazvu } from '../data/nazvyTiketu.js';
 import { FiltrNazvu } from './filtr-nazvu.js';
 import { NejblizsiVyhry } from './nejblizsi-vyhry.js';
 
@@ -55,40 +55,15 @@ function uTiketu(pocet: number): string {
           <div><dt>Bilance</dt><dd [class]="'semafor-' + semaforPodilu(souhrn().celkem)">{{ formatujKc(souhrn().celkem.vyhranoNaClenaKc - souhrn().celkem.vsazenoNaClenaKc) }}</dd></div>
         </dl>
       }
-      <p class="tlumene">Včetně archivovaných tiketů.</p>
+      <p class="tlumene" data-test="pocet-tiketu">{{ pocetTiketu(souhrn().celkem.tiketu) }}@if (vybranaSkupina()?.clenu; as n) { · {{ n }}&nbsp;členů}, včetně archivovaných</p>
+      @if (vybranaSkupina(); as skupina) {
+        <p>
+          <a data-test="tikety-skupiny" routerLink="/" [queryParams]="skupina.jenArchiv ? { nazev: skupina.klic, archiv: '1' } : { nazev: skupina.klic }">Zobrazit tikety</a>
+        </p>
+      }
       @if (souhrn().celkem.nejistych > 0 || souhrn().celkem.tiketuBezCeny > 0) {
         <p class="varovani-akce">Přehled není úplný: některé tikety nemají konečný výsledek nebo známou cenu.</p>
       }
-      <h3>Podle názvu</h3>
-      <div class="skupiny-nazvu">
-        @for (skupina of skupiny(); track skupina.klic) {
-          <section>
-            <h4>{{ skupina.nazev }}</h4>
-            <p class="pocet">{{ pocetTiketu(skupina.bilance.tiketu) }}@if (skupina.clenu; as n) { · {{ n }}&nbsp;členů }</p>
-            <dl class="souhrn-tiketu">
-              <div><dt>Vsazeno</dt><dd>{{ formatujKc(skupina.bilance.vsazenoKc) }}</dd></div>
-              <div><dt>Vyhráno</dt><dd [class]="'semafor-' + semafor(skupina.bilance).vyhra">{{ formatujKc(skupina.bilance.vyhranoKc) }}</dd></div>
-              <div><dt>Bilance</dt><dd [class]="'semafor-' + semafor(skupina.bilance).bilance">{{ formatujKc(skupina.bilance.vyhranoKc - skupina.bilance.vsazenoKc) }}</dd></div>
-            </dl>
-            @if (skupina.bilance.skupinovych > 0) {
-              <dl class="souhrn-tiketu na-jednoho" data-test="na-jednoho" aria-label="Na jednoho člena">
-                <div><dt>Vsazeno na jednoho</dt><dd>{{ formatujKc(skupina.bilance.vsazenoNaClenaKc) }}</dd></div>
-                <div><dt>Vyhráno na jednoho</dt><dd>{{ formatujKc(skupina.bilance.vyhranoNaClenaKc) }}</dd></div>
-                <div><dt>Bilance na jednoho</dt><dd [class]="'semafor-' + semaforPodilu(skupina.bilance)">{{ formatujKc(skupina.bilance.vyhranoNaClenaKc - skupina.bilance.vsazenoNaClenaKc) }}</dd></div>
-              </dl>
-            }
-            @if (skupina.bilance.nejistych > 0 || skupina.bilance.tiketuBezCeny > 0) {
-              <p class="tlumene">Neúplná bilance — chybí konečný výsledek nebo cena.</p>
-            }
-            <p class="akce-skupiny">
-              @if (nazev() === '*') {
-                <button type="button" (click)="nazev.set(skupina.klic)">Zobrazit přehled skupiny</button>
-              }
-              <a routerLink="/" [queryParams]="skupina.jenArchiv ? { nazev: skupina.klic, archiv: '1' } : { nazev: skupina.klic }">Zobrazit tikety skupiny</a>
-            </p>
-          </section>
-        }
-      </div>
       <details><summary>Grafy podle her</summary>
       <section class="celkem">
         <app-kolac class="velky" nazev="Celkem" [vsazenoKc]="souhrn().celkem.vsazenoKc"
@@ -131,9 +106,6 @@ function uTiketu(pocet: number): string {
     }
   `,
   styles: `
-    .skupiny-nazvu { display: grid; gap: 1rem; margin-bottom: 1rem; }
-    h4 { margin: 0; overflow-wrap: anywhere; }
-    .akce-skupiny { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin: .5rem 0 0; }
     .prazdno { color: var(--barva-text-tlumeny); }
     section {
       padding: 0.9rem; border: 1px solid var(--barva-ram); border-radius: 6px;
@@ -170,15 +142,18 @@ export class Prehled {
   protected readonly nazev = signal('*');
   private readonly vybraneTikety = computed(() => this.stav.tikety().filter(t => odpovidaNazvu(t, this.nazev())));
   protected readonly souhrn = computed(() => souhrnBilance(this.vybraneTikety(), this.stav.vysledky()));
-  protected readonly skupiny = computed(() => seskupPodleNazvu(this.vybraneTikety(), t => t.nazev)
-    .map(skupina => ({
-      ...skupina,
-      bilance: souhrnBilance(skupina.polozky, this.stav.vysledky()).celkem,
+  /** Údaje jen ke konkrétnímu názvu; u volby „Vše“ a prázdného výběru `null`. */
+  protected readonly vybranaSkupina = computed(() => {
+    const tikety = this.vybraneTikety();
+    if (this.nazev() === '*' || tikety.length === 0) return null;
+    return {
+      klic: this.nazev(),
       // Seznam ukazuje buď aktuální, nebo archiv; skupina jen v archivu by jinak otevřela prázdný seznam.
-      jenArchiv: skupina.polozky.every(t => t.archivovany),
+      jenArchiv: tikety.every(t => t.archivovany),
       /** Počet členů, pokud ho mají všechny tikety skupiny stejný; jinak `null` (různé počty se neukazují). */
-      clenu: spolecnyPocetClenu(skupina.polozky),
-    })));
+      clenu: spolecnyPocetClenu(tikety),
+    };
+  });
 
   /** Hra bez tiketů by ukazovala prázdný koláč, který nic neříká. */
   protected readonly hrySTikety = computed<readonly Hra[]>(() =>

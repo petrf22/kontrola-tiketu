@@ -149,12 +149,11 @@ describe('Skupinové sázení', () => {
     expect(text).toContain(`Na jednoho: ${v.bilanceKc! > 0 ? '+' : ''}${formatujKc(v.bilanceKc! / 5)}`.replace(/ /g, ' '));
   });
 
-  it('přehled: skupina a celek mají podíl na jednoho, bez skupinových tiketů se neukazuje', async () => {
+  it('přehled: vybraný název i celek mají můj podíl, bez skupinových tiketů se neukazuje', async () => {
     await stav.ulozTiket(tiket);
     let f = TestBed.createComponent(Prehled);
     await f.whenStable();
     expect(f.nativeElement.querySelector('[data-test=muj-podil]')).toBeNull();
-    expect(f.nativeElement.querySelector('[data-test=na-jednoho]')).toBeNull();
     f.destroy();
 
     await stav.ulozTiket({ ...tiket, clenu: 5 });
@@ -164,8 +163,11 @@ describe('Skupinové sázení', () => {
     const podil = (f.nativeElement.querySelector('[data-test=muj-podil]') as HTMLElement).textContent!.replace(/ /g, ' ');
     expect(podil).toContain(formatujKc(v.vsazenoKc! / 5).replace(/ /g, ' '));
     expect(podil).toContain(formatujKc(v.celkemKc / 5).replace(/ /g, ' '));
-    expect(f.nativeElement.querySelector('.skupiny-nazvu [data-test=na-jednoho]')).not.toBeNull();
-    expect(f.nativeElement.querySelector('.skupiny-nazvu .pocet').textContent).toContain('5');
+    const pocet = () => f.nativeElement.querySelector('[data-test=pocet-tiketu]').textContent.replace(/\s/g, ' ');
+    expect(pocet()).toBe('1 tiket, včetně archivovaných');
+    await vypln(f, 'select[name=filtr-nazvu]', klicNazvu('Práce'), 'change');
+    expect(pocet()).toBe('1 tiket · 5 členů, včetně archivovaných');
+    expect(f.nativeElement.querySelector('[data-test=muj-podil]').textContent.replace(/\u00a0/g, ' ')).toBe(podil.replace(/\u00a0/g, ' '));
   });
 
   describe('ochrana historických počtů členů (review)', () => {

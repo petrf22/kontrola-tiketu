@@ -16,6 +16,17 @@ dostanou jen položky označené `aplikace` — uživatele mobilu nezajímá, co
 ani v sestavování. Vydání, ve kterém
 pro uživatele nic není, se v aplikaci neukáže vůbec.
 
+## [1.4.4] – 2026-12-31
+
+### Změněno
+- Přehled je kratší: místo karet jednotlivých názvů má jeden souhrn, který se řídí volbou „Název tiketu“ — „Vše“ ukáže společný součet, vybraný název jen své částky, podíl na člena, počet tiketů, grafy a odkaz na své tikety (aplikace)
+- Volba všech tiketů ve filtru názvu se jmenuje „Vše“, protože zahrnuje i tikety bez názvu (aplikace)
+- Blok s jackpoty na Přehledu a Výsledcích losování má nadpis „Příště se hraje o“ (aplikace)
+- Sloupce v detailu tiketu vypadají po slosování stejně jako před ním včetně čísla sloupce, přibudou jen shody a pořadí výhry (aplikace)
+- Webová verze se při vydání sestaví z tagu a nahraje skriptem, který porovná server se sestavením (build)
+- Hlídač při nedostupném serveru vypíše IP adresu, ze které se ptal (build)
+- Aktualizace knihoven Capacitor a PHPStan (build)
+
 ## [1.4.3] – 2026-12-26
 
 ### Opraveno
